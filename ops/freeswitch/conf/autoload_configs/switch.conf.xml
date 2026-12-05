@@ -1,0 +1,13 @@
+<configuration name="switch.conf" description="Core Configuration">
+  <settings>
+    <param name="loglevel" value="info"/>
+    <param name="max-sessions" value="500"/>
+    <param name="sessions-per-second" value="30"/>
+
+    <!-- RTP is published as a host range; keep it inside the compose mapping. -->
+    <param name="rtp-start-port" value="16384"/>
+    <param name="rtp-end-port" value="16484"/>
+
+    <param name="dump-cores" value="no"/>
+  </settings>
+</configuration>

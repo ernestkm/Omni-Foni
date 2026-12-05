@@ -18,11 +18,14 @@ services:
     environment:
       CATALOGUE_DSN: postgres://postgres:dev-only@postgres:5432/catalogue
       CATALOGUE_ADDR: ":50053"
+      CATALOGUE_HTTP_ADDR: ":50065"
+      CATALOGUE_IDENTITY_ADDR: http://identity:50056
       CATALOGUE_REFLECTION: "1"
       OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
       OBS_SAMPLE_RATIO: "1.0"
     ports:
       - "50053:50053"
+      - "50065:50065"
     depends_on:
       postgres:
         condition: service_healthy
@@ -210,11 +213,14 @@ services:
     environment:
       ROUTING_DSN: postgres://postgres:dev-only@postgres:5432/routing
       ROUTING_ADDR: ":50057"
+      ROUTING_HTTP_ADDR: ":50066"
+      ROUTING_IDENTITY_ADDR: http://identity:50056
       ROUTING_REFLECTION: "1"
       OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
       OBS_SAMPLE_RATIO: "1.0"
     ports:
       - "50057:50057"
+      - "50066:50066"
     depends_on:
       postgres:
         condition: service_healthy
@@ -396,6 +402,32 @@ services:
     environment:
       SIPUAS_ADDR: ":5060"
     networks: [sip]
+
+  freeswitch:
+    image: safarov/freeswitch:1.11.3
+    entrypoint: ["/docker-entrypoint.sh"]
+    environment:
+      FREESWITCH_DOMAIN: ${FREESWITCH_DOMAIN:-ofcf.hostedservices.cloud}
+      FREESWITCH_DEFAULT_PASSWORD: ${FREESWITCH_DEFAULT_PASSWORD:-change-me}
+      FREESWITCH_ESL_PASSWORD: ${FREESWITCH_ESL_PASSWORD:-ClueCon}
+      FREESWITCH_EXTERNAL_IP: ${FREESWITCH_EXTERNAL_IP:-auto}
+      FREESWITCH_CARRIER_HOST: ${FREESWITCH_CARRIER_HOST:-}
+      FREESWITCH_CARRIER_REALM: ${FREESWITCH_CARRIER_REALM:-}
+      FREESWITCH_CARRIER_USERNAME: ${FREESWITCH_CARRIER_USERNAME:-}
+      FREESWITCH_CARRIER_PASSWORD: ${FREESWITCH_CARRIER_PASSWORD:-}
+      FREESWITCH_CARRIER_FROM_DOMAIN: ${FREESWITCH_CARRIER_FROM_DOMAIN:-}
+      FREESWITCH_CARRIER_REGISTER: ${FREESWITCH_CARRIER_REGISTER:-false}
+    volumes:
+      - ./ops/freeswitch/conf:/etc/freeswitch-tmpl:ro
+      - ./ops/freeswitch/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    ports:
+      - "16384-16484:16384-16484/udp"
+    networks: [sip]
+    healthcheck:
+      test: ["CMD-SHELL", "fs_cli -p $${FREESWITCH_ESL_PASSWORD} -x status 2>/dev/null | grep -q '^UP'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
 
 volumes:
   pgdata:

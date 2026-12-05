@@ -1,0 +1,271 @@
+# Production overlay for a single host.
+#
+#   docker compose --env-file deploy/.env.production \
+#     -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Only the edge proxy (80/443), SIP signalling (5060) and the FreeSWITCH RTP
+# range are published. Every database, broker and gRPC API stays on the
+# internal `data` network. Secrets come from the env file and are never baked
+# into images or committed.
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  jaeger:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+
+  catalogue:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      CATALOGUE_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/catalogue
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  postgres:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env.production}
+      POSTGRES_DB: omnifoni
+
+  valkey:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+
+  kafka:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+
+  clickhouse:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      CLICKHOUSE_USER: omnifoni
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in deploy/.env.production}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - ./deploy/clickhouse-backup.xml:/etc/clickhouse-server/config.d/backup.xml:ro
+      - ./backups:/backups
+
+  charging:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      CHARGING_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/charging
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  switching:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  mediation:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    stop_grace_period: 30s
+    environment:
+      MEDIATION_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/mediation
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  billing:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    stop_grace_period: 30s
+    environment:
+      BILLING_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/billing
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  payments:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      PAYMENTS_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/payments
+      PAYMENTS_WEBHOOK_SECRET: ${PAYMENTS_WEBHOOK_SECRET:?set PAYMENTS_WEBHOOK_SECRET in deploy/.env.production}
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  identity:
+    <<: *hardening
+    ports: !override []
+    networks: [edge, data]
+    environment:
+      IDENTITY_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/identity
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  routing:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      ROUTING_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/routing
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  sbc:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      SBC_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/sbc
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  fraud:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      FRAUD_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/fraud
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  reconciliation:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  mailpit:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    profiles: ["dev-mail"]
+
+  notifications:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    depends_on: !reset []
+    environment:
+      NOTIFICATIONS_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/notifications
+      NOTIFICATIONS_SMTP_ADDR: ${NOTIFICATIONS_SMTP_ADDR:?set NOTIFICATIONS_SMTP_ADDR in deploy/.env.production}
+      NOTIFICATIONS_SMTP_FROM: ${NOTIFICATIONS_SMTP_FROM:?set NOTIFICATIONS_SMTP_FROM in deploy/.env.production}
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  reports:
+    <<: *hardening
+    ports: !override []
+    networks: [edge, data]
+    environment:
+      REPORTS_CLICKHOUSE: clickhouse://omnifoni:${CLICKHOUSE_PASSWORD:?}@clickhouse:9000
+      REPORTS_SCHED_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/reports_sched
+      REPORTS_ARTIFACT_SIGNING_SECRET: ${REPORTS_ARTIFACT_SIGNING_SECRET:?set REPORTS_ARTIFACT_SIGNING_SECRET in deploy/.env.production}
+      REPORTS_PUBLIC_BASE_URL: ${CONSOLE_PUBLIC_URL:?set CONSOLE_PUBLIC_URL in deploy/.env.production}
+      REPORTS_ADDR: ":50061"
+      REPORTS_HTTP_ADDR: ":50062"
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  sipedge:
+    <<: *hardening
+    networks: !override [data, sip]
+    environment:
+      OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  kamailio:
+    <<: *hardening
+    networks: [sip]
+    ports: !override
+      - "5060:5060/udp"
+      - "5060:5060/tcp"
+
+  sipuas:
+    networks: [sip]
+    profiles: ["dev-sip"]
+
+  freeswitch:
+    <<: *hardening
+    ports: !override
+      - "16384-16484:16384-16484/udp"
+    networks: [sip]
+    environment:
+      FREESWITCH_DOMAIN: ${CONSOLE_HOST:?set CONSOLE_HOST in deploy/.env.production}
+      FREESWITCH_DEFAULT_PASSWORD: ${FREESWITCH_DEFAULT_PASSWORD:?set FREESWITCH_DEFAULT_PASSWORD in deploy/.env.production}
+      FREESWITCH_ESL_PASSWORD: ${FREESWITCH_ESL_PASSWORD:?set FREESWITCH_ESL_PASSWORD in deploy/.env.production}
+      FREESWITCH_EXTERNAL_IP: ${FREESWITCH_EXTERNAL_IP:?set FREESWITCH_EXTERNAL_IP in deploy/.env.production}
+      FREESWITCH_CARRIER_HOST: ${FREESWITCH_CARRIER_HOST:-}
+      FREESWITCH_CARRIER_REALM: ${FREESWITCH_CARRIER_REALM:-}
+      FREESWITCH_CARRIER_USERNAME: ${FREESWITCH_CARRIER_USERNAME:-}
+      FREESWITCH_CARRIER_PASSWORD: ${FREESWITCH_CARRIER_PASSWORD:-}
+      FREESWITCH_CARRIER_FROM_DOMAIN: ${FREESWITCH_CARRIER_FROM_DOMAIN:-}
+      FREESWITCH_CARRIER_REGISTER: ${FREESWITCH_CARRIER_REGISTER:-false}
+
+  console:
+    <<: *hardening
+    build:
+      context: ./apps/console
+      dockerfile: Dockerfile
+    networks: [edge]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/ || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    depends_on:
+      identity:
+        condition: service_started
+      reports:
+        condition: service_started
+
+  caddy:
+    <<: *hardening
+    image: caddy:2.8
+    networks: [edge]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CONSOLE_HOST: ${CONSOLE_HOST:?set CONSOLE_HOST in deploy/.env.production}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env.production}
+      CONSOLE_PUBLIC_URL: ${CONSOLE_PUBLIC_URL:?}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      console:
+        condition: service_healthy
+      identity:
+        condition: service_started
+      reports:
+        condition: service_started
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  edge:
+  data:
+    internal: true

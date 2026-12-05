@@ -1,0 +1,221 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// The HTTP facade exists for the operator console, which cannot speak gRPC.
+// Rates are global (not tenant scoped), so every route here is admin-only and
+// the bearer token is validated against identity GET /me.
+
+type identityMe struct {
+	UserID   string `json:"user_id"`
+	Email    string `json:"email"`
+	Role     string `json:"role"`
+	TenantID string `json:"tenant_id"`
+}
+
+type httpAPI struct {
+	pool         *pgxpool.Pool
+	identityBase string
+	client       *http.Client
+}
+
+func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
+	a := &httpAPI{
+		pool:         pool,
+		identityBase: strings.TrimRight(identityBase, "/"),
+		client:       &http.Client{Timeout: 5 * time.Second},
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	mux.HandleFunc("GET /rates", a.listRates)
+	mux.HandleFunc("POST /rates", a.putRate)
+	mux.HandleFunc("DELETE /rates/{prefix}", a.deleteRate)
+	return mux
+}
+
+// authorize resolves the bearer token to an admin identity. It writes the
+// response and returns false when the caller may not proceed.
+func (a *httpAPI) authorize(w http.ResponseWriter, r *http.Request) bool {
+	h := r.Header.Get("Authorization")
+	const prefix = "Bearer "
+	if !strings.HasPrefix(h, prefix) {
+		writeErr(w, http.StatusUnauthorized, "unauthorized")
+		return false
+	}
+	token := strings.TrimSpace(strings.TrimPrefix(h, prefix))
+	if token == "" {
+		writeErr(w, http.StatusUnauthorized, "unauthorized")
+		return false
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.identityBase+"/me", nil)
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, "identity unavailable")
+		return false
+	}
+	req.Header.Set("Authorization", prefix+token)
+	resp, err := a.client.Do(req)
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, "identity unavailable")
+		return false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized {
+		writeErr(w, http.StatusUnauthorized, "unauthorized")
+		return false
+	}
+	if resp.StatusCode != http.StatusOK {
+		writeErr(w, http.StatusBadGateway, "identity unavailable")
+		return false
+	}
+	var me identityMe
+	if err := json.NewDecoder(resp.Body).Decode(&me); err != nil {
+		writeErr(w, http.StatusBadGateway, "identity unavailable")
+		return false
+	}
+	if me.Role != "admin" {
+		writeErr(w, http.StatusForbidden, "admin role required")
+		return false
+	}
+	return true
+}
+
+type rateJSON struct {
+	Prefix     string `json:"prefix"`
+	RatePerSec string `json:"rate_per_sec"`
+}
+
+func (a *httpAPI) listRates(w http.ResponseWriter, r *http.Request) {
+	if !a.authorize(w, r) {
+		return
+	}
+	prefix := strings.TrimSpace(r.URL.Query().Get("prefix"))
+	limit := queryLimit(r.URL.Query().Get("limit"), 200, 1000)
+	rows, err := a.pool.Query(r.Context(),
+		`SELECT prefix, rate_per_sec::text FROM rates
+		 WHERE ($1 = '' OR prefix LIKE $1 || '%')
+		 ORDER BY prefix LIMIT $2`, prefix, limit)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "list rates failed")
+		return
+	}
+	defer rows.Close()
+	out := make([]rateJSON, 0, limit)
+	for rows.Next() {
+		var v rateJSON
+		if err := rows.Scan(&v.Prefix, &v.RatePerSec); err != nil {
+			writeErr(w, http.StatusInternalServerError, "list rates failed")
+			return
+		}
+		out = append(out, v)
+	}
+	if err := rows.Err(); err != nil {
+		writeErr(w, http.StatusInternalServerError, "list rates failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"rates": out, "count": len(out)})
+}
+
+func (a *httpAPI) putRate(w http.ResponseWriter, r *http.Request) {
+	if !a.authorize(w, r) {
+		return
+	}
+	var body struct {
+		Prefix     string `json:"prefix"`
+		RatePerSec string `json:"rate_per_sec"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid json")
+		return
+	}
+	body.Prefix = strings.TrimSpace(body.Prefix)
+	body.RatePerSec = strings.TrimSpace(body.RatePerSec)
+	if !validPrefix(body.Prefix) {
+		writeErr(w, http.StatusBadRequest, "prefix must be 1-20 digits or +digits")
+		return
+	}
+	rate, err := strconv.ParseFloat(body.RatePerSec, 64)
+	if err != nil || rate <= 0 {
+		writeErr(w, http.StatusBadRequest, "rate_per_sec must be a positive number")
+		return
+	}
+	if _, err := a.pool.Exec(r.Context(),
+		`INSERT INTO rates (prefix, rate_per_sec) VALUES ($1, $2::numeric)
+		 ON CONFLICT (prefix) DO UPDATE SET rate_per_sec = $2::numeric`,
+		body.Prefix, body.RatePerSec); err != nil {
+		writeErr(w, http.StatusInternalServerError, "save rate failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"prefix": body.Prefix, "rate_per_sec": body.RatePerSec})
+}
+
+func (a *httpAPI) deleteRate(w http.ResponseWriter, r *http.Request) {
+	if !a.authorize(w, r) {
+		return
+	}
+	prefix := strings.TrimSpace(r.PathValue("prefix"))
+	if prefix == "" {
+		writeErr(w, http.StatusBadRequest, "prefix required")
+		return
+	}
+	tag, err := a.pool.Exec(r.Context(), `DELETE FROM rates WHERE prefix = $1`, prefix)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "delete rate failed")
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		writeErr(w, http.StatusNotFound, "rate not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// validPrefix keeps the catalogue to dial-plan-shaped keys: digits with an
+// optional leading +, 1-20 characters.
+func validPrefix(p string) bool {
+	if p == "" || len(p) > 20 {
+		return false
+	}
+	for i, c := range p {
+		if c == '+' && i == 0 {
+			continue
+		}
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func queryLimit(raw string, def, max int) int {
+	n, err := strconv.Atoi(raw)
+	if err != nil || n <= 0 {
+		return def
+	}
+	if n > max {
+		return max
+	}
+	return n
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeErr(w http.ResponseWriter, code int, msg string) {
+	writeJSON(w, code, map[string]string{"error": msg})
+}

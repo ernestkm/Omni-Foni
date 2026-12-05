@@ -1,0 +1,44 @@
+<profile name="internal">
+  <!-- The carrier gateway is rendered by the entrypoint; empty when no
+       carrier is configured, in which case the dialplan rejects calls. -->
+  <gateways>
+    <X-PRE-PROCESS cmd="include" data="carrier_gateway.xml"/>
+  </gateways>
+
+  <domains>
+    <domain name="all" alias="true" parse="false"/>
+  </domains>
+
+  <settings>
+    <param name="context" value="public"/>
+    <param name="dialplan" value="XML"/>
+
+    <param name="sip-port" value="$${internal_sip_port}"/>
+    <param name="sip-ip" value="$${local_ip_v4}"/>
+    <param name="rtp-ip" value="$${local_ip_v4}"/>
+    <param name="ext-rtp-ip" value="$${external_rtp_ip}"/>
+    <param name="ext-sip-ip" value="$${external_sip_ip}"/>
+
+    <param name="inbound-codec-prefs" value="$${global_codec_prefs}"/>
+    <param name="outbound-codec-prefs" value="$${outbound_codec_prefs}"/>
+    <param name="inbound-codec-negotiation" value="generous"/>
+    <param name="inbound-late-negotiation" value="true"/>
+    <param name="rtp-timeout-sec" value="300"/>
+    <param name="rtp-hold-timeout-sec" value="1800"/>
+
+    <!-- Calls arrive only from Kamailio/sipedge on the private sip network;
+         the container port is never published. -->
+    <param name="auth-calls" value="$${internal_auth_calls}"/>
+    <param name="apply-inbound-acl" value="localnet.auto"/>
+    <param name="local-network-acl" value="localnet.auto"/>
+
+    <param name="tls" value="$${internal_ssl_enable}"/>
+    <param name="tls-sip-port" value="$${internal_tls_port}"/>
+    <param name="tls-version" value="$${sip_tls_version}"/>
+    <param name="tls-ciphers" value="$${sip_tls_ciphers}"/>
+
+    <param name="manage-presence" value="false"/>
+    <param name="hold-music" value="$${hold_music}"/>
+    <param name="record-path" value="$${recordings_dir}"/>
+  </settings>
+</profile>

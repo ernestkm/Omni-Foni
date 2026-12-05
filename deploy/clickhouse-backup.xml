@@ -1,0 +1,16 @@
+<clickhouse>
+  <!-- Local disk target used by `BACKUP DATABASE ... TO Disk('backups', ...)`.
+       The compose file bind-mounts ./backups to /backups so dumps land on the
+       host. See ops/backup.sh and docs/production-runbook.md. -->
+  <storage_configuration>
+    <disks>
+      <backups>
+        <type>local</type>
+        <path>/backups/</path>
+      </backups>
+    </disks>
+  </storage_configuration>
+  <backups>
+    <allowed_disk>backups</allowed_disk>
+  </backups>
+</clickhouse>

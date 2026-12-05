@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -175,6 +176,19 @@ func main() {
 	if err := Migrate(ctx, pool); err != nil {
 		slog.Error("migrate", "err", err)
 		os.Exit(1)
+	}
+
+	// Admin-only HTTP facade for the operator console (gRPC stays the call
+	// path). Empty ROUTING_HTTP_ADDR disables it.
+	if httpAddr := os.Getenv("ROUTING_HTTP_ADDR"); httpAddr != "" {
+		identityAddr := env("ROUTING_IDENTITY_ADDR", "http://identity:50056")
+		go func() {
+			srv := &http.Server{Addr: httpAddr, Handler: NewHTTPHandler(pool, identityAddr)}
+			slog.Info("routing http up", "addr", httpAddr, "identity", identityAddr)
+			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("routing http failed", "err", err)
+			}
+		}()
 	}
 
 	lis, err := net.Listen("tcp", addr)

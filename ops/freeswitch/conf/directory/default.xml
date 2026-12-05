@@ -1,0 +1,15 @@
+<include>
+  <domain name="$${domain}">
+    <params>
+      <param name="dial-string" value="{^^:sip_invite_domain=${dialed_domain}}${sofia_contact(*/${dialed_user}@${dialed_domain})}"/>
+    </params>
+    <variables>
+      <variable name="record_stereo" value="true"/>
+    </variables>
+    <groups>
+      <group name="default">
+        <users/>
+      </group>
+    </groups>
+  </domain>
+</include>

@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+  Omni-Foní media server (FreeSWITCH).
+
+  Minimal configuration: one SIP profile for the internal `sip` network,
+  one optional carrier gateway, and a public dialplan that bridges every
+  numeric destination to that gateway. Kamailio only ever sends calls here
+  after the switching/OCS/SBC policy chain has authorised them, so this
+  switch is a media/B2BUA hop, not a policy or rating engine.
+
+  The entrypoint renders vars.xml, the carrier gateway and the carrier
+  dialplan extension from environment variables before starting FreeSWITCH.
+-->
+<document type="freeswitch/xml">
+  <X-PRE-PROCESS cmd="include" data="vars.xml"/>
+
+  <section name="configuration" description="Various Configuration">
+    <X-PRE-PROCESS cmd="include" data="autoload_configs/*.xml"/>
+  </section>
+
+  <section name="dialplan" description="Regex/XML Dialplan">
+    <X-PRE-PROCESS cmd="include" data="dialplan/*.xml"/>
+  </section>
+
+  <section name="directory" description="User Directory">
+    <X-PRE-PROCESS cmd="include" data="directory/*.xml"/>
+  </section>
+</document>

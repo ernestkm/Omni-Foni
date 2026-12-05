@@ -1,6 +1,9 @@
-.PHONY: up down ps smoke logs test protoc compliance cleanroom up-gvisor down-gvisor check-gvisor smoke-gvisor
+.PHONY: up down ps smoke logs test protoc compliance cleanroom up-gvisor down-gvisor check-gvisor smoke-gvisor \
+	prod-config prod-up prod-down prod-ps prod-logs prod-backup console-dev console-build
 
 COMPOSE_GVISOR := docker compose -f docker-compose.yml -f docker-compose.gvisor.yml
+PROD_ENV ?= deploy/.env.production
+PROD_COMPOSE := docker compose --env-file $(PROD_ENV) -f docker-compose.yml -f docker-compose.prod.yml
 
 up:
 	docker compose up -d --wait
@@ -29,6 +32,30 @@ check-gvisor:
 smoke-gvisor:
 	bash ops/smoke.sh
 	bash ops/check-gvisor.sh
+
+prod-config:
+	$(PROD_COMPOSE) config -q
+
+prod-up:
+	$(PROD_COMPOSE) up -d --build --wait
+
+prod-down:
+	$(PROD_COMPOSE) down
+
+prod-ps:
+	$(PROD_COMPOSE) ps
+
+prod-logs:
+	$(PROD_COMPOSE) logs -f --tail=200
+
+prod-backup:
+	bash ops/backup.sh
+
+console-dev:
+	cd apps/console && npm install --no-audit --no-fund && npm run dev
+
+console-build:
+	cd apps/console && npm ci --no-audit --no-fund && npm run build
 
 compliance:
 	cd tools/compliancecheck && go vet ./... && go test ./... && go run . ../../docs/compliance/data-classification.json

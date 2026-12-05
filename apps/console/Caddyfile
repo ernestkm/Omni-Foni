@@ -1,0 +1,18 @@
+# Static console server. It only answers on the private compose network; the
+# edge Caddy (deploy/Caddyfile) terminates TLS and proxies /api/* here.
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	@immutable path /assets/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+	header /index.html Cache-Control "no-store"
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+
+	try_files {path} /index.html
+	file_server
+}

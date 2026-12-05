@@ -1,0 +1,13 @@
+<include>
+  <context name="public">
+    <!-- The carrier extension is rendered by the entrypoint. -->
+    <X-PRE-PROCESS cmd="include" data="public/*.xml"/>
+
+    <!-- Anything that did not match is rejected instead of being relayed. -->
+    <extension name="no-route" continue="false">
+      <condition field="destination_number" expression=".*">
+        <action application="respond" data="404 No Route"/>
+      </condition>
+    </extension>
+  </context>
+</include>

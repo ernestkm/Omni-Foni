@@ -30,7 +30,9 @@
     ".worktrees/",
     "artifacts/",
     ".superpowers/",
-    "services/sipedge/sipsmoke"
+    "services/sipedge/sipsmoke",
+    "apps/console/node_modules/",
+    "apps/console/dist/"
   ],
   "forbidden_artifact_patterns": [
     { "pattern": "vendor/astpp*", "severity": "high" },

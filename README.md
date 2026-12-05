@@ -1,6 +1,6 @@
 # Omni-Foní
 
-Omni-Foní is a clean-room BSS/OCS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy, routing and LCR, session-border policy, fraud controls, reporting, scheduled reports and notifications. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
+Omni-Foní is a clean-room BSS/OCS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy, routing and LCR, session-border policy, fraud controls, reporting, scheduled reports and notifications, plus a browser operator console for the identity, CDR and money surfaces. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
 
 Developed by Ernest Manamela. The project belongs to Hosted Cloud Services (Pty) Ltd.
 
@@ -9,9 +9,10 @@ Developed by Ernest Manamela. The project belongs to Hosted Cloud Services (Pty)
 - Linux, macOS or Windows with Docker Engine and the Docker Compose plugin
 - GNU Make
 - Go 1.27.4 or newer, `curl` and `bash` for the smoke test and host-side Go tests
+- Node 22 and npm only for the operator console (`apps/console`)
 - `protoc`, `protoc-gen-go` and `protoc-gen-go-grpc` only if you need to regenerate gRPC stubs
 
-The supported install path below is a local Docker Compose stack for development and evaluation. It uses development credentials (`dev-only`) and publishes infrastructure ports on localhost; it is not a production deployment (no TLS, external databases or edge authentication).
+The install path below is a local Docker Compose stack for development and evaluation. It uses development credentials (`dev-only`) and publishes infrastructure ports on localhost; it is not a production deployment. For a single-host production deployment with TLS, see [Production deployment](#production-deployment).
 
 ## Install
 
@@ -73,12 +74,41 @@ If you change service code after the first install, `make up` will reuse the exi
 | Fraud (gRPC) | `localhost:50063` |
 | Notifications (gRPC) | `localhost:50064` |
 | SIP edge (Kamailio UDP/TCP) | `localhost:5060` |
+| Operator console (dev, `make console-dev`) | `http://localhost:5173` |
 | Jaeger UI / OTLP | `localhost:16686` / `localhost:4317` |
 | Mailpit SMTP / UI | `localhost:1025` / `localhost:8025` |
 | PostgreSQL / Valkey / Kafka | `localhost:5432` / `localhost:6379` / `localhost:9092` |
 | ClickHouse HTTP / native | `localhost:8123` / `localhost:9000` |
 
 Do not bind another service to host port 9000; it is ClickHouse's native protocol port.
+
+## Operator console
+
+`apps/console` is a React/Vite single-page console served as static files. It talks only to the identity HTTP facade (`:50056`) and the reports HTTP facade (`:50062`), through the same-origin prefixes `/api/identity/*` and `/api/reports/*`; it has no CORS configuration and no direct gRPC access.
+
+```sh
+make console-dev     # http://localhost:5173, proxies /api/* to localhost:50056/50062
+make console-build   # typecheck + production bundle in apps/console/dist
+```
+
+Sign in with an identity user. Admins pick a tenant in the top bar and can see every tenant's reports; resellers are pinned to their own tenant; role `user` cannot open money or CDR reports. The **Directory** page manages tenants, users and accounts, and exposes the tenant IDs that report calls need. Rates and routes remain gRPC-only.
+
+The console reads money in integer minor units (1/10000 of a currency unit), shows rates with six decimals, and renders all timestamps in UTC.
+
+## Production deployment
+
+The production shape is a single host with Docker Compose and a Caddy edge:
+
+```sh
+cp deploy/.env.production.example deploy/.env.production
+chmod 600 deploy/.env.production   # fill in every value
+make prod-config                   # validate the merged compose file
+make prod-up                       # build, start, wait for health
+```
+
+Only 80/443 (Caddy) and 5060 (Kamailio SIP signalling) are published. Databases, brokers and gRPC APIs stay on an internal network, containers get `no-new-privileges`, and secrets come from the env file. Caddy terminates TLS, serves the console and proxies `/api/identity` and `/api/reports` to the private services.
+
+The full procedure — first-run bootstrap, backups and restores, secret rotation, upgrades, security posture and known gaps (no media plane, plain SMTP, single host) — is in [`docs/production-runbook.md`](docs/production-runbook.md).
 
 ## Configuration
 
@@ -145,6 +175,7 @@ Health status must be read with `docker inspect --format '{{.State.Health.Status
 ## Documentation
 
 - [`docs/master-plan.md`](docs/master-plan.md) — feature inventory, architecture, technology choices and roadmap
+- [`docs/production-runbook.md`](docs/production-runbook.md) — single-host production deploy, backups, rotation and known gaps
 - [`docs/compliance/`](docs/compliance/) — data classification, POPIA control pack and clean-room policy/audit guide
 - [`docs/governance/`](docs/governance/) — contribution, release, onboarding and RFC material
 - [`AGENTS.md`](AGENTS.md) — implementation status and repository conventions

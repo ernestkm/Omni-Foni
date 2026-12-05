@@ -55,9 +55,17 @@ func (s *IdentityServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/bootstrap":
 		s.Bootstrap(w, r)
 	case "/users":
-		s.CreateUser(w, r)
+		if r.Method == http.MethodGet {
+			s.ListUsers(w, r)
+		} else {
+			s.CreateUser(w, r)
+		}
 	case "/tenants":
-		s.CreateTenant(w, r)
+		if r.Method == http.MethodGet {
+			s.ListTenants(w, r)
+		} else {
+			s.CreateTenant(w, r)
+		}
 	case "/sessions":
 		s.Login(w, r)
 	case "/me":
@@ -309,5 +317,83 @@ func TestListAccountsScoped(t *testing.T) {
 	decode(t, rec, &got)
 	if len(got) != 1 || got[0].AccountID != "acc-b1" {
 		t.Fatalf("admin saw %v, want acc-b1", got)
+	}
+}
+
+// TestListTenantsAndUsers: admins discover the tenant registry and its users;
+// resellers see only their own tenant's users; plain users are forbidden.
+func TestListTenantsAndUsers(t *testing.T) {
+	h, _ := newServer(t)
+	adminTok, resTok, tenantA := bootstrapPair(t, h, "ta")
+	rec := call(t, h, "POST", "/tenants", adminTok, map[string]any{"name": "tb"})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create tenant %d: %s", rec.Code, rec.Body)
+	}
+	var tb struct {
+		TenantID string `json:"tenant_id"`
+	}
+	decode(t, rec, &tb)
+	tenantB := tb.TenantID
+	if rec := call(t, h, "POST", "/users", adminTok, map[string]any{
+		"tenant_id": tenantB, "email": "staff@tb.example", "password": "password123", "role": "reseller"}); rec.Code != http.StatusCreated {
+		t.Fatalf("seed user %d: %s", rec.Code, rec.Body)
+	}
+
+	rec = call(t, h, "GET", "/tenants", adminTok, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list tenants %d: %s", rec.Code, rec.Body)
+	}
+	var tenants []struct {
+		TenantID string `json:"tenant_id"`
+		Name     string `json:"name"`
+	}
+	decode(t, rec, &tenants)
+	if len(tenants) != 2 {
+		t.Fatalf("tenants %v, want 2", tenants)
+	}
+	if rec := call(t, h, "GET", "/tenants", resTok, nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("reseller tenants %d, want 403", rec.Code)
+	}
+
+	// admin lists all users, then narrows to tenant B
+	rec = call(t, h, "GET", "/users", adminTok, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list users %d: %s", rec.Code, rec.Body)
+	}
+	var users []struct {
+		Email    string `json:"email"`
+		TenantID string `json:"tenant_id"`
+	}
+	decode(t, rec, &users)
+	if len(users) != 3 {
+		t.Fatalf("users %v, want 3", users)
+	}
+	rec = call(t, h, "GET", "/users?tenant_id="+tenantB, adminTok, nil)
+	decode(t, rec, &users)
+	if len(users) != 1 || users[0].Email != "staff@tb.example" {
+		t.Fatalf("tenant B users %v", users)
+	}
+
+	// reseller sees only their own tenant regardless of the requested scope
+	rec = call(t, h, "GET", "/users?tenant_id="+tenantB, resTok, nil)
+	decode(t, rec, &users)
+	if len(users) != 2 || users[0].TenantID != tenantA || users[1].TenantID != tenantA {
+		t.Fatalf("reseller users %v, want only tenant A", users)
+	}
+
+	// plain users are forbidden
+	userTok := ""
+	if rec := call(t, h, "POST", "/users", adminTok, map[string]any{
+		"tenant_id": tenantA, "email": "plain@ta.example", "password": "password123", "role": "user"}); rec.Code != http.StatusCreated {
+		t.Fatalf("seed plain %d: %s", rec.Code, rec.Body)
+	} else {
+		var u struct {
+			SessionToken string `json:"session_token"`
+		}
+		decode(t, rec, &u)
+		userTok = u.SessionToken
+	}
+	if rec := call(t, h, "GET", "/users", userTok, nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("user list %d, want 403", rec.Code)
 	}
 }

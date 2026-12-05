@@ -6,9 +6,12 @@ dist/
 target/
 *.log
 .env
+deploy/.env.production
+!deploy/.env.production.example
 .idea/
 .vscode/
 services/sipedge/sipsmoke
 .worktrees/
 .superpowers/
 artifacts/
+backups/

@@ -1,0 +1,37 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+// The console talks to the identity and reports facades through paths that the
+// production reverse proxy also owns, so the app never needs CORS.
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    proxy: {
+      "/api/identity": {
+        target: process.env.IDENTITY_ORIGIN ?? "http://localhost:50056",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/identity/, ""),
+      },
+      "/api/reports": {
+        target: process.env.REPORTS_ORIGIN ?? "http://localhost:50062",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/reports/, ""),
+      },
+      "/api/catalogue": {
+        target: process.env.CATALOGUE_ORIGIN ?? "http://localhost:50065",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/catalogue/, ""),
+      },
+      "/api/routing": {
+        target: process.env.ROUTING_ORIGIN ?? "http://localhost:50066",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/routing/, ""),
+      },
+    },
+  },
+  build: {
+    sourcemap: false,
+    target: "es2022",
+  },
+});

@@ -1,0 +1,25 @@
+<configuration name="modules.conf" description="Modules">
+  <modules>
+    <!-- Logging -->
+    <load module="mod_console"/>
+    <load module="mod_logfile"/>
+
+    <!-- Control plane: ESL is bound to loopback only. -->
+    <load module="mod_event_socket"/>
+
+    <!-- Endpoint -->
+    <load module="mod_sofia"/>
+
+    <!-- Applications and dialplan -->
+    <load module="mod_commands"/>
+    <load module="mod_dptools"/>
+    <load module="mod_dialplan_xml"/>
+
+    <!-- Codecs and media. PCMU/PCMA are core, G722 comes from mod_spandsp. -->
+    <load module="mod_spandsp"/>
+    <load module="mod_opus"/>
+    <load module="mod_sndfile"/>
+    <load module="mod_native_file"/>
+    <load module="mod_tone_stream"/>
+  </modules>
+</configuration>

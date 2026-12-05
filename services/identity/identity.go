@@ -2,8 +2,8 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"crypto/rand"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -286,6 +286,98 @@ func (s *IdentityServer) ListAccounts(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out = append(out, a)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+type tenantJSON struct {
+	TenantID  string    `json:"tenant_id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// ListTenants returns the tenant registry for admin-facing consoles. The
+// identity service owns the registry, so this is the only way an admin can
+// discover the tenant IDs that reports and accounts are scoped to.
+func (s *IdentityServer) ListTenants(w http.ResponseWriter, r *http.Request) {
+	if _, role, err := s.authenticate(r); err != nil {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	} else if role != "admin" {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	rows, err := s.pool.Query(r.Context(),
+		`SELECT tenant_id::text, name, created_at FROM tenants ORDER BY name, tenant_id`)
+	if err != nil {
+		s.err500(r.Context(), w, err)
+		return
+	}
+	defer rows.Close()
+	out := []tenantJSON{}
+	for rows.Next() {
+		var t tenantJSON
+		if err := rows.Scan(&t.TenantID, &t.Name, &t.CreatedAt); err != nil {
+			s.err500(r.Context(), w, err)
+			return
+		}
+		out = append(out, t)
+	}
+	if err := rows.Err(); err != nil {
+		s.err500(r.Context(), w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+type userJSON struct {
+	UserID    string    `json:"user_id"`
+	TenantID  string    `json:"tenant_id"`
+	Email     string    `json:"email"`
+	Role      string    `json:"role"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// ListUsers returns the tenant's users. Admins see every tenant (optionally
+// filtered by tenant_id); resellers see only their own tenant; plain users are
+// forbidden. Password hashes are never selected into the response.
+func (s *IdentityServer) ListUsers(w http.ResponseWriter, r *http.Request) {
+	_, role, tenantID, err := s.authenticateWithTenant(r)
+	if err != nil {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	if role == "user" {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	scope := r.URL.Query().Get("tenant_id")
+	if role != "admin" {
+		scope = tenantID
+	}
+	const cols = `SELECT user_id::text, tenant_id::text, email, role, created_at FROM users`
+	query, args := cols+` ORDER BY email, user_id`, []any{}
+	if scope != "" {
+		query, args = cols+` WHERE tenant_id = $1::uuid ORDER BY email, user_id`, []any{scope}
+	}
+	rows, err := s.pool.Query(r.Context(), query, args...)
+	if err != nil {
+		s.err500(r.Context(), w, err)
+		return
+	}
+	defer rows.Close()
+	out := []userJSON{}
+	for rows.Next() {
+		var u userJSON
+		if err := rows.Scan(&u.UserID, &u.TenantID, &u.Email, &u.Role, &u.CreatedAt); err != nil {
+			s.err500(r.Context(), w, err)
+			return
+		}
+		out = append(out, u)
+	}
+	if err := rows.Err(); err != nil {
+		s.err500(r.Context(), w, err)
+		return
 	}
 	writeJSON(w, http.StatusOK, out)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -41,6 +42,22 @@ func main() {
 	if err := Migrate(ctx, pool); err != nil {
 		slog.Error("migrate", "err", err)
 		os.Exit(1)
+	}
+
+	// Admin-only HTTP facade for the operator console (gRPC stays the API for
+	// Charging). Empty CATALOGUE_HTTP_ADDR disables it.
+	if httpAddr := os.Getenv("CATALOGUE_HTTP_ADDR"); httpAddr != "" {
+		identityAddr := os.Getenv("CATALOGUE_IDENTITY_ADDR")
+		if identityAddr == "" {
+			identityAddr = "http://identity:50056"
+		}
+		go func() {
+			srv := &http.Server{Addr: httpAddr, Handler: NewHTTPHandler(pool, identityAddr)}
+			slog.Info("catalogue http up", "addr", httpAddr, "identity", identityAddr)
+			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("catalogue http failed", "err", err)
+			}
+		}()
 	}
 
 	lis, err := net.Listen("tcp", addr)

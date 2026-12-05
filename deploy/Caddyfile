@@ -1,0 +1,67 @@
+# Production edge: terminates TLS, serves the console, and forwards the
+# same-origin API prefixes the console uses. Keep this in sync with
+# apps/console/vite.config.ts (dev proxy) and apps/console/src/api.ts.
+{
+	email {$ACME_EMAIL}
+	# No runtime admin API. Config changes are applied by restarting the
+	# container, not by hitting an unauthenticated localhost:2019.
+	admin off
+}
+
+{$CONSOLE_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	# Identity is small JSON only.
+	handle /api/identity/* {
+		request_body {
+			max_size 2MB
+		}
+		uri strip_prefix /api/identity
+		reverse_proxy identity:50056
+	}
+
+	# Reports streams CSV downloads; keep the cap generous but bounded.
+	handle /api/reports/* {
+		request_body {
+			max_size 2MB
+		}
+		uri strip_prefix /api/reports
+		reverse_proxy reports:50062
+	}
+
+	# Rate card CRUD (admin-only at the service).
+	handle /api/catalogue/* {
+		request_body {
+			max_size 1MB
+		}
+		uri strip_prefix /api/catalogue
+		reverse_proxy catalogue:50065
+	}
+
+	# Dial plan, LCR and trunks CRUD (admin-only at the service).
+	handle /api/routing/* {
+		request_body {
+			max_size 1MB
+		}
+		uri strip_prefix /api/routing
+		reverse_proxy routing:50066
+	}
+
+	handle {
+		reverse_proxy console:8080
+	}
+
+	handle_errors {
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}
