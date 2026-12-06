@@ -1,6 +1,6 @@
 # Omni-Foní
 
-Omni-Foní is a clean-room BSS/OCS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy, routing and LCR, session-border policy, fraud controls, reporting, scheduled reports and notifications, plus a browser operator console for the identity, CDR and money surfaces. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
+Omni-Foní is a clean-room BSS/OCS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy, routing and LCR, session-border policy, fraud controls, reporting, scheduled reports and notifications, a FreeSWITCH media/B2BUA hop behind Kamailio, plus a browser operator console for the identity, CDR, money, rates and routes surfaces. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
 
 Developed by Ernest Manamela. The project belongs to Hosted Cloud Services (Pty) Ltd.
 
@@ -73,7 +73,10 @@ If you change service code after the first install, `make up` will reuse the exi
 | Reports (gRPC / HTTP) | `localhost:50061` / `localhost:50062` |
 | Fraud (gRPC) | `localhost:50063` |
 | Notifications (gRPC) | `localhost:50064` |
+| Catalogue (HTTP, console) | `localhost:50065` |
+| Routing (HTTP, console) | `localhost:50066` |
 | SIP edge (Kamailio UDP/TCP) | `localhost:5060` |
+| FreeSWITCH (media/B2BUA, private `sip` network) | `freeswitch:5080`, RTP `16384-16484/udp` |
 | Operator console (dev, `make console-dev`) | `http://localhost:5173` |
 | Jaeger UI / OTLP | `localhost:16686` / `localhost:4317` |
 | Mailpit SMTP / UI | `localhost:1025` / `localhost:8025` |
@@ -84,20 +87,22 @@ Do not bind another service to host port 9000; it is ClickHouse's native protoco
 
 ## Operator console
 
-`apps/console` is a React/Vite single-page console served as static files. It talks only to the identity HTTP facade (`:50056`) and the reports HTTP facade (`:50062`), through the same-origin prefixes `/api/identity/*` and `/api/reports/*`; it has no CORS configuration and no direct gRPC access.
+`apps/console` is a React/Vite single-page console served as static files. It talks only to the HTTP facades — identity (`:50056`), reports (`:50062`), catalogue (`:50065`) and routing (`:50066`) — through the same-origin prefixes `/api/identity/*`, `/api/reports/*`, `/api/catalogue/*` and `/api/routing/*`; it has no CORS configuration and no direct gRPC access.
 
 ```sh
-make console-dev     # http://localhost:5173, proxies /api/* to localhost:50056/50062
+make console-dev     # http://localhost:5173, proxies /api/* to the local facades
 make console-build   # typecheck + production bundle in apps/console/dist
 ```
 
-Sign in with an identity user. Admins pick a tenant in the top bar and can see every tenant's reports; resellers are pinned to their own tenant; role `user` cannot open money or CDR reports. The **Directory** page manages tenants, users and accounts, and exposes the tenant IDs that report calls need. Rates and routes remain gRPC-only.
+Sign in with an identity user. Admins pick a tenant in the top bar and can see every tenant's reports; resellers are pinned to their own tenant; role `user` cannot open money or CDR reports. The **Directory** page manages tenants, users and accounts, and exposes the tenant IDs that report calls need. Admins also get the **Network** group: **Rates** (catalogue rate card) and **Routes** (dial plan, LCR candidates and trunks). Both pages are backed by admin-only HTTP facades; the gRPC APIs (`PutRate`, `PutRule`/`PutLcrRoute`/`PutTrunk`) remain available for automation.
 
 The console reads money in integer minor units (1/10000 of a currency unit), shows rates with six decimals, and renders all timestamps in UTC.
 
 ## Production deployment
 
-The production shape is a single host with Docker Compose and a Caddy edge:
+The production shape is a single host running Docker Compose. Two edge modes are supported; pick the one that matches the host.
+
+**Mode 1 — Caddy owns 80/443 (default).** Caddy terminates TLS, serves the console and proxies the four `/api/*` prefixes:
 
 ```sh
 cp deploy/.env.production.example deploy/.env.production
@@ -106,9 +111,20 @@ make prod-config                   # validate the merged compose file
 make prod-up                       # build, start, wait for health
 ```
 
-Only 80/443 (Caddy) and 5060 (Kamailio SIP signalling) are published. Databases, brokers and gRPC APIs stay on an internal network, containers get `no-new-privileges`, and secrets come from the env file. Caddy terminates TLS, serves the console and proxies `/api/identity` and `/api/reports` to the private services.
+**Mode 2 — shared nginx owns 80/443.** Use this when the host already terminates TLS for other sites. Caddy is disabled and the console plus the four API facades publish on loopback for the host nginx to proxy:
 
-The full procedure — first-run bootstrap, backups and restores, secret rotation, upgrades, security posture and known gaps (no media plane, plain SMTP, single host) — is in [`docs/production-runbook.md`](docs/production-runbook.md).
+```sh
+make prod-edge-config              # validate docker-compose.ofcf-edge.yml
+make prod-edge-up                  # build, start, wait for health
+```
+
+Install [`deploy/nginx/ofcf.hostedservices.cloud.conf`](deploy/nginx/ofcf.hostedservices.cloud.conf) into `/etc/nginx/sites-enabled` and issue its origin certificate first. When Cloudflare proxies the name, issue with DNS-01 (`--dns dns_cf`) because HTTP-01 is answered by Cloudflare, not the origin.
+
+Only the edge (Caddy 80/443, or the host nginx), Kamailio SIP signalling and the FreeSWITCH RTP range (`UDP 16384-16484`) are published. Databases, brokers and gRPC APIs stay on an internal `data` network, containers get `no-new-privileges`, and secrets come from the env file.
+
+FreeSWITCH is the media/B2BUA behind Kamailio. Point a trunk's `target_uri` at `sip:freeswitch:5080`; set `FREESWITCH_CARRIER_*` to bridge calls to a carrier, and leave it unset to fail closed with `404 No Route`. Rates live in `catalogue`, while dial plan, LCR candidates and trunks live in `routing`; both are managed from the console's admin-only **Network** pages or their HTTP facades.
+
+The full procedure — first-run bootstrap, both edge modes, the media plane, backups and restores, secret rotation, upgrades, security posture and known gaps (no transcoding policy or media HA, plain SMTP, single host) — is in [`docs/production-runbook.md`](docs/production-runbook.md).
 
 ## Configuration
 
@@ -175,7 +191,8 @@ Health status must be read with `docker inspect --format '{{.State.Health.Status
 ## Documentation
 
 - [`docs/master-plan.md`](docs/master-plan.md) — feature inventory, architecture, technology choices and roadmap
-- [`docs/production-runbook.md`](docs/production-runbook.md) — single-host production deploy, backups, rotation and known gaps
+- [`docs/production-runbook.md`](docs/production-runbook.md) — single-host production deploy, both edge modes, backups, rotation and known gaps
+- [`ops/freeswitch/README.md`](ops/freeswitch/README.md) — media/B2BUA config tree, carrier gateway and env rendering
 - [`docs/compliance/`](docs/compliance/) — data classification, POPIA control pack and clean-room policy/audit guide
 - [`docs/governance/`](docs/governance/) — contribution, release, onboarding and RFC material
 - [`AGENTS.md`](AGENTS.md) — implementation status and repository conventions
