@@ -2,12 +2,19 @@
 # terminates TLS for the other *.hostedservices.cloud vhosts. Caddy must not
 # bind those ports, so this overlay disables the Caddy service and publishes
 # the console + the four API facades on loopback, where the nginx vhost
-# (deploy/nginx/ofcf.hostedservices.cloud.conf) proxies to them.
+# (deploy/nginx/ofcf.hostedservices.cloud.conf) proxies to them. The console
+# publishes on 127.0.0.1:8888 because 8080 is taken on this host.
 #
 # Usage:
 #   docker compose --env-file deploy/.env.production \
 #     -f docker-compose.yml -f docker-compose.prod.yml \
 #     -f docker-compose.ofcf-edge.yml up -d
+#
+# NOTE: catalogue/routing join the non-internal `sip` network as well as
+# `data`. Docker 20.10 on this host does not program published ports for a
+# container attached only to an internal network; the extra attachment makes
+# the loopback bindings actually listen. It grants no new reachability —
+# nothing routes to `sip` from outside the host.
 #
 # The nginx vhost is not managed by compose; install it separately:
 #   ln -s .../deploy/nginx/ofcf.hostedservices.cloud.conf \
@@ -20,7 +27,7 @@ services:
 
   console:
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8888:8080"
 
   identity:
     ports: !override
@@ -33,7 +40,18 @@ services:
   catalogue:
     ports: !override
       - "127.0.0.1:50065:50065"
+    networks: [data, sip]
 
   routing:
     ports: !override
       - "127.0.0.1:50066:50066"
+    networks: [data, sip]
+
+  # The host runs its own FreeSWITCH systemd service on 0.0.0.0:5060, so
+  # prod's Kamailio cannot publish 5060. Bind it to loopback 5061 instead;
+  # nothing external needs it (Cloudflare does not proxy SIP), and the
+  # compose-internal sip network is unaffected.
+  kamailio:
+    ports: !override
+      - "127.0.0.1:5061:5060/tcp"
+      - "127.0.0.1:5061:5060/udp"
