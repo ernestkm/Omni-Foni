@@ -1,9 +1,12 @@
 .PHONY: up down ps smoke logs test protoc compliance cleanroom up-gvisor down-gvisor check-gvisor smoke-gvisor \
-	prod-config prod-up prod-down prod-ps prod-logs prod-backup console-dev console-build
+	prod-config prod-up prod-down prod-ps prod-logs prod-backup prod-edge-config prod-edge-up prod-edge-down prod-edge-ps \
+	console-dev console-build
 
 COMPOSE_GVISOR := docker compose -f docker-compose.yml -f docker-compose.gvisor.yml
 PROD_ENV ?= deploy/.env.production
 PROD_COMPOSE := docker compose --env-file $(PROD_ENV) -f docker-compose.yml -f docker-compose.prod.yml
+# Shared-nginx edge: Caddy disabled, console + API facades on loopback.
+PROD_EDGE_COMPOSE := $(PROD_COMPOSE) -f docker-compose.ofcf-edge.yml
 
 up:
 	docker compose up -d --wait
@@ -50,6 +53,20 @@ prod-logs:
 
 prod-backup:
 	bash ops/backup.sh
+
+prod-edge-config:
+	$(PROD_EDGE_COMPOSE) config -q
+
+# Requires the nginx vhost (deploy/nginx/ofcf.hostedservices.cloud.conf) and
+# its origin certificate to be installed first; see docs/production-runbook.md.
+prod-edge-up:
+	$(PROD_EDGE_COMPOSE) up -d --build --wait
+
+prod-edge-down:
+	$(PROD_EDGE_COMPOSE) down
+
+prod-edge-ps:
+	$(PROD_EDGE_COMPOSE) ps
 
 console-dev:
 	cd apps/console && npm install --no-audit --no-fund && npm run dev

@@ -1,0 +1,39 @@
+# Path A edge override: the host already runs a shared nginx on 80/443 that
+# terminates TLS for the other *.hostedservices.cloud vhosts. Caddy must not
+# bind those ports, so this overlay disables the Caddy service and publishes
+# the console + the four API facades on loopback, where the nginx vhost
+# (deploy/nginx/ofcf.hostedservices.cloud.conf) proxies to them.
+#
+# Usage:
+#   docker compose --env-file deploy/.env.production \
+#     -f docker-compose.yml -f docker-compose.prod.yml \
+#     -f docker-compose.ofcf-edge.yml up -d
+#
+# The nginx vhost is not managed by compose; install it separately:
+#   ln -s .../deploy/nginx/ofcf.hostedservices.cloud.conf \
+#         /etc/nginx/sites-enabled/ofcf.hostedservices.cloud
+services:
+  # Keep Caddy defined (compose config stays valid) but never start it and
+  # never let it publish 80/443.
+  caddy:
+    profiles: ["unused"]
+
+  console:
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  identity:
+    ports: !override
+      - "127.0.0.1:50056:50056"
+
+  reports:
+    ports: !override
+      - "127.0.0.1:50062:50062"
+
+  catalogue:
+    ports: !override
+      - "127.0.0.1:50065:50065"
+
+  routing:
+    ports: !override
+      - "127.0.0.1:50066:50066"

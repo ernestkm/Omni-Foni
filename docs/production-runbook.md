@@ -42,6 +42,13 @@ internet
 
 ## First deploy
 
+The repo ships two edge modes. Pick one.
+
+### Mode 1 — Caddy owns the edge (default, `make prod-up`)
+
+Caddy binds 80/443 and obtains its own Let's Encrypt certificate. Use this on a
+dedicated host where nothing else listens on 80/443.
+
 ```bash
 git clone https://github.com/ernestkm/Omni-Foni.git && cd Omni-Foni
 cp deploy/.env.production.example deploy/.env.production
@@ -53,13 +60,51 @@ make prod-config     # render + validate the merged compose file
 make prod-up         # build images, start, wait for health
 ```
 
+### Mode 2 — shared nginx owns 80/443 (`docker-compose.ofcf-edge.yml`)
+
+Use this when the host already runs nginx on 80/443 for other vhosts (the
+`*.hostedservices.cloud` box does). Caddy is disabled; the console and the four
+API facades publish on loopback and nginx terminates TLS.
+
+```bash
+cp deploy/.env.production.example deploy/.env.production
+chmod 600 deploy/.env.production
+$EDITOR deploy/.env.production      # fill every blank as above
+
+# 1. Issue the origin certificate (Cloudflare is proxying, so use DNS-01).
+~/.acme.sh/acme.sh --issue --dns dns_cf \
+  -d ofcf.hostedservices.cloud --keylength ec-256
+
+# 2. Install the nginx vhost and reload.
+ln -s "$PWD/deploy/nginx/ofcf.hostedservices.cloud.conf" \
+      /etc/nginx/sites-enabled/ofcf.hostedservices.cloud
+nginx -t && nginx -s reload
+
+# 3. Start the stack without Caddy.
+docker compose --env-file deploy/.env.production \
+  -f docker-compose.yml -f docker-compose.prod.yml \
+  -f docker-compose.ofcf-edge.yml up -d --build
+```
+
+The vhost proxies `/api/identity`, `/api/reports`, `/api/catalogue` and
+`/api/routing` to `127.0.0.1:5005x` and everything else to the console on
+`127.0.0.1:8080`. Keep `deploy/nginx/ofcf.hostedservices.cloud.conf`,
+`docker-compose.ofcf-edge.yml`, `apps/console/vite.config.ts` and
+`apps/console/src/api.ts` in sync.
+
+### DNS / Cloudflare
+
 The template ships with the production name `ofcf.hostedservices.cloud`:
-`CONSOLE_HOST=ofcf.hostedservices.cloud`, `CONSOLE_PUBLIC_URL=https://ofcf.hostedservices.cloud`
-and `ACME_EMAIL=admin@hostedservices.cloud`. Point an `A` (and `AAAA` if you
-have one) record for that name at the host's public IP, open 80/443, then Caddy
-obtains and renews the Let's Encrypt certificate automatically. For a
-throwaway local trial use `CONSOLE_HOST=localhost`; Caddy then issues a
-self-signed internal certificate and the browser will warn.
+`CONSOLE_HOST=ofcf.hostedservices.cloud`,
+`CONSOLE_PUBLIC_URL=https://ofcf.hostedservices.cloud` and
+`ACME_EMAIL=admin@hostedservices.cloud`. Point an `A` (and `AAAA` if you have
+one) record for that name at the host's public IP. With the Cloudflare proxy
+(orange cloud) on, set SSL/TLS to **Full (strict)** once the origin certificate
+is installed; while testing the first ACME issuance, **Full (non-strict)** avoids
+handshake errors, and a temporary grey-cloud (DNS-only) record lets Caddy/HTTP-01
+reach the origin directly. For a throwaway local trial use
+`CONSOLE_HOST=localhost`; Caddy then issues a self-signed internal certificate
+and the browser will warn.
 
 Create the first operator (only works while the users table is empty; later
 calls return 409):
