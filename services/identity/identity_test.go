@@ -47,38 +47,9 @@ func newServer(t *testing.T) (http.Handler, string) {
 		t.Fatal(err)
 	}
 	id := NewIdentityServer(pool)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { id.ServeHTTP(w, r) }), ""
-}
-
-func (s *IdentityServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	switch r.URL.Path {
-	case "/bootstrap":
-		s.Bootstrap(w, r)
-	case "/users":
-		if r.Method == http.MethodGet {
-			s.ListUsers(w, r)
-		} else {
-			s.CreateUser(w, r)
-		}
-	case "/tenants":
-		if r.Method == http.MethodGet {
-			s.ListTenants(w, r)
-		} else {
-			s.CreateTenant(w, r)
-		}
-	case "/sessions":
-		s.Login(w, r)
-	case "/me":
-		s.Me(w, r)
-	case "/accounts":
-		if r.Method == http.MethodPost {
-			s.CreateAccount(w, r)
-		} else {
-			s.ListAccounts(w, r)
-		}
-	default:
-		http.NotFound(w, r)
-	}
+	mux := http.NewServeMux()
+	registerIdentityRoutes(mux, id)
+	return mux, ""
 }
 
 func call(t *testing.T, h http.Handler, method, path, token string, body any) *httptest.ResponseRecorder {

@@ -30,11 +30,12 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 // IdentityServer serves the admin/portal REST surface (stdlib net/http; HTTPS
 // terminates at the mesh edge per plan section 3.3).
 type IdentityServer struct {
-	pool *pgxpool.Pool
+	pool           *pgxpool.Pool
+	maxTenantDepth int
 }
 
 func NewIdentityServer(pool *pgxpool.Pool) *IdentityServer {
-	return &IdentityServer{pool: pool}
+	return &IdentityServer{pool: pool, maxTenantDepth: 3}
 }
 
 const sessionTTL = 24 * time.Hour
@@ -180,8 +181,9 @@ func (s *IdentityServer) authenticate(r *http.Request) (string, string, error) {
 	return userID, role, err
 }
 
-// CreateTenant registers a new tenant; admins only. This is the production
-// path for additional tenants after bootstrap.
+// CreateTenant registers a new tenant; admins only. A parent makes the tenant
+// part of the reseller hierarchy; root depth is zero and the configured cap is
+// inclusive.
 func (s *IdentityServer) CreateTenant(w http.ResponseWriter, r *http.Request) {
 	if _, role, err := s.authenticate(r); err != nil {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
@@ -191,16 +193,41 @@ func (s *IdentityServer) CreateTenant(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Name string `json:"name"`
+		Name           string `json:"name"`
+		ParentTenantID string `json:"parent_tenant_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Name == "" {
 		http.Error(w, "name required", http.StatusBadRequest)
 		return
 	}
+	depth := 0
+	var parent any
+	if req.ParentTenantID != "" {
+		if !validUUID(req.ParentTenantID) {
+			http.Error(w, "invalid parent_tenant_id", http.StatusBadRequest)
+			return
+		}
+		parentDepth, found, err := s.tenantDepth(r.Context(), req.ParentTenantID)
+		if err != nil {
+			s.err500(r.Context(), w, err)
+			return
+		}
+		if !found {
+			http.Error(w, "parent tenant not found", http.StatusBadRequest)
+			return
+		}
+		depth = parentDepth + 1
+		if depth > s.maxTenantDepth {
+			http.Error(w, "tenant hierarchy depth exceeded", http.StatusBadRequest)
+			return
+		}
+		parent = req.ParentTenantID
+	}
 	var tenantID string
 	if err := s.pool.QueryRow(r.Context(),
-		`INSERT INTO tenants (name) VALUES ($1) RETURNING tenant_id::text`,
-		req.Name).Scan(&tenantID); err != nil {
+		`INSERT INTO tenants (name, parent_tenant_id) VALUES ($1, $2::uuid)
+		 RETURNING tenant_id::text`,
+		req.Name, parent).Scan(&tenantID); err != nil {
 		if isUniqueViolation(err) {
 			http.Error(w, "conflict", http.StatusConflict)
 			return
@@ -208,12 +235,25 @@ func (s *IdentityServer) CreateTenant(w http.ResponseWriter, r *http.Request) {
 		s.err500(r.Context(), w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]string{"tenant_id": tenantID})
+	var parentID *string
+	if req.ParentTenantID != "" {
+		parentID = &req.ParentTenantID
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"tenant_id": tenantID, "parent_tenant_id": parentID, "depth": depth})
+}
+
+type accountJSON struct {
+	AccountID        string  `json:"account_id"`
+	TenantID         string  `json:"tenant_id"`
+	BillingAccountID *string `json:"billing_account_id"`
+	PartyID          *string `json:"party_id"`
 }
 
 // CreateAccount registers a charging account under a tenant. Admins may
 // register into any tenant; resellers only into their own (zero cross-tenant
-// access); plain users are forbidden entirely.
+// access); plain users are forbidden entirely. The billing-account link is
+// optional so existing provisioning flows keep working.
 func (s *IdentityServer) CreateAccount(w http.ResponseWriter, r *http.Request) {
 	userID, role, tenantID, err := s.authenticateWithTenant(r)
 	if err != nil {
@@ -225,8 +265,9 @@ func (s *IdentityServer) CreateAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		AccountID string `json:"account_id"`
-		TenantID  string `json:"tenant_id"`
+		AccountID        string `json:"account_id"`
+		TenantID         string `json:"tenant_id"`
+		BillingAccountID string `json:"billing_account_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.AccountID == "" || req.TenantID == "" {
 		http.Error(w, "account_id and tenant_id required", http.StatusBadRequest)
@@ -236,10 +277,25 @@ func (s *IdentityServer) CreateAccount(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
+	if req.BillingAccountID != "" {
+		ok, err := s.billingAccountInTenant(r.Context(), req.BillingAccountID, req.TenantID)
+		if err != nil {
+			s.err500(r.Context(), w, err)
+			return
+		}
+		if !ok {
+			http.Error(w, "billing account not found in tenant", http.StatusBadRequest)
+			return
+		}
+	}
+	var billingAccount any
+	if req.BillingAccountID != "" {
+		billingAccount = req.BillingAccountID
+	}
 	if _, err := s.pool.Exec(r.Context(),
-		`INSERT INTO accounts (account_id, tenant_id, created_by)
-		 VALUES ($1, $2::uuid, $3)`,
-		req.AccountID, req.TenantID, userID); err != nil {
+		`INSERT INTO accounts (account_id, tenant_id, created_by, billing_account_id)
+		 VALUES ($1, $2::uuid, $3, $4::uuid)`,
+		req.AccountID, req.TenantID, userID, billingAccount); err != nil {
 		if isUniqueViolation(err) {
 			http.Error(w, "conflict", http.StatusConflict)
 			return
@@ -247,14 +303,19 @@ func (s *IdentityServer) CreateAccount(w http.ResponseWriter, r *http.Request) {
 		s.err500(r.Context(), w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]string{
-		"account_id": req.AccountID, "tenant_id": req.TenantID})
+	a, err := s.accountByID(r.Context(), req.AccountID)
+	if err != nil {
+		s.err500(r.Context(), w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, a)
 }
 
-// ListAccounts returns the caller-visible accounts: admins with tenant_id
-// param may list any tenant; resellers and users only their own.
+// ListAccounts returns caller-visible accounts. Admins may list any tenant,
+// resellers their own tenant, and plain users only accounts with an explicit
+// account_access grant.
 func (s *IdentityServer) ListAccounts(w http.ResponseWriter, r *http.Request) {
-	_, role, tenantID, err := s.authenticateWithTenant(r)
+	userID, role, tenantID, err := s.authenticateWithTenant(r)
 	if err != nil {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
@@ -267,34 +328,24 @@ func (s *IdentityServer) ListAccounts(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "tenant_id required", http.StatusBadRequest)
 		return
 	}
-	rows, err := s.pool.Query(r.Context(),
-		`SELECT account_id, tenant_id::text FROM accounts WHERE tenant_id = $1::uuid ORDER BY account_id`,
-		scope)
+	grantedUser := ""
+	if role == "user" {
+		grantedUser = userID
+	}
+	accounts, err := s.listAccounts(r.Context(), scope, grantedUser)
 	if err != nil {
 		s.err500(r.Context(), w, err)
 		return
 	}
-	defer rows.Close()
-	type acct struct {
-		AccountID string `json:"account_id"`
-		TenantID  string `json:"tenant_id"`
-	}
-	out := []acct{}
-	for rows.Next() {
-		var a acct
-		if err := rows.Scan(&a.AccountID, &a.TenantID); err != nil {
-			s.err500(r.Context(), w, err)
-			return
-		}
-		out = append(out, a)
-	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, accounts)
 }
 
 type tenantJSON struct {
-	TenantID  string    `json:"tenant_id"`
-	Name      string    `json:"name"`
-	CreatedAt time.Time `json:"created_at"`
+	TenantID       string    `json:"tenant_id"`
+	Name           string    `json:"name"`
+	ParentTenantID *string   `json:"parent_tenant_id"`
+	Depth          int       `json:"depth"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 // ListTenants returns the tenant registry for admin-facing consoles. The
@@ -309,7 +360,17 @@ func (s *IdentityServer) ListTenants(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := s.pool.Query(r.Context(),
-		`SELECT tenant_id::text, name, created_at FROM tenants ORDER BY name, tenant_id`)
+		`WITH RECURSIVE ancestry(tenant_id, parent_tenant_id, depth) AS (
+		     SELECT tenant_id, parent_tenant_id, 0 FROM tenants
+		     UNION ALL
+		     SELECT a.tenant_id, t.parent_tenant_id, a.depth + 1
+		     FROM ancestry a JOIN tenants t ON t.tenant_id = a.parent_tenant_id
+		 )
+		 SELECT t.tenant_id::text, t.name, t.parent_tenant_id::text,
+		        COALESCE(MAX(a.depth), 0), t.created_at
+		 FROM tenants t LEFT JOIN ancestry a ON a.tenant_id = t.tenant_id
+		 GROUP BY t.tenant_id, t.name, t.parent_tenant_id, t.created_at
+		 ORDER BY t.name, t.tenant_id`)
 	if err != nil {
 		s.err500(r.Context(), w, err)
 		return
@@ -318,7 +379,7 @@ func (s *IdentityServer) ListTenants(w http.ResponseWriter, r *http.Request) {
 	out := []tenantJSON{}
 	for rows.Next() {
 		var t tenantJSON
-		if err := rows.Scan(&t.TenantID, &t.Name, &t.CreatedAt); err != nil {
+		if err := rows.Scan(&t.TenantID, &t.Name, &t.ParentTenantID, &t.Depth, &t.CreatedAt); err != nil {
 			s.err500(r.Context(), w, err)
 			return
 		}

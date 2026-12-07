@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni identity facade",
-    "version": "1.0.0",
-    "description": "Tenant, user, session and account registry served by services/identity. Errors are plain text (http.Error), not JSON, because this facade predates the JSON facades."
+    "version": "1.1.0",
+    "description": "Tenant, user, session, SID party/billing-account and account-access registry served by services/identity. Errors are plain text (http.Error), not JSON, because this facade predates the JSON facades."
   },
   "x-omnifoni-service": "identity",
   "x-omnifoni-upstream": "identity:50056",
@@ -13,8 +13,16 @@
       "description": "Operator console edge prefix (Vite dev proxy and Caddy prod rewrite)"
     }
   ],
-  "security": [{ "bearerAuth": [] }],
-  "tags": [{ "name": "identity" }],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "identity"
+    }
+  ],
   "paths": {
     "/healthz": {
       "get": {
@@ -23,7 +31,9 @@
         "summary": "Liveness probe",
         "security": [],
         "responses": {
-          "200": { "description": "Service is up (empty body)" }
+          "200": {
+            "description": "Service is up (empty body)"
+          }
         }
       }
     },
@@ -37,7 +47,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/BootstrapRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRequest"
+              }
             }
           }
         },
@@ -46,13 +58,21 @@
             "description": "First tenant and admin created",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/BootstrapResult" }
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapResult"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/TextBadRequest" },
-          "409": { "$ref": "#/components/responses/TextConflict" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       }
     },
@@ -66,7 +86,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
             }
           }
         },
@@ -75,13 +97,21 @@
             "description": "Session opened; the bearer token is the opaque session_token",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Session" }
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/TextBadRequest" },
-          "401": { "$ref": "#/components/responses/TextUnauthorized" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       }
     },
@@ -95,12 +125,18 @@
             "description": "Authenticated identity",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Me" }
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/TextUnauthorized" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       }
     },
@@ -116,7 +152,10 @@
             "in": "query",
             "required": false,
             "description": "Admin-only tenant filter; ignored for resellers",
-            "schema": { "type": "string", "format": "uuid" }
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -126,14 +165,22 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/User" }
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
                 }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/TextUnauthorized" },
-          "403": { "$ref": "#/components/responses/TextForbidden" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       },
       "post": {
@@ -144,7 +191,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CreateUserRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserRequest"
+              }
             }
           }
         },
@@ -153,15 +202,27 @@
             "description": "User created",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/UserCreated" }
+                "schema": {
+                  "$ref": "#/components/schemas/UserCreated"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/TextBadRequest" },
-          "401": { "$ref": "#/components/responses/TextUnauthorized" },
-          "403": { "$ref": "#/components/responses/TextForbidden" },
-          "409": { "$ref": "#/components/responses/TextConflict" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       }
     },
@@ -169,7 +230,7 @@
       "get": {
         "operationId": "identity_listTenants",
         "tags": ["identity"],
-        "summary": "List the tenant registry (admin only)",
+        "summary": "List the tenant registry and hierarchy depths (admin only)",
         "responses": {
           "200": {
             "description": "Tenants ordered by name",
@@ -177,25 +238,35 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/Tenant" }
+                  "items": {
+                    "$ref": "#/components/schemas/Tenant"
+                  }
                 }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/TextUnauthorized" },
-          "403": { "$ref": "#/components/responses/TextForbidden" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       },
       "post": {
         "operationId": "identity_createTenant",
         "tags": ["identity"],
-        "summary": "Register a tenant (admin only)",
+        "summary": "Register a tenant with an optional hierarchy parent (admin only)",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CreateTenantRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/CreateTenantRequest"
+              }
             }
           }
         },
@@ -204,15 +275,27 @@
             "description": "Tenant created",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/TenantCreated" }
+                "schema": {
+                  "$ref": "#/components/schemas/TenantCreated"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/TextBadRequest" },
-          "401": { "$ref": "#/components/responses/TextUnauthorized" },
-          "403": { "$ref": "#/components/responses/TextForbidden" },
-          "409": { "$ref": "#/components/responses/TextConflict" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       }
     },
@@ -221,13 +304,16 @@
         "operationId": "identity_listAccounts",
         "tags": ["identity"],
         "summary": "List accounts in a tenant",
-        "description": "Resellers and users are forced to their own tenant; admins must pass tenant_id.",
+        "description": "Admins must pass tenant_id. Resellers are forced to their own tenant. Plain users are also forced to their own tenant and see only accounts with explicit access grants.",
         "parameters": [
           {
             "name": "tenant_id",
             "in": "query",
             "required": false,
-            "schema": { "type": "string", "format": "uuid" }
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -237,26 +323,36 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/Account" }
+                  "items": {
+                    "$ref": "#/components/schemas/Account"
+                  }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/TextBadRequest" },
-          "401": { "$ref": "#/components/responses/TextUnauthorized" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       },
       "post": {
         "operationId": "identity_createAccount",
         "tags": ["identity"],
         "summary": "Register an account under a tenant",
-        "description": "Admins may target any tenant; resellers only their own (zero cross-tenant access); plain users are forbidden.",
+        "description": "Admins may target any tenant; resellers only their own (zero cross-tenant access); plain users are forbidden. billing_account_id is optional and must belong to the same tenant.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CreateAccountRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountRequest"
+              }
             }
           }
         },
@@ -265,15 +361,27 @@
             "description": "Account created",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Account" }
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/TextBadRequest" },
-          "401": { "$ref": "#/components/responses/TextUnauthorized" },
-          "403": { "$ref": "#/components/responses/TextForbidden" },
-          "409": { "$ref": "#/components/responses/TextConflict" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       }
     },
@@ -288,13 +396,19 @@
             "in": "query",
             "required": false,
             "description": "Admin-only; resellers are forced to their own tenant",
-            "schema": { "type": "string", "format": "uuid" }
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           },
           {
             "name": "period",
             "in": "query",
             "required": true,
-            "schema": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            },
             "example": "2026-11"
           }
         ],
@@ -303,14 +417,482 @@
             "description": "Per-account billed totals for the period",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Commission" }
+                "schema": {
+                  "$ref": "#/components/schemas/Commission"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/TextBadRequest" },
-          "401": { "$ref": "#/components/responses/TextUnauthorized" },
-          "403": { "$ref": "#/components/responses/TextForbidden" },
-          "500": { "$ref": "#/components/responses/TextInternalError" }
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/parties": {
+      "get": {
+        "operationId": "identity_listParties",
+        "tags": ["identity"],
+        "summary": "List SID parties visible to the caller",
+        "description": "Admins may filter by any tenant; resellers are forced to their own tenant; plain users are forbidden.",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only tenant filter; ignored for resellers",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Parties with their role types",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Party"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "identity_createParty",
+        "tags": ["identity"],
+        "summary": "Create a SID party and its initial roles",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePartyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Party created; roles default to customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Party"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/billing-accounts": {
+      "get": {
+        "operationId": "identity_listBillingAccounts",
+        "tags": ["identity"],
+        "summary": "List SID billing accounts",
+        "description": "Admins may filter by tenant and party; resellers are forced to their own tenant; plain users are forbidden.",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only tenant filter; ignored for resellers",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "query",
+            "required": false,
+            "description": "Restrict results to one party",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Billing accounts ordered by creation time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BillingAccount"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "identity_createBillingAccount",
+        "tags": ["identity"],
+        "summary": "Create a billing account for a customer party",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBillingAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Active billing account created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/billing-accounts/{billing_account_id}": {
+      "parameters": [
+        {
+          "name": "billing_account_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "identity_patchBillingAccount",
+        "tags": ["identity"],
+        "summary": "Update billing-account lifecycle or effective window",
+        "description": "active and suspended may transition to each other or closed; closed is terminal.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchBillingAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated billing account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/accounts/{account_id}": {
+      "parameters": [
+        {
+          "name": "account_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "identity_patchAccount",
+        "tags": ["identity"],
+        "summary": "Attach or detach an account billing-account link",
+        "description": "Set billing_account_id to null to detach. Admins may manage any tenant; resellers only their own.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/accounts/{account_id}/access": {
+      "parameters": [
+        {
+          "name": "account_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "identity_listAccountAccess",
+        "tags": ["identity"],
+        "summary": "List explicit user grants for an account",
+        "responses": {
+          "200": {
+            "description": "Access grants ordered by user ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountAccess"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "identity_grantAccountAccess",
+        "tags": ["identity"],
+        "summary": "Grant or update explicit account access",
+        "description": "The target user and account must belong to the same tenant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountAccessRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Access grant created or updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountAccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/accounts/{account_id}/access/{user_id}": {
+      "parameters": [
+        {
+          "name": "account_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "user_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "identity_revokeAccountAccess",
+        "tags": ["identity"],
+        "summary": "Revoke explicit account access",
+        "responses": {
+          "204": {
+            "description": "Access revoked"
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/me/accounts": {
+      "get": {
+        "operationId": "identity_myAccounts",
+        "tags": ["identity"],
+        "summary": "List accounts explicitly granted to the caller",
+        "description": "This grant-only view is available to every role, including plain users.",
+        "responses": {
+          "200": {
+            "description": "Granted accounts ordered by account ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Account"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
         }
       }
     }
@@ -327,31 +909,61 @@
       "TextBadRequest": {
         "description": "Malformed request or missing required field",
         "content": {
-          "text/plain": { "schema": { "type": "string" } }
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
         }
       },
       "TextUnauthorized": {
         "description": "Missing, expired or invalid session token",
         "content": {
-          "text/plain": { "schema": { "type": "string" } }
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
         }
       },
       "TextForbidden": {
         "description": "Role does not permit the operation",
         "content": {
-          "text/plain": { "schema": { "type": "string" } }
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
         }
       },
       "TextConflict": {
         "description": "Unique constraint would be violated",
         "content": {
-          "text/plain": { "schema": { "type": "string" } }
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
         }
       },
       "TextInternalError": {
         "description": "Database or downstream failure",
         "content": {
-          "text/plain": { "schema": { "type": "string" } }
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TextNotFound": {
+        "description": "The requested resource does not exist",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -364,137 +976,485 @@
         "type": "object",
         "required": ["tenant_name", "email", "password"],
         "properties": {
-          "tenant_name": { "type": "string", "minLength": 1 },
-          "email": { "type": "string", "format": "email" },
-          "password": { "type": "string", "minLength": 8 }
+          "tenant_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          }
         }
       },
       "BootstrapResult": {
         "type": "object",
         "required": ["tenant_id", "user_id", "session_token"],
         "properties": {
-          "tenant_id": { "type": "string", "format": "uuid" },
-          "user_id": { "type": "string", "format": "uuid" },
-          "session_token": { "type": "string" }
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_token": {
+            "type": "string"
+          }
         }
       },
       "LoginRequest": {
         "type": "object",
         "required": ["email", "password"],
         "properties": {
-          "email": { "type": "string", "format": "email" },
-          "password": { "type": "string" }
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          }
         }
       },
       "Session": {
         "type": "object",
         "required": ["user_id", "session_token"],
         "properties": {
-          "user_id": { "type": "string", "format": "uuid" },
-          "session_token": { "type": "string" }
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_token": {
+            "type": "string"
+          }
         }
       },
       "Me": {
         "type": "object",
         "required": ["user_id", "email", "role", "tenant_id"],
         "properties": {
-          "user_id": { "type": "string", "format": "uuid" },
-          "email": { "type": "string", "format": "email" },
-          "role": { "$ref": "#/components/schemas/Role" },
-          "tenant_id": { "type": "string", "format": "uuid" }
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          }
         }
       },
       "CreateUserRequest": {
         "type": "object",
         "required": ["tenant_id", "email", "password", "role"],
         "properties": {
-          "tenant_id": { "type": "string", "format": "uuid" },
-          "email": { "type": "string", "format": "email" },
-          "password": { "type": "string", "minLength": 8 },
-          "role": { "$ref": "#/components/schemas/Role" }
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
         }
       },
       "UserCreated": {
         "type": "object",
         "required": ["user_id", "session_token"],
         "properties": {
-          "user_id": { "type": "string", "format": "uuid" },
-          "session_token": { "type": "string" }
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_token": {
+            "type": "string"
+          }
         }
       },
       "User": {
         "type": "object",
         "required": ["user_id", "tenant_id", "email", "role", "created_at"],
         "properties": {
-          "user_id": { "type": "string", "format": "uuid" },
-          "tenant_id": { "type": "string", "format": "uuid" },
-          "email": { "type": "string", "format": "email" },
-          "role": { "$ref": "#/components/schemas/Role" },
-          "created_at": { "type": "string", "format": "date-time" }
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "CreateTenantRequest": {
         "type": "object",
         "required": ["name"],
         "properties": {
-          "name": { "type": "string", "minLength": 1 }
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parent_tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional parent; root tenants have depth 0"
+          }
         }
       },
       "TenantCreated": {
         "type": "object",
-        "required": ["tenant_id"],
+        "required": ["tenant_id", "parent_tenant_id", "depth"],
         "properties": {
-          "tenant_id": { "type": "string", "format": "uuid" }
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_tenant_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       },
       "Tenant": {
         "type": "object",
-        "required": ["tenant_id", "name", "created_at"],
+        "required": ["tenant_id", "name", "parent_tenant_id", "depth", "created_at"],
         "properties": {
-          "tenant_id": { "type": "string", "format": "uuid" },
-          "name": { "type": "string" },
-          "created_at": { "type": "string", "format": "date-time" }
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "parent_tenant_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Root is 0; IDENTITY_MAX_TENANT_DEPTH caps creation"
+          }
         }
       },
       "CreateAccountRequest": {
         "type": "object",
         "required": ["account_id", "tenant_id"],
         "properties": {
-          "account_id": { "type": "string" },
-          "tenant_id": { "type": "string", "format": "uuid" }
+          "account_id": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "billing_account_id": {
+            "type": "string",
+            "format": "uuid"
+          }
         }
       },
       "Account": {
         "type": "object",
-        "required": ["account_id", "tenant_id"],
+        "required": ["account_id", "tenant_id", "billing_account_id", "party_id"],
         "properties": {
-          "account_id": { "type": "string" },
-          "tenant_id": { "type": "string", "format": "uuid" }
+          "account_id": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "billing_account_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "party_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          }
         }
       },
       "CommissionAccount": {
         "type": "object",
         "required": ["account_id", "total_minor", "line_count"],
         "properties": {
-          "account_id": { "type": "string" },
+          "account_id": {
+            "type": "string"
+          },
           "total_minor": {
             "type": "integer",
             "format": "int64",
             "description": "Billed total in integer minor units (1/10000 currency)"
           },
-          "line_count": { "type": "integer", "format": "int64" }
+          "line_count": {
+            "type": "integer",
+            "format": "int64"
+          }
         }
       },
       "Commission": {
         "type": "object",
         "required": ["tenant_id", "period", "total_minor", "accounts"],
         "properties": {
-          "tenant_id": { "type": "string", "format": "uuid" },
-          "period": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
-          "total_minor": { "type": "integer", "format": "int64" },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "total_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
           "accounts": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/CommissionAccount" }
+            "items": {
+              "$ref": "#/components/schemas/CommissionAccount"
+            }
+          }
+        }
+      },
+      "PartyType": {
+        "type": "string",
+        "enum": ["individual", "organisation"]
+      },
+      "PartyRoleType": {
+        "type": "string",
+        "enum": ["customer", "reseller", "supplier"]
+      },
+      "BillingAccountState": {
+        "type": "string",
+        "enum": ["active", "suspended", "closed"]
+      },
+      "AccessRole": {
+        "type": "string",
+        "enum": ["owner", "viewer"]
+      },
+      "CreatePartyRequest": {
+        "type": "object",
+        "required": ["tenant_id", "party_type", "display_name"],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "party_type": {
+            "$ref": "#/components/schemas/PartyType"
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartyRoleType"
+            },
+            "uniqueItems": true,
+            "default": ["customer"]
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "Party": {
+        "type": "object",
+        "required": ["party_id", "tenant_id", "party_type", "display_name", "roles", "created_at"],
+        "properties": {
+          "party_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "party_type": {
+            "$ref": "#/components/schemas/PartyType"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartyRoleType"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateBillingAccountRequest": {
+        "type": "object",
+        "required": ["tenant_id", "party_id", "name"],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "party_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Party must have the customer role in this tenant"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "BillingAccount": {
+        "type": "object",
+        "required": ["billing_account_id", "tenant_id", "party_id", "name", "state", "effective_from", "effective_to", "created_at"],
+        "properties": {
+          "billing_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "party_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BillingAccountState"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PatchBillingAccountRequest": {
+        "type": "object",
+        "description": "At least one field is required. Closed billing accounts reject every patch.",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/BillingAccountState"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "PatchAccountRequest": {
+        "type": "object",
+        "required": ["billing_account_id"],
+        "properties": {
+          "billing_account_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          }
+        }
+      },
+      "CreateAccountAccessRequest": {
+        "type": "object",
+        "required": ["user_id", "access_role"],
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "access_role": {
+            "$ref": "#/components/schemas/AccessRole"
+          }
+        }
+      },
+      "AccountAccess": {
+        "type": "object",
+        "required": ["account_id", "user_id", "tenant_id", "access_role", "granted_by", "created_at"],
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "access_role": {
+            "$ref": "#/components/schemas/AccessRole"
+          },
+          "granted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

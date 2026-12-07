@@ -100,10 +100,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the tenant registry (admin only) */
+        /** List the tenant registry and hierarchy depths (admin only) */
         get: operations["identity_listTenants"];
         put?: never;
-        /** Register a tenant (admin only) */
+        /** Register a tenant with an optional hierarchy parent (admin only) */
         post: operations["identity_createTenant"];
         delete?: never;
         options?: never;
@@ -120,13 +120,13 @@ export interface paths {
         };
         /**
          * List accounts in a tenant
-         * @description Resellers and users are forced to their own tenant; admins must pass tenant_id.
+         * @description Admins must pass tenant_id. Resellers are forced to their own tenant. Plain users are also forced to their own tenant and see only accounts with explicit access grants.
          */
         get: operations["identity_listAccounts"];
         put?: never;
         /**
          * Register an account under a tenant
-         * @description Admins may target any tenant; resellers only their own (zero cross-tenant access); plain users are forbidden.
+         * @description Admins may target any tenant; resellers only their own (zero cross-tenant access); plain users are forbidden. billing_account_id is optional and must belong to the same tenant.
          */
         post: operations["identity_createAccount"];
         delete?: never;
@@ -144,6 +144,155 @@ export interface paths {
         };
         /** Billed totals per tenant account for one month */
         get: operations["identity_getCommission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List SID parties visible to the caller
+         * @description Admins may filter by any tenant; resellers are forced to their own tenant; plain users are forbidden.
+         */
+        get: operations["identity_listParties"];
+        put?: never;
+        /** Create a SID party and its initial roles */
+        post: operations["identity_createParty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List SID billing accounts
+         * @description Admins may filter by tenant and party; resellers are forced to their own tenant; plain users are forbidden.
+         */
+        get: operations["identity_listBillingAccounts"];
+        put?: never;
+        /** Create a billing account for a customer party */
+        post: operations["identity_createBillingAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing-accounts/{billing_account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_account_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update billing-account lifecycle or effective window
+         * @description active and suspended may transition to each other or closed; closed is terminal.
+         */
+        patch: operations["identity_patchBillingAccount"];
+        trace?: never;
+    };
+    "/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Attach or detach an account billing-account link
+         * @description Set billing_account_id to null to detach. Admins may manage any tenant; resellers only their own.
+         */
+        patch: operations["identity_patchAccount"];
+        trace?: never;
+    };
+    "/accounts/{account_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        /** List explicit user grants for an account */
+        get: operations["identity_listAccountAccess"];
+        put?: never;
+        /**
+         * Grant or update explicit account access
+         * @description The target user and account must belong to the same tenant.
+         */
+        post: operations["identity_grantAccountAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{account_id}/access/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke explicit account access */
+        delete: operations["identity_revokeAccountAccess"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List accounts explicitly granted to the caller
+         * @description This grant-only view is available to every role, including plain users.
+         */
+        get: operations["identity_myAccounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -216,10 +365,18 @@ export interface components {
         };
         CreateTenantRequest: {
             name: string;
+            /**
+             * Format: uuid
+             * @description Optional parent; root tenants have depth 0
+             */
+            parent_tenant_id?: string;
         };
         TenantCreated: {
             /** Format: uuid */
             tenant_id: string;
+            /** Format: uuid */
+            parent_tenant_id: string | null;
+            depth: number;
         };
         Tenant: {
             /** Format: uuid */
@@ -227,16 +384,26 @@ export interface components {
             name: string;
             /** Format: date-time */
             created_at: string;
+            /** Format: uuid */
+            parent_tenant_id: string | null;
+            /** @description Root is 0; IDENTITY_MAX_TENANT_DEPTH caps creation */
+            depth: number;
         };
         CreateAccountRequest: {
             account_id: string;
             /** Format: uuid */
             tenant_id: string;
+            /** Format: uuid */
+            billing_account_id?: string;
         };
         Account: {
             account_id: string;
             /** Format: uuid */
             tenant_id: string;
+            /** Format: uuid */
+            billing_account_id: string | null;
+            /** Format: uuid */
+            party_id: string | null;
         };
         CommissionAccount: {
             account_id: string;
@@ -255,6 +422,98 @@ export interface components {
             /** Format: int64 */
             total_minor: number;
             accounts: components["schemas"]["CommissionAccount"][];
+        };
+        /** @enum {string} */
+        PartyType: "individual" | "organisation";
+        /** @enum {string} */
+        PartyRoleType: "customer" | "reseller" | "supplier";
+        /** @enum {string} */
+        BillingAccountState: "active" | "suspended" | "closed";
+        /** @enum {string} */
+        AccessRole: "owner" | "viewer";
+        CreatePartyRequest: {
+            /** Format: uuid */
+            tenant_id: string;
+            party_type: components["schemas"]["PartyType"];
+            display_name: string;
+            /**
+             * @default [
+             *       "customer"
+             *     ]
+             */
+            roles?: components["schemas"]["PartyRoleType"][];
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        Party: {
+            /** Format: uuid */
+            party_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            party_type: components["schemas"]["PartyType"];
+            display_name: string;
+            roles: components["schemas"]["PartyRoleType"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        CreateBillingAccountRequest: {
+            /** Format: uuid */
+            tenant_id: string;
+            /**
+             * Format: uuid
+             * @description Party must have the customer role in this tenant
+             */
+            party_id: string;
+            name: string;
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        BillingAccount: {
+            /** Format: uuid */
+            billing_account_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            party_id: string;
+            name: string;
+            state: components["schemas"]["BillingAccountState"];
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description At least one field is required. Closed billing accounts reject every patch. */
+        PatchBillingAccountRequest: {
+            state?: components["schemas"]["BillingAccountState"];
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        PatchAccountRequest: {
+            /** Format: uuid */
+            billing_account_id: string | null;
+        };
+        CreateAccountAccessRequest: {
+            /** Format: uuid */
+            user_id: string;
+            access_role: components["schemas"]["AccessRole"];
+        };
+        AccountAccess: {
+            account_id: string;
+            /** Format: uuid */
+            user_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            access_role: components["schemas"]["AccessRole"];
+            /** Format: uuid */
+            granted_by: string;
+            /** Format: date-time */
+            created_at: string;
         };
     };
     responses: {
@@ -296,6 +555,15 @@ export interface components {
         };
         /** @description Database or downstream failure */
         TextInternalError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "text/plain": string;
+            };
+        };
+        /** @description The requested resource does not exist */
+        TextNotFound: {
             headers: {
                 [name: string]: unknown;
             };
@@ -592,6 +860,286 @@ export interface operations {
             400: components["responses"]["TextBadRequest"];
             401: components["responses"]["TextUnauthorized"];
             403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listParties: {
+        parameters: {
+            query?: {
+                /** @description Admin-only tenant filter; ignored for resellers */
+                tenant_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Parties with their role types */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Party"][];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_createParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePartyRequest"];
+            };
+        };
+        responses: {
+            /** @description Party created; roles default to customer */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Party"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listBillingAccounts: {
+        parameters: {
+            query?: {
+                /** @description Admin-only tenant filter; ignored for resellers */
+                tenant_id?: string;
+                /** @description Restrict results to one party */
+                party_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Billing accounts ordered by creation time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingAccount"][];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_createBillingAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBillingAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Active billing account created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingAccount"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_patchBillingAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billing_account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchBillingAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated billing account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingAccount"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_patchAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listAccountAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Access grants ordered by user ID */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAccess"][];
+                };
+            };
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_grantAccountAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAccountAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description Access grant created or updated */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAccess"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_revokeAccountAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Access revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_myAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Granted accounts ordered by account ID */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"][];
+                };
+            };
+            401: components["responses"]["TextUnauthorized"];
             500: components["responses"]["TextInternalError"];
         };
     };

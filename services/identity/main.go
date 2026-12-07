@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -55,17 +56,15 @@ func main() {
 	}
 
 	id := NewIdentityServer(pool)
+	depth, err := strconv.Atoi(env("IDENTITY_MAX_TENANT_DEPTH", "3"))
+	if err != nil || depth < 0 {
+		slog.Error("IDENTITY_MAX_TENANT_DEPTH must be a non-negative integer")
+		os.Exit(1)
+	}
+	id.maxTenantDepth = depth
 	commission := NewCommissionServer(id, billingpb.NewBillingClient(bc))
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /bootstrap", id.Bootstrap)
-	mux.HandleFunc("POST /users", id.CreateUser)
-	mux.HandleFunc("GET /users", id.ListUsers)
-	mux.HandleFunc("POST /tenants", id.CreateTenant)
-	mux.HandleFunc("GET /tenants", id.ListTenants)
-	mux.HandleFunc("POST /sessions", id.Login)
-	mux.HandleFunc("GET /me", id.Me)
-	mux.HandleFunc("POST /accounts", id.CreateAccount)
-	mux.HandleFunc("GET /accounts", id.ListAccounts)
+	registerIdentityRoutes(mux, id)
 	mux.HandleFunc("GET /commission", commission.ServeHTTP)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -83,4 +82,28 @@ func main() {
 		slog.Error("serve failed", "err", err)
 		os.Exit(1)
 	}
+}
+
+// registerIdentityRoutes is shared by the production server and integration
+// tests so the contract checker and tests see exactly the same route surface.
+func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
+	mux.HandleFunc("POST /bootstrap", id.Bootstrap)
+	mux.HandleFunc("POST /users", id.CreateUser)
+	mux.HandleFunc("GET /users", id.ListUsers)
+	mux.HandleFunc("POST /tenants", id.CreateTenant)
+	mux.HandleFunc("GET /tenants", id.ListTenants)
+	mux.HandleFunc("POST /sessions", id.Login)
+	mux.HandleFunc("GET /me", id.Me)
+	mux.HandleFunc("GET /me/accounts", id.MyAccounts)
+	mux.HandleFunc("POST /parties", id.CreateParty)
+	mux.HandleFunc("GET /parties", id.ListParties)
+	mux.HandleFunc("POST /billing-accounts", id.CreateBillingAccount)
+	mux.HandleFunc("GET /billing-accounts", id.ListBillingAccounts)
+	mux.HandleFunc("PATCH /billing-accounts/{billing_account_id}", id.PatchBillingAccount)
+	mux.HandleFunc("POST /accounts", id.CreateAccount)
+	mux.HandleFunc("GET /accounts", id.ListAccounts)
+	mux.HandleFunc("PATCH /accounts/{account_id}", id.PatchAccount)
+	mux.HandleFunc("POST /accounts/{account_id}/access", id.GrantAccountAccess)
+	mux.HandleFunc("GET /accounts/{account_id}/access", id.ListAccountAccess)
+	mux.HandleFunc("DELETE /accounts/{account_id}/access/{user_id}", id.RevokeAccountAccess)
 }

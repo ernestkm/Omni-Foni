@@ -4,57 +4,17 @@
     {
       "id": "popia-s10",
       "instrument": "POPIA s10",
-      "class_ids": [
-        "cdr",
-        "charging_financial",
-        "charging_session",
-        "billing_financial",
-        "payment",
-        "identity",
-        "identity_session",
-        "fraud_security",
-        "fraud_configuration",
-        "sbc_security",
-        "report_artifact",
-        "report_configuration",
-        "notification_outbox",
-        "configuration_catalogue_routing"
-      ]
+      "class_ids": ["cdr", "charging_financial", "charging_session", "billing_financial", "payment", "identity", "identity_session", "fraud_security", "fraud_configuration", "sbc_security", "report_artifact", "report_configuration", "notification_outbox", "configuration_catalogue_routing"]
     },
     {
       "id": "popia-s11",
       "instrument": "POPIA s11",
-      "class_ids": [
-        "cdr",
-        "charging_financial",
-        "charging_session",
-        "billing_financial",
-        "payment",
-        "identity",
-        "identity_session",
-        "fraud_security",
-        "fraud_configuration",
-        "sbc_security",
-        "report_artifact",
-        "report_configuration",
-        "notification_outbox",
-        "configuration_catalogue_routing"
-      ]
+      "class_ids": ["cdr", "charging_financial", "charging_session", "billing_financial", "payment", "identity", "identity_session", "fraud_security", "fraud_configuration", "sbc_security", "report_artifact", "report_configuration", "notification_outbox", "configuration_catalogue_routing"]
     },
     {
       "id": "popia-s19",
       "instrument": "POPIA s19",
-      "class_ids": [
-        "cdr",
-        "charging_financial",
-        "identity",
-        "identity_session",
-        "fraud_security",
-        "sbc_security",
-        "report_artifact",
-        "report_configuration",
-        "notification_outbox"
-      ]
+      "class_ids": ["cdr", "charging_financial", "identity", "identity_session", "fraud_security", "sbc_security", "report_artifact", "report_configuration", "notification_outbox"]
     },
     {
       "id": "popia-s22",
@@ -69,22 +29,7 @@
     {
       "id": "popia-s72",
       "instrument": "POPIA s72",
-      "class_ids": [
-        "cdr",
-        "charging_financial",
-        "charging_session",
-        "billing_financial",
-        "payment",
-        "identity",
-        "identity_session",
-        "fraud_security",
-        "fraud_configuration",
-        "sbc_security",
-        "report_artifact",
-        "report_configuration",
-        "notification_outbox",
-        "configuration_catalogue_routing"
-      ]
+      "class_ids": ["cdr", "charging_financial", "charging_session", "billing_financial", "payment", "identity", "identity_session", "fraud_security", "fraud_configuration", "sbc_security", "report_artifact", "report_configuration", "notification_outbox", "configuration_catalogue_routing"]
     },
     {
       "id": "rica-kyc",
@@ -109,22 +54,7 @@
     {
       "id": "au-malabo",
       "instrument": "AU Malabo Convention alignment",
-      "class_ids": [
-        "cdr",
-        "charging_financial",
-        "charging_session",
-        "billing_financial",
-        "payment",
-        "identity",
-        "identity_session",
-        "fraud_security",
-        "fraud_configuration",
-        "sbc_security",
-        "report_artifact",
-        "report_configuration",
-        "notification_outbox",
-        "configuration_catalogue_routing"
-      ]
+      "class_ids": ["cdr", "charging_financial", "charging_session", "billing_financial", "payment", "identity", "identity_session", "fraud_security", "fraud_configuration", "sbc_security", "report_artifact", "report_configuration", "notification_outbox", "configuration_catalogue_routing"]
     },
     {
       "id": "ai-governance",
@@ -360,7 +290,7 @@
     },
     {
       "id": "identity",
-      "purpose": "Authenticate operators and authorise tenant-scoped access.",
+      "purpose": "Authenticate operators and authorise tenant-scoped access to SID parties, billing accounts and charging accounts.",
       "lawful_basis": "POPIA s11(1)(b) contract performance and s11(1)(f) legitimate interest",
       "personal_data": [
         {
@@ -382,6 +312,41 @@
           "field": "tenant_id",
           "classification": "identifier",
           "purpose": "Enforce tenant scoping."
+        },
+        {
+          "field": "display_name",
+          "classification": "contact",
+          "purpose": "Identify the individual or organisation holding customer and billing relationships."
+        },
+        {
+          "field": "party_id",
+          "classification": "identifier",
+          "purpose": "Link party roles, billing accounts and charging accounts to a SID party."
+        },
+        {
+          "field": "billing_account_id",
+          "classification": "identifier",
+          "purpose": "Link charging accounts to their lifecycle-managed SID billing account."
+        },
+        {
+          "field": "account_id",
+          "classification": "identifier",
+          "purpose": "Associate explicit user access grants with charging accounts."
+        },
+        {
+          "field": "user_id",
+          "classification": "identifier",
+          "purpose": "Bind account-access grants to an operator."
+        },
+        {
+          "field": "access_role",
+          "classification": "security",
+          "purpose": "Constrain explicit owner and viewer account permissions."
+        },
+        {
+          "field": "parent_tenant_id",
+          "classification": "identifier",
+          "purpose": "Enforce and report the bounded reseller tenant hierarchy."
         }
       ],
       "storage": [
@@ -389,7 +354,7 @@
           "system": "postgres",
           "database": "identity",
           "table": "tenants",
-          "columns": ["tenant_id", "name"]
+          "columns": ["tenant_id", "name", "parent_tenant_id"]
         },
         {
           "system": "postgres",
@@ -401,12 +366,36 @@
           "system": "postgres",
           "database": "identity",
           "table": "accounts",
-          "columns": ["account_id", "tenant_id"]
+          "columns": ["account_id", "tenant_id", "billing_account_id"]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "parties",
+          "columns": ["party_id", "tenant_id", "party_type", "display_name"]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "party_roles",
+          "columns": ["party_role_id", "party_id", "tenant_id", "role_type", "effective_from", "effective_to"]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "billing_accounts",
+          "columns": ["billing_account_id", "tenant_id", "party_id", "name", "state", "effective_from", "effective_to"]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "account_access",
+          "columns": ["account_id", "user_id", "tenant_id", "access_role", "granted_by"]
         }
       ],
       "retention": {
         "kind": "until_account_closure",
-        "evidence": ["services/identity/migrations/0001_init.sql", "services/identity/identity.go"],
+        "evidence": ["services/identity/migrations/0001_init.sql", "services/identity/identity.go", "services/identity/migrations/0002_sid_identity.sql", "services/identity/sid.go"],
         "counsel_required": true,
         "assumption": "Closure criteria and post-closure retention need counsel validation."
       },
