@@ -2,16 +2,18 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"omnifoni/dbmigrate"
 )
 
-//go:embed sched_migrate.sql
-var schedSchemaSQL string
+//go:embed migrations/*.sql
+var schedMigrationsFS embed.FS
 
 // Schedule is one recurring report definition. Weekday (weekly) and
 // DayOfMonth (monthly) are nil for the other frequencies.
@@ -71,10 +73,9 @@ func OpenSched(ctx context.Context, dsn string) (*SchedStore, error) {
 
 func (s *SchedStore) Close() { s.pool.Close() }
 
-// Migrate applies the schema. Idempotent, safe at boot.
+// Migrate applies pending reporting-schedule migrations. Idempotent, safe at boot.
 func (s *SchedStore) Migrate(ctx context.Context) error {
-	_, err := s.pool.Exec(ctx, schedSchemaSQL)
-	return err
+	return dbmigrate.Run(ctx, s.pool, schedMigrationsFS, "migrations")
 }
 
 const scheduleColumns = `schedule_id, tenant_id, account_ids, report_kind, window_kind,

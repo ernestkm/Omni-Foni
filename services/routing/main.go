@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"errors"
 	"log/slog"
 	"net"
@@ -18,21 +18,21 @@ import (
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 
-	routingpb "omnifoni/routing/gen/routingpb"
+	"omnifoni/dbmigrate"
 	"omnifoni/observability"
+	routingpb "omnifoni/routing/gen/routingpb"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 )
 
-//go:embed migrate.sql
-var schemaSQL string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
-// Migrate applies the schema. Idempotent, safe to run at boot.
+// Migrate applies pending migrations. Idempotent, safe to run at boot.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := pool.Exec(ctx, schemaSQL)
-	return err
+	return dbmigrate.Run(ctx, pool, migrationsFS, "migrations")
 }
 
 // RoutingServer implements routing.v1.Routing.

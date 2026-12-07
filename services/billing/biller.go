@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"log/slog"
 	"strconv"
 	"time"
@@ -12,19 +12,19 @@ import (
 	kgo "github.com/twmb/franz-go/pkg/kgo"
 
 	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
+	"omnifoni/dbmigrate"
 	mediationpb "omnifoni/mediation/gen/mediationpb"
 	"omnifoni/observability"
 
 	"go.opentelemetry.io/otel/attribute"
 )
 
-//go:embed migrate.sql
-var schemaSQL string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
-// Migrate applies the schema. Idempotent, safe to run at boot.
+// Migrate applies pending migrations. Idempotent, safe to run at boot.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := pool.Exec(ctx, schemaSQL)
-	return err
+	return dbmigrate.Run(ctx, pool, migrationsFS, "migrations")
 }
 
 // Biller turns normalized CDRs into deduped, rated invoice lines.

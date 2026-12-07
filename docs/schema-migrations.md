@@ -53,11 +53,10 @@ docker exec omni-fon-postgres-1 psql -U postgres -d charging \
 
 ## Rollout status
 
-`dbmigrate` is the pattern for every context. Converted so far (Slice 1):
-`charging`, `catalogue`, `mediation`. The remaining Postgres contexts
-(`billing`, `fraud`, `identity`, `notifications`, `payments`, `routing`, `sbc`,
-`reports`/`reports_sched`) still apply their `migrate.sql` at boot and are
-converted in Slice 1b; until then do not add columns to their tables.
+Every Postgres context is converted: `charging`, `catalogue`, `mediation`,
+`billing`, `fraud`, `identity`, `notifications`, `payments`, `routing`, `sbc`,
+and `reports` (its `reports_sched` database; the ClickHouse store is separate).
+Add new columns, tables, and indexes through a new `NNNN_name.sql` file.
 
 ClickHouse DDL in `services/reports/store.go` is not covered: ClickHouse has no
 transactional DDL, so it needs a separate forward-only scheme.

@@ -2,6 +2,7 @@ FROM golang:1.27 AS build
 WORKDIR /src
 COPY observability/ ./observability/
 COPY billing/ ./billing/
+COPY dbmigrate/ ./dbmigrate/
 COPY identity/ ./identity/
 RUN cd identity && CGO_ENABLED=0 go build -o /identity .
 

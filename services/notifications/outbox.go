@@ -2,16 +2,18 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"omnifoni/dbmigrate"
 )
 
-//go:embed migrate.sql
-var schemaSQL string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
 type Notification struct {
 	NotificationID string
@@ -47,8 +49,7 @@ func Open(ctx context.Context, dsn string) (*Store, error) {
 func (s *Store) Close() { s.pool.Close() }
 
 func (s *Store) Migrate(ctx context.Context) error {
-	_, err := s.pool.Exec(ctx, schemaSQL)
-	return err
+	return dbmigrate.Run(ctx, s.pool, migrationsFS, "migrations")
 }
 
 const notificationColumns = `notification_id, dedupe_key, channel, recipient, subject,

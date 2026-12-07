@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"log/slog"
 	"time"
 
@@ -12,17 +12,17 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
+	"omnifoni/dbmigrate"
 	fraudpb "omnifoni/fraud/gen/fraudpb"
 	sbcpb "omnifoni/sbc/gen/sbcpb"
 )
 
-//go:embed migrate.sql
-var schemaSQL string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
-// Migrate applies the schema. Idempotent, safe to run at boot.
+// Migrate applies pending migrations. Idempotent, safe to run at boot.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := pool.Exec(ctx, schemaSQL)
-	return err
+	return dbmigrate.Run(ctx, pool, migrationsFS, "migrations")
 }
 
 const (

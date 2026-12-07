@@ -43,8 +43,11 @@ require (
 	google.golang.org/genproto/googleapis/api v0.0.0-20260928230214-8a89bd6388cc // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
+	omnifoni/dbmigrate v0.0.0-00010101000000-000000000000
 )
 
 replace omnifoni/billing => ../billing
 
 replace omnifoni/observability => ../observability
+
+replace omnifoni/dbmigrate => ../dbmigrate

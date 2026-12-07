@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -16,12 +16,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"omnifoni/dbmigrate"
 	fraudpb "omnifoni/fraud/gen/fraudpb"
 	mediationpb "omnifoni/mediation/gen/mediationpb"
 )
 
-//go:embed migrate.sql
-var schemaSQL string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
 type Store struct {
 	pool *pgxpool.Pool
@@ -40,8 +41,7 @@ func (s *Store) Close() {
 }
 
 func (s *Store) Migrate(ctx context.Context) error {
-	_, err := s.pool.Exec(ctx, schemaSQL)
-	return err
+	return dbmigrate.Run(ctx, s.pool, migrationsFS, "migrations")
 }
 
 func (s *Store) Reserve(ctx context.Context, req *fraudpb.CheckCallRequest, cfg Config) (*fraudpb.CheckCallResponse, *fraudpb.Alert, error) {

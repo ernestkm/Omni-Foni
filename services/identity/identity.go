@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	_ "embed"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -15,15 +15,16 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
+
+	"omnifoni/dbmigrate"
 )
 
-//go:embed migrate.sql
-var schemaSQL string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
-// Migrate applies the schema. Idempotent, safe to run at boot.
+// Migrate applies pending migrations. Idempotent, safe to run at boot.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := pool.Exec(ctx, schemaSQL)
-	return err
+	return dbmigrate.Run(ctx, pool, migrationsFS, "migrations")
 }
 
 // IdentityServer serves the admin/portal REST surface (stdlib net/http; HTTPS
