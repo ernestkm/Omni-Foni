@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -26,9 +27,14 @@ func main() {
 	}
 	defer conn.Close()
 
+	contact, err := localAddr(conn, raddr)
+	if err != nil {
+		fail("%v", err)
+	}
+
 	id := callID()
 	tag := fmt.Sprintf("%d", time.Now().UnixNano())
-	via := fmt.Sprintf("Via: SIP/2.0/UDP %s;branch=z9hG4bK%s;rport", localAddr(conn), tag)
+	via := fmt.Sprintf("Via: SIP/2.0/UDP %s;branch=z9hG4bK%s;rport", contact, tag)
 	invite := "INVITE sip:" + dest + "@edge SIP/2.0\r\n" +
 		via + "\r\n" +
 		"Max-Forwards: 70\r\n" +
@@ -36,7 +42,7 @@ func main() {
 		"To: <sip:" + dest + ">\r\n" +
 		"Call-ID: " + id + "\r\n" +
 		"CSeq: 1 INVITE\r\n" +
-		"Contact: <sip:sipsmoke@" + localAddr(conn) + ">\r\n" +
+		"Contact: <sip:sipsmoke@" + contact + ">\r\n" +
 		"Content-Length: 0\r\n\r\n"
 
 	buf := make([]byte, 65535)
@@ -262,37 +268,26 @@ func contactURI(resp string) string {
 	return ""
 }
 
-func localAddr(c *net.UDPConn) string {
+// localAddr is the host:port advertised in Via and Contact: the address the
+// edge sends in-dialog requests back to.
+func localAddr(c *net.UDPConn, target *net.UDPAddr) (string, error) {
 	port := 5060
 	if a, ok := c.LocalAddr().(*net.UDPAddr); ok {
 		port = a.Port
 	}
 	if v := os.Getenv("SIP_SMOKE_CONTACT_HOST"); v != "" {
-		return fmt.Sprintf("%s:%d", v, port)
+		return net.JoinHostPort(v, strconv.Itoa(port)), nil
 	}
-	// Prefer the docker-host gateway address when reachable, so in-dialog
-	// requests (BYE on exhaustion) from Kamailio inside the sip network can
-	// reach this host probe. Fall back to the route-discovered local IP.
-	for _, host := range []string{"172.28.0.1", "172.17.0.1"} {
-		ra, err := net.ResolveUDPAddr("udp", host+":5060")
-		if err != nil {
-			continue
-		}
-		if d, err := net.DialUDP("udp", nil, ra); err == nil {
-			d.Close()
-			return fmt.Sprintf("%s:%d", host, port)
+	// Without an explicit contact host, advertise the address the kernel uses
+	// to reach the target: that is where the edge sends in-dialog requests,
+	// and it keeps the reply flow symmetric. A loopback target (a
+	// host-published port) hides that address, so the env is required there.
+	if d, err := net.DialUDP("udp", nil, target); err == nil {
+		a, ok := d.LocalAddr().(*net.UDPAddr)
+		_ = d.Close()
+		if ok && !a.IP.IsLoopback() && !a.IP.IsUnspecified() {
+			return net.JoinHostPort(a.IP.String(), strconv.Itoa(port)), nil
 		}
 	}
-	ra, err := net.ResolveUDPAddr("udp", "8.8.8.8:5060")
-	if err == nil {
-		if d, err := net.DialUDP("udp", nil, ra); err == nil {
-			a, ok := d.LocalAddr().(*net.UDPAddr)
-			d.Close()
-			if ok && !a.IP.IsLoopback() {
-				return fmt.Sprintf("%s:%d", a.IP, port)
-			}
-		}
-	}
-	fail("cannot determine a usable contact host; set SIP_SMOKE_CONTACT_HOST")
-	return ""
+	return "", fmt.Errorf("cannot derive a reachable contact host for %s; set SIP_SMOKE_CONTACT_HOST", target)
 }

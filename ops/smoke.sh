@@ -55,19 +55,55 @@ echo "ok: reports csv"
 (cd services/reports && go run ./cmd/smokereports) || fail "reports probe"
 (cd services/reports && go run ./cmd/smokelive) || fail "live calls probe"
 (cd services/fraud && go run ./cmd/fraudsmoke) || fail "fraud probe"
+# SIP reachability depends on how the stack was started: another compose
+# project may own the published 5060, the dev override remaps it, and the sip
+# subnet gateway moves with it. Everything is therefore derived from the
+# running container:
+#   target  = Kamailio's sip-network address whenever this host can route that
+#             subnet, so the INVITE and the edge's in-dialog BYE form one
+#             conntrack pair and a DROP-by-default host firewall still lets the
+#             reply through. The published host port is only a fallback.
+#   contact = the sip network gateway, which is also the source address sipedge
+#             sees for host traffic, so SIPEDGE_TRUNK_ACCOUNTS must map it.
+nets() { docker inspect "$1" --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{"\n"}}{{end}}'; }
+sip_net=""
+for n in $(nets omni-fon-kamailio-1); do
+  if nets omni-fon-sipedge-1 | grep -Fxq "$n"; then sip_net=$n; break; fi
+done
+[ -n "$sip_net" ] || fail "kamailio and sipedge share no docker network"
+sip_ip=$(docker inspect omni-fon-kamailio-1 --format '{{range $k, $v := .NetworkSettings.Networks}}{{if eq $k "'"$sip_net"'"}}{{$v.IPAddress}}{{end}}{{end}}')
+sip_gw=$(docker inspect omni-fon-kamailio-1 --format '{{range $k, $v := .NetworkSettings.Networks}}{{if eq $k "'"$sip_net"'"}}{{$v.Gateway}}{{end}}{{end}}')
+if [ -z "$sip_ip" ] || [ -z "$sip_gw" ]; then
+  fail "cannot resolve kamailio addresses on network '$sip_net'"
+fi
+sip_target="$sip_ip:5060"
+if ! ip -4 route get "$sip_ip" >/dev/null 2>&1; then
+  sip_port=$(docker port omni-fon-kamailio-1 5060/udp | awk -F: 'NF > 1 && !found { p = $NF; found = 1 } END { print p }')
+  [ -n "$sip_port" ] || fail "kamailio is not routable from this host and publishes no 5060/udp port"
+  sip_target="127.0.0.1:$sip_port"
+fi
+trunk_accounts=$(docker inspect omni-fon-sipedge-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^SIPEDGE_TRUNK_ACCOUNTS=//p')
+case ",$trunk_accounts" in
+  *"$sip_gw="*) ;;
+  *) fail "sipedge has no trunk account for sip gateway $sip_gw (SIPEDGE_TRUNK_ACCOUNTS=$trunk_accounts)" ;;
+esac
+export SIP_SMOKE_TARGET="$sip_target"
+export SIP_SMOKE_CONTACT_HOST="$sip_gw"
+echo "ok: sip targets ($sip_target via $sip_gw)"
+
 sip_call="smoke-sip-$(date +%s%N)"
 sip_before=$(docker exec omni-fon-postgres-1 psql -U postgres -d charging -At -c "SELECT count(*) FROM sessions WHERE account_id='acc-sip-smoke'")
-(cd services/sipedge && SIP_SMOKE_CALL_ID="$sip_call" SIP_SMOKE_DEST=27821110000 go run ./cmd/sipsmoke >/dev/null) || fail "sip probe"
+(cd services/sipedge && SIP_SMOKE_CALL_ID="$sip_call" SIP_SMOKE_DEST=27821110000 go run ./cmd/sipsmoke >/dev/null) || fail "sip probe (target $SIP_SMOKE_TARGET, contact $SIP_SMOKE_CONTACT_HOST)"
 sip_after=$(docker exec omni-fon-postgres-1 psql -U postgres -d charging -At -c "SELECT count(*) FROM sessions WHERE account_id='acc-sip-smoke'")
 [ "${sip_after:-0}" -gt "${sip_before:-0}" ] || fail "sip call not billed"
 echo "ok: sip ($sip_call)"
 sip_deny_call="smoke-deny-$(date +%s%N)"
-sip_deny_out=$(cd services/sipedge && SIP_SMOKE_CALL_ID="$sip_deny_call" SIP_SMOKE_DEST=27829990000 SIP_SMOKE_MODE=deny go run ./cmd/sipsmoke) || fail "sip deny probe"
+sip_deny_out=$(cd services/sipedge && SIP_SMOKE_CALL_ID="$sip_deny_call" SIP_SMOKE_DEST=27829990000 SIP_SMOKE_MODE=deny go run ./cmd/sipsmoke) || fail "sip deny probe (target $SIP_SMOKE_TARGET, contact $SIP_SMOKE_CONTACT_HOST)"
 echo "$sip_deny_out" | grep -q "^call_id=$sip_deny_call$" || fail "sip deny call id"
 echo "$sip_deny_out" | grep -q '^reason=barring_destination$' || fail "sip deny reason"
 echo "ok: sip deny"
 docker exec omni-fon-postgres-1 psql -U postgres -d charging -qAt -c "UPDATE accounts SET balance=10 WHERE account_id='acc-sip-smoke'" >/dev/null
-(cd services/sipedge && SIP_SMOKE_CALL_ID="smoke-exhaust-$(date +%s%N)" SIP_SMOKE_DEST=27881110000 SIP_SMOKE_MODE=exhaust go run ./cmd/sipsmoke >/dev/null) || fail "sip exhaust probe"
+(cd services/sipedge && SIP_SMOKE_CALL_ID="smoke-exhaust-$(date +%s%N)" SIP_SMOKE_DEST=27881110000 SIP_SMOKE_MODE=exhaust go run ./cmd/sipsmoke >/dev/null) || fail "sip exhaust probe (target $SIP_SMOKE_TARGET, contact $SIP_SMOKE_CONTACT_HOST)"
 echo "ok: sip exhaust"
 
 curl -fsS -X DELETE http://localhost:8025/api/v1/messages >/dev/null || fail "mailpit reset"
