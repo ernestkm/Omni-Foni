@@ -60,8 +60,9 @@ func TestMain(m *testing.M) {
 		fmt.Fprintln(os.Stderr, "catalogue pool:", err)
 		os.Exit(1)
 	}
-	// ponytail: mirrors catalogue/migrate.sql so tests can seed before the
-	// catalogue container first boots; delete when a migration tool exists
+	// ponytail: catalogue's migrations live in its package main and are not
+	// importable; this mirrors catalogue/migrations/0001_init.sql so tests can
+	// seed rates before the catalogue container first boots.
 	if _, err := catPool.Exec(ctx,
 		`CREATE TABLE IF NOT EXISTS rates (prefix text PRIMARY KEY, rate_per_sec numeric(14,6) NOT NULL CHECK (rate_per_sec > 0))`); err != nil {
 		fmt.Fprintln(os.Stderr, "catalogue migrate:", err)

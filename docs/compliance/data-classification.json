@@ -232,7 +232,7 @@
       "retention": {
         "kind": "fixed_days",
         "days": 2555,
-        "evidence": ["services/charging/migrate.sql", "services/charging/main.go"],
+        "evidence": ["services/charging/migrations/0001_init.sql", "services/charging/main.go"],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."
       },
@@ -270,7 +270,7 @@
       "retention": {
         "kind": "fixed_days",
         "days": 90,
-        "evidence": ["services/charging/migrate.sql"],
+        "evidence": ["services/charging/migrations/0001_init.sql"],
         "counsel_required": false,
         "assumption": ""
       },
@@ -784,7 +784,7 @@
       ],
       "retention": {
         "kind": "until_deleted",
-        "evidence": ["services/catalogue/migrate.sql", "services/routing/migrate.sql", "services/sbc/migrate.sql"],
+        "evidence": ["services/catalogue/migrations/0001_init.sql", "services/routing/migrate.sql", "services/sbc/migrate.sql"],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."
       },

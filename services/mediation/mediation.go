@@ -2,26 +2,25 @@ package main
 
 import (
 	"context"
+	"embed"
 	"log/slog"
 	"strconv"
 	"time"
 
-	kgo "github.com/twmb/franz-go/pkg/kgo"
 	"github.com/jackc/pgx/v5/pgxpool"
+	kgo "github.com/twmb/franz-go/pkg/kgo"
 
+	"omnifoni/dbmigrate"
 	pb "omnifoni/mediation/gen/mediationpb"
 )
 
-func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := pool.Exec(ctx, schemaSQL)
-	return err
-}
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
-const schemaSQL = `CREATE TABLE IF NOT EXISTS cdrs (
-    call_id    TEXT PRIMARY KEY,
-    published  BOOLEAN NOT NULL DEFAULT false,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-)`
+// Migrate applies pending migrations. Idempotent, safe to run at boot.
+func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	return dbmigrate.Run(ctx, pool, migrationsFS, "migrations")
+}
 
 // Validate returns "" for a valid CDR, else its rejection reason.
 func Validate(c *pb.CallCdr) string {

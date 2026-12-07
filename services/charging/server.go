@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"errors"
 	"log/slog"
 
@@ -12,6 +12,7 @@ import (
 
 	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 	pb "omnifoni/charging/gen/chargingpb"
+	"omnifoni/dbmigrate"
 	"omnifoni/observability"
 
 	"go.opentelemetry.io/otel"
@@ -19,8 +20,8 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-//go:embed migrate.sql
-var schemaSQL string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
 const (
 	reasonNoAccount           = "no_account"
@@ -43,8 +44,7 @@ func NewServer(pool *pgxpool.Pool, cat cataloguepb.CatalogueClient) *Server {
 
 // Migrate applies the schema. Idempotent, safe to run at boot.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := pool.Exec(ctx, schemaSQL)
-	return err
+	return dbmigrate.Run(ctx, pool, migrationsFS, "migrations")
 }
 
 // Authorize resolves the rate and reserves the maximum affordable call

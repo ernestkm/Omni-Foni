@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"errors"
 
 	"github.com/jackc/pgx/v5"
@@ -12,11 +12,12 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	pb "omnifoni/catalogue/gen/cataloguepb"
+	"omnifoni/dbmigrate"
 	"omnifoni/observability"
 )
 
-//go:embed migrate.sql
-var schemaSQL string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
 // Server serves rate lookups against the catalogue DB.
 type Server struct {
@@ -28,8 +29,7 @@ func NewServer(pool *pgxpool.Pool) *Server { return &Server{pool: pool} }
 
 // Migrate applies the schema. Idempotent, safe to run at boot.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := pool.Exec(ctx, schemaSQL)
-	return err
+	return dbmigrate.Run(ctx, pool, migrationsFS, "migrations")
 }
 
 // GetRate resolves the longest-prefix rate for a destination. The empty prefix
