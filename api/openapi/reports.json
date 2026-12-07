@@ -1,0 +1,881 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Omni-Foni reports facade",
+    "version": "1.0.0",
+    "description": "CDR, money, live-call and scheduled-report queries served by services/reports. All amounts are integer minor units (1/10000 currency). Every authenticated route resolves the caller through identity GET /me and GET /accounts."
+  },
+  "x-omnifoni-service": "reports",
+  "x-omnifoni-upstream": "reports:50062",
+  "servers": [
+    {
+      "url": "/api/reports",
+      "description": "Operator console edge prefix (Vite dev proxy and Caddy prod rewrite)"
+    }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [
+    { "name": "reports" },
+    { "name": "schedules" }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "reports_healthz",
+        "tags": ["reports"],
+        "summary": "Liveness probe",
+        "security": [],
+        "responses": {
+          "200": { "description": "Service is up (empty body)" }
+        }
+      }
+    },
+    "/reports/cdrs": {
+      "get": {
+        "operationId": "reports_listCdrs",
+        "tags": ["reports"],
+        "summary": "List rated CDRs for a time window",
+        "parameters": [
+          { "$ref": "#/components/parameters/TenantID" },
+          { "$ref": "#/components/parameters/From" },
+          { "$ref": "#/components/parameters/To" },
+          { "$ref": "#/components/parameters/AccountID" },
+          {
+            "name": "destination_prefix",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "end_reason",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "$ref": "#/components/parameters/Format" }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of CDRs, or a CSV export when format=csv",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CdrPage" }
+              },
+              "text/csv": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/SourceUnavailable" }
+        }
+      }
+    },
+    "/reports/summary": {
+      "get": {
+        "operationId": "reports_summarize",
+        "tags": ["reports"],
+        "summary": "Aggregate CDRs into rows plus a grand total",
+        "parameters": [
+          { "$ref": "#/components/parameters/TenantID" },
+          { "$ref": "#/components/parameters/From" },
+          { "$ref": "#/components/parameters/To" },
+          { "$ref": "#/components/parameters/AccountID" },
+          {
+            "name": "destination_prefix",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "end_reason",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["day", "destination", "account", "trunk", "prefix"]
+            }
+          },
+          {
+            "name": "prefix_len",
+            "in": "query",
+            "required": false,
+            "description": "Destination prefix length used when group_by=prefix",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 15, "default": 3 }
+          },
+          { "$ref": "#/components/parameters/Format" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grouped rows and totals, or a CSV export with a TOTAL row when format=csv",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Summary" }
+              },
+              "text/csv": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/SourceUnavailable" }
+        }
+      }
+    },
+    "/reports/payments": {
+      "get": {
+        "operationId": "reports_listPayments",
+        "tags": ["reports"],
+        "summary": "List recorded gateway payments for a time window",
+        "parameters": [
+          { "$ref": "#/components/parameters/TenantID" },
+          { "$ref": "#/components/parameters/From" },
+          { "$ref": "#/components/parameters/To" },
+          { "$ref": "#/components/parameters/AccountID" },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "$ref": "#/components/parameters/Format" }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of payments, or a CSV export when format=csv",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentPage" }
+              },
+              "text/csv": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/SourceUnavailable" }
+        }
+      }
+    },
+    "/reports/charges": {
+      "get": {
+        "operationId": "reports_listCharges",
+        "tags": ["reports"],
+        "summary": "List OCS session charges for a time window",
+        "parameters": [
+          { "$ref": "#/components/parameters/TenantID" },
+          { "$ref": "#/components/parameters/From" },
+          { "$ref": "#/components/parameters/To" },
+          { "$ref": "#/components/parameters/AccountID" },
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "$ref": "#/components/parameters/Format" }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of charges, or a CSV export when format=csv",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChargePage" }
+              },
+              "text/csv": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/SourceUnavailable" }
+        }
+      }
+    },
+    "/reports/low-balance": {
+      "get": {
+        "operationId": "reports_listLowBalance",
+        "tags": ["reports"],
+        "summary": "List prepaid and postpaid accounts at or below a balance threshold",
+        "parameters": [
+          { "$ref": "#/components/parameters/TenantID" },
+          { "$ref": "#/components/parameters/AccountID" },
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "description": "Integer minor units; accounts with balance <= threshold are returned",
+            "schema": { "type": "integer", "format": "int64", "default": 0 }
+          },
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "$ref": "#/components/parameters/Format" }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of balances, or a CSV export when format=csv",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BalancePage" }
+              },
+              "text/csv": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/SourceUnavailable" }
+        }
+      }
+    },
+    "/reports/live-calls": {
+      "get": {
+        "operationId": "reports_listLiveCalls",
+        "tags": ["reports"],
+        "summary": "Snapshot of in-flight calls from the switching registry",
+        "parameters": [
+          { "$ref": "#/components/parameters/TenantID" },
+          { "$ref": "#/components/parameters/AccountID" },
+          { "$ref": "#/components/parameters/Format" }
+        ],
+        "responses": {
+          "200": {
+            "description": "In-flight calls, or a CSV export when format=csv",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LiveCalls" }
+              },
+              "text/csv": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/SourceUnavailable" }
+        }
+      }
+    },
+    "/scheduled-reports": {
+      "get": {
+        "operationId": "reports_listSchedules",
+        "tags": ["schedules"],
+        "summary": "List the tenant's recurring report schedules",
+        "parameters": [{ "$ref": "#/components/parameters/TenantID" }],
+        "responses": {
+          "200": {
+            "description": "Schedules for the caller's tenant",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ScheduleList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/ScheduleUnavailable" }
+        }
+      },
+      "post": {
+        "operationId": "reports_createSchedule",
+        "tags": ["schedules"],
+        "summary": "Create a recurring report schedule",
+        "parameters": [{ "$ref": "#/components/parameters/TenantID" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ScheduleInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Schedule created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Schedule" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/ScheduleUnavailable" }
+        }
+      }
+    },
+    "/scheduled-reports/{id}": {
+      "get": {
+        "operationId": "reports_getSchedule",
+        "tags": ["schedules"],
+        "summary": "Read one schedule",
+        "parameters": [
+          { "$ref": "#/components/parameters/ScheduleID" },
+          { "$ref": "#/components/parameters/TenantID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Schedule",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Schedule" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/ScheduleUnavailable" }
+        }
+      },
+      "patch": {
+        "operationId": "reports_patchSchedule",
+        "tags": ["schedules"],
+        "summary": "Replace the mutable fields of a schedule",
+        "description": "This is a replacement, not a merge: omitted fields take their defaults (group_by=none, prefix_len=3, enabled=true, account_ids=caller's tenant set).",
+        "parameters": [
+          { "$ref": "#/components/parameters/ScheduleID" },
+          { "$ref": "#/components/parameters/TenantID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ScheduleInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated schedule",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Schedule" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/ScheduleUnavailable" }
+        }
+      },
+      "delete": {
+        "operationId": "reports_deleteSchedule",
+        "tags": ["schedules"],
+        "summary": "Delete a schedule",
+        "parameters": [
+          { "$ref": "#/components/parameters/ScheduleID" },
+          { "$ref": "#/components/parameters/TenantID" }
+        ],
+        "responses": {
+          "204": { "description": "Schedule deleted" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/ScheduleUnavailable" }
+        }
+      }
+    },
+    "/scheduled-reports/{id}/artifacts": {
+      "get": {
+        "operationId": "reports_listArtifacts",
+        "tags": ["schedules"],
+        "summary": "List rendered CSV artifacts for a schedule",
+        "parameters": [
+          { "$ref": "#/components/parameters/ScheduleID" },
+          { "$ref": "#/components/parameters/TenantID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artifacts newest first",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ArtifactList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/ScheduleUnavailable" }
+        }
+      }
+    },
+    "/scheduled-reports/{id}/artifacts/{aid}/download": {
+      "get": {
+        "operationId": "reports_downloadArtifact",
+        "tags": ["schedules"],
+        "summary": "Download one artifact as CSV",
+        "description": "Accepts either a session bearer token or an HMAC-signed download URL (no bearer). Invalid or expired signed links return 403.",
+        "parameters": [
+          { "$ref": "#/components/parameters/ScheduleID" },
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          { "$ref": "#/components/parameters/TenantID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV artifact",
+            "content": {
+              "text/csv": { "schema": { "type": "string" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/ScheduleUnavailable" }
+        }
+      }
+    },
+    "/scheduled-reports/{id}/run": {
+      "post": {
+        "operationId": "reports_runSchedule",
+        "tags": ["schedules"],
+        "summary": "Render a schedule immediately into a manual artifact",
+        "parameters": [
+          { "$ref": "#/components/parameters/ScheduleID" },
+          { "$ref": "#/components/parameters/TenantID" }
+        ],
+        "responses": {
+          "202": {
+            "description": "Render accepted",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RunAccepted" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "502": { "$ref": "#/components/responses/DependencyError" },
+          "503": { "$ref": "#/components/responses/ScheduleUnavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Identity session token"
+      }
+    },
+    "parameters": {
+      "TenantID": {
+        "name": "tenant_id",
+        "in": "query",
+        "required": false,
+        "description": "Admins must pass it; resellers are forced to their own tenant; role user is forbidden",
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "From": {
+        "name": "from",
+        "in": "query",
+        "required": true,
+        "description": "Window start, inclusive. Date-only values are UTC midnight; RFC3339 is also accepted.",
+        "schema": {
+          "anyOf": [
+            { "type": "string", "format": "date" },
+            { "type": "string", "format": "date-time" }
+          ]
+        }
+      },
+      "To": {
+        "name": "to",
+        "in": "query",
+        "required": true,
+        "description": "Window end. Date-only values mean the whole UTC day (exclusive next midnight); RFC3339 is also accepted.",
+        "schema": {
+          "anyOf": [
+            { "type": "string", "format": "date" },
+            { "type": "string", "format": "date-time" }
+          ]
+        }
+      },
+      "AccountID": {
+        "name": "account_id",
+        "in": "query",
+        "required": false,
+        "description": "Restrict to one or more accounts. Repeat the parameter for each account; values are intersected with the caller's tenant scope.",
+        "style": "form",
+        "explode": true,
+        "schema": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100 }
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string" }
+      },
+      "Format": {
+        "name": "format",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" }
+      },
+      "ScheduleID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid query, body or format",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid session token",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "Forbidden": {
+        "description": "Role user, or a tenant the caller cannot see",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "NotFound": {
+        "description": "Unknown schedule or artifact",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "DependencyError": {
+        "description": "Identity could not be reached",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "SourceUnavailable": {
+        "description": "A report source (ClickHouse, payments, charging or switching) failed",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "ScheduleUnavailable": {
+        "description": "The scheduler is disabled (REPORTS_SCHED_DSN empty) or its store failed",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" }
+        }
+      },
+      "Cdr": {
+        "type": "object",
+        "required": [
+          "call_id", "account_id", "destination", "cli", "started_at_ms", "ended_at_ms",
+          "charged_seconds", "end_reason", "trunk_id", "rate_per_sec", "amount_minor", "rate_missing"
+        ],
+        "properties": {
+          "call_id": { "type": "string" },
+          "account_id": { "type": "string" },
+          "destination": { "type": "string" },
+          "cli": { "type": "string" },
+          "started_at_ms": { "type": "integer", "format": "int64" },
+          "ended_at_ms": { "type": "integer", "format": "int64" },
+          "charged_seconds": { "type": "integer", "format": "int64" },
+          "end_reason": { "type": "string" },
+          "trunk_id": { "type": "string" },
+          "rate_per_sec": { "type": "string", "description": "Numeric minor units per second, textual to preserve scale" },
+          "amount_minor": { "type": "integer", "format": "int64" },
+          "rate_missing": { "type": "boolean" }
+        }
+      },
+      "CdrPage": {
+        "type": "object",
+        "required": ["cdrs", "next_cursor"],
+        "properties": {
+          "cdrs": { "type": "array", "items": { "$ref": "#/components/schemas/Cdr" } },
+          "next_cursor": { "type": "string" }
+        }
+      },
+      "SummaryRow": {
+        "type": "object",
+        "required": ["key", "calls", "seconds", "amount_minor"],
+        "properties": {
+          "key": { "type": "string" },
+          "calls": { "type": "integer", "format": "int64" },
+          "seconds": { "type": "integer", "format": "int64" },
+          "amount_minor": { "type": "integer", "format": "int64" }
+        }
+      },
+      "Summary": {
+        "type": "object",
+        "required": ["rows", "totals"],
+        "properties": {
+          "rows": { "type": "array", "items": { "$ref": "#/components/schemas/SummaryRow" } },
+          "totals": { "$ref": "#/components/schemas/SummaryRow" }
+        }
+      },
+      "Payment": {
+        "type": "object",
+        "required": ["payment_id", "event_id", "account_id", "gateway", "amount_minor", "status", "created_at_ms"],
+        "properties": {
+          "payment_id": { "type": "integer", "format": "int64" },
+          "event_id": { "type": "string" },
+          "account_id": { "type": "string" },
+          "gateway": { "type": "string" },
+          "amount_minor": { "type": "integer", "format": "int64" },
+          "status": { "type": "string" },
+          "created_at_ms": { "type": "integer", "format": "int64" }
+        }
+      },
+      "PaymentPage": {
+        "type": "object",
+        "required": ["payments", "next_cursor"],
+        "properties": {
+          "payments": { "type": "array", "items": { "$ref": "#/components/schemas/Payment" } },
+          "next_cursor": { "type": "string" }
+        }
+      },
+      "Charge": {
+        "type": "object",
+        "required": ["session_id", "account_id", "charged_seconds", "amount_minor", "balance_after", "last_charged_at_ms"],
+        "properties": {
+          "session_id": { "type": "string" },
+          "account_id": { "type": "string" },
+          "charged_seconds": { "type": "integer", "format": "int64" },
+          "amount_minor": { "type": "integer", "format": "int64" },
+          "balance_after": { "type": "integer", "format": "int64" },
+          "last_charged_at_ms": { "type": "integer", "format": "int64" }
+        }
+      },
+      "ChargePage": {
+        "type": "object",
+        "required": ["charges", "next_cursor"],
+        "properties": {
+          "charges": { "type": "array", "items": { "$ref": "#/components/schemas/Charge" } },
+          "next_cursor": { "type": "string" }
+        }
+      },
+      "Balance": {
+        "type": "object",
+        "required": ["account_id", "kind", "balance", "credit_limit", "currency"],
+        "properties": {
+          "account_id": { "type": "string" },
+          "kind": { "type": "string" },
+          "balance": { "type": "integer", "format": "int64" },
+          "credit_limit": { "type": "integer", "format": "int64" },
+          "currency": { "type": "string" }
+        }
+      },
+      "BalancePage": {
+        "type": "object",
+        "required": ["accounts", "next_cursor"],
+        "properties": {
+          "accounts": { "type": "array", "items": { "$ref": "#/components/schemas/Balance" } },
+          "next_cursor": { "type": "string" }
+        }
+      },
+      "LiveCall": {
+        "type": "object",
+        "required": [
+          "call_id", "session_id", "account_id", "destination", "cli", "trunk_id",
+          "started_at_ms", "elapsed_seconds", "max_seconds", "charged_seconds"
+        ],
+        "properties": {
+          "call_id": { "type": "string" },
+          "session_id": { "type": "string" },
+          "account_id": { "type": "string" },
+          "destination": { "type": "string" },
+          "cli": { "type": "string" },
+          "trunk_id": { "type": "string" },
+          "started_at_ms": { "type": "integer", "format": "int64" },
+          "elapsed_seconds": { "type": "integer", "format": "int64" },
+          "max_seconds": { "type": "integer", "format": "int64" },
+          "charged_seconds": { "type": "integer", "format": "int64" }
+        }
+      },
+      "LiveCalls": {
+        "type": "object",
+        "required": ["calls"],
+        "properties": {
+          "calls": { "type": "array", "items": { "$ref": "#/components/schemas/LiveCall" } }
+        }
+      },
+      "ScheduleInput": {
+        "type": "object",
+        "required": ["report_kind", "window_kind", "frequency"],
+        "properties": {
+          "report_kind": {
+            "type": "string",
+            "enum": ["cdrs", "summary", "payments", "charges", "low_balance"]
+          },
+          "window_kind": {
+            "type": "string",
+            "enum": ["last_day", "last_week", "last_month", "previous_month"]
+          },
+          "group_by": {
+            "type": "string",
+            "enum": ["none", "prefix"],
+            "default": "none"
+          },
+          "prefix_len": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 15,
+            "default": 3
+          },
+          "frequency": {
+            "type": "string",
+            "enum": ["daily", "weekly", "monthly"]
+          },
+          "at_hour": { "type": "integer", "minimum": 0, "maximum": 23, "default": 0 },
+          "at_minute": { "type": "integer", "minimum": 0, "maximum": 59, "default": 0 },
+          "weekday": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 6,
+            "description": "Required for weekly; 0=Sunday"
+          },
+          "day_of_month": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 31,
+            "description": "Required for monthly"
+          },
+          "enabled": { "type": "boolean", "default": true },
+          "account_ids": {
+            "type": "array",
+            "maxItems": 100,
+            "items": { "type": "string" },
+            "description": "Omitted means the caller's tenant account set is captured at write time"
+          }
+        }
+      },
+      "Schedule": {
+        "type": "object",
+        "required": [
+          "schedule_id", "tenant_id", "account_ids", "report_kind", "window_kind", "group_by",
+          "prefix_len", "frequency", "at_hour", "at_minute", "weekday", "day_of_month",
+          "enabled", "created_by", "recipient_email", "created_at", "updated_at"
+        ],
+        "properties": {
+          "schedule_id": { "type": "string", "format": "uuid" },
+          "tenant_id": { "type": "string", "format": "uuid" },
+          "account_ids": { "type": "array", "items": { "type": "string" } },
+          "report_kind": { "type": "string", "enum": ["cdrs", "summary", "payments", "charges", "low_balance"] },
+          "window_kind": { "type": "string", "enum": ["last_day", "last_week", "last_month", "previous_month"] },
+          "group_by": { "type": "string", "enum": ["none", "prefix"] },
+          "prefix_len": { "type": "integer" },
+          "frequency": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+          "at_hour": { "type": "integer" },
+          "at_minute": { "type": "integer" },
+          "weekday": { "type": ["integer", "null"] },
+          "day_of_month": { "type": ["integer", "null"] },
+          "enabled": { "type": "boolean" },
+          "created_by": { "type": "string", "format": "uuid" },
+          "recipient_email": { "type": "string", "format": "email" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ScheduleList": {
+        "type": "object",
+        "required": ["schedules"],
+        "properties": {
+          "schedules": { "type": "array", "items": { "$ref": "#/components/schemas/Schedule" } }
+        }
+      },
+      "Artifact": {
+        "type": "object",
+        "required": ["artifact_id", "schedule_id", "slot_key", "period_from", "period_to", "row_count", "created_at"],
+        "properties": {
+          "artifact_id": { "type": "string", "format": "uuid" },
+          "schedule_id": { "type": "string", "format": "uuid" },
+          "slot_key": { "type": "string" },
+          "period_from": { "type": "string", "format": "date-time" },
+          "period_to": { "type": "string", "format": "date-time" },
+          "row_count": { "type": "integer", "format": "int64" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ArtifactList": {
+        "type": "object",
+        "required": ["artifacts"],
+        "properties": {
+          "artifacts": { "type": "array", "items": { "$ref": "#/components/schemas/Artifact" } }
+        }
+      },
+      "RunAccepted": {
+        "type": "object",
+        "required": ["artifact_id"],
+        "properties": {
+          "artifact_id": { "type": "string", "format": "uuid" }
+        }
+      }
+    }
+  }
+}

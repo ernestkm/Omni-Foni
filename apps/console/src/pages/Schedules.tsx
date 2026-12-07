@@ -20,7 +20,10 @@ import {
   Tag,
 } from "../components/ui";
 
-const REPORT_KINDS = [
+const REPORT_KINDS: ReadonlyArray<{
+  value: ScheduleBody["report_kind"];
+  label: string;
+}> = [
   { value: "cdrs", label: "CDR detail" },
   { value: "summary", label: "Rating summary" },
   { value: "payments", label: "Payments" },
@@ -28,7 +31,10 @@ const REPORT_KINDS = [
   { value: "low_balance", label: "Low balance" },
 ];
 
-const WINDOWS = [
+const WINDOWS: ReadonlyArray<{
+  value: ScheduleBody["window_kind"];
+  label: string;
+}> = [
   { value: "last_day", label: "Last day" },
   { value: "last_week", label: "Last week" },
   { value: "last_month", label: "Last month" },
@@ -169,7 +175,11 @@ export function Schedules() {
                 id="report-kind"
                 className="input"
                 value={form.report_kind}
-                onChange={(e) => update({ report_kind: e.target.value })}
+                onChange={(e) =>
+                  update({
+                    report_kind: e.target.value as ScheduleBody["report_kind"],
+                  })
+                }
               >
                 {REPORT_KINDS.map((kind) => (
                   <option key={kind.value} value={kind.value}>
@@ -184,7 +194,11 @@ export function Schedules() {
                 id="window-kind"
                 className="input"
                 value={form.window_kind}
-                onChange={(e) => update({ window_kind: e.target.value })}
+                onChange={(e) =>
+                  update({
+                    window_kind: e.target.value as ScheduleBody["window_kind"],
+                  })
+                }
               >
                 {WINDOWS.map((window) => (
                   <option key={window.value} value={window.value}>
@@ -199,7 +213,11 @@ export function Schedules() {
                 id="frequency"
                 className="input"
                 value={form.frequency}
-                onChange={(e) => update({ frequency: e.target.value })}
+                onChange={(e) =>
+                  update({
+                    frequency: e.target.value as ScheduleBody["frequency"],
+                  })
+                }
               >
                 <option value="daily">Daily</option>
                 <option value="weekly">Weekly</option>
@@ -270,7 +288,13 @@ export function Schedules() {
                     id="sched-group"
                     className="input"
                     value={form.group_by ?? "none"}
-                    onChange={(e) => update({ group_by: e.target.value })}
+                    onChange={(e) =>
+                      update({
+                        group_by: e.target.value as NonNullable<
+                          ScheduleBody["group_by"]
+                        >,
+                      })
+                    }
                   >
                     <option value="none">Totals only</option>
                     <option value="prefix">By dial prefix</option>

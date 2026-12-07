@@ -39,7 +39,7 @@ export function Charges() {
           tenant_id: tenantId,
           from,
           to,
-          account_ids: account || undefined,
+          account_id: account || undefined,
           format: "csv",
         }),
         `charges-${from}-${to}.csv`,

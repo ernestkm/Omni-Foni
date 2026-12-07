@@ -4,6 +4,19 @@
 // Reports paths therefore keep the service's own /reports and
 // /scheduled-reports prefixes.
 
+// Wire shapes are generated from the OpenAPI contracts in api/openapi by
+// `npm run api-types` (checked by `make api-check`). This file owns the
+// client behaviour and the ergonomic query objects, not the schemas.
+import type { components as IdentitySchemas } from "./generated/identity";
+import type { paths as ReportsPaths, components as ReportsSchemas } from "./generated/reports";
+import type { components as CatalogueSchemas } from "./generated/catalogue";
+import type { components as RoutingSchemas } from "./generated/routing";
+
+type Identity = IdentitySchemas["schemas"];
+type Reports = ReportsSchemas["schemas"];
+type Catalogue = CatalogueSchemas["schemas"];
+type Routing = RoutingSchemas["schemas"];
+
 const IDENTITY = "/api/identity";
 const REPORTS = "/api/reports";
 const CATALOGUE = "/api/catalogue";
@@ -52,12 +65,29 @@ function patch<T>(url: string, body: unknown): Promise<T> {
   return call<T>(url, { method: "PATCH", body: JSON.stringify(body) });
 }
 
-export type Query = Record<string, string | number | boolean | undefined | null>;
+export type QueryValue =
+  | string
+  | number
+  | boolean
+  | undefined
+  | null
+  | readonly (string | number)[];
 
+export type Query = Record<string, QueryValue>;
+
+// Arrays repeat the key (?account_id=a&account_id=b) because the reports
+// facade reads repeated parameters, not a comma-joined list.
 export function qs(params: Query): string {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
     if (v === undefined || v === null || v === "" || v === false) continue;
+    if (Array.isArray(v)) {
+      for (const item of v) {
+        if (item === undefined || item === null || item === "") continue;
+        p.append(k, String(item));
+      }
+      continue;
+    }
     p.set(k, String(v));
   }
   const s = p.toString();
@@ -66,58 +96,22 @@ export function qs(params: Query): string {
 
 // ---------------------------------------------------------------- identity
 
-export type Role = "admin" | "reseller" | "user";
-
-export interface Me {
-  user_id: string;
-  email: string;
-  role: Role;
-  tenant_id: string;
-}
-
-export interface Tenant {
-  tenant_id: string;
-  name: string;
-  created_at: string;
-}
-
-export interface UserRow {
-  user_id: string;
-  tenant_id: string;
-  email: string;
-  role: Role;
-  created_at: string;
-}
-
-export interface AccountRow {
-  account_id: string;
-  tenant_id: string;
-}
-
-export interface CommissionAccount {
-  account_id: string;
-  total_minor: number;
-  line_count: number;
-}
-
-export interface Commission {
-  tenant_id: string;
-  period: string;
-  total_minor: number;
-  accounts: CommissionAccount[];
-}
-
-export interface SessionCreated {
-  user_id: string;
-  session_token: string;
-}
+export type Role = Identity["Role"];
+export type Me = Identity["Me"];
+export type Tenant = Identity["Tenant"];
+export type UserRow = Identity["User"];
+export type AccountRow = Identity["Account"];
+export type CommissionAccount = Identity["CommissionAccount"];
+export type Commission = Identity["Commission"];
+export type SessionCreated = Identity["Session"];
 
 export const identity = {
   bootstrap: (tenantName: string, email: string, password: string) =>
-    post<{ tenant_id: string; user_id: string; session_token: string }>(
-      `${IDENTITY}/bootstrap`,
-      { tenant_name: tenantName, email, password },
-    ),
+    post<Identity["BootstrapResult"]>(`${IDENTITY}/bootstrap`, {
+      tenant_name: tenantName,
+      email,
+      password,
+    }),
   login: (email: string, password: string) =>
     post<SessionCreated>(`${IDENTITY}/sessions`, { email, password }),
   me: () => call<Me>(`${IDENTITY}/me`),
@@ -127,15 +121,11 @@ export const identity = {
   accounts: (tenantId: string) =>
     call<AccountRow[]>(`${IDENTITY}/accounts${qs({ tenant_id: tenantId })}`),
   createTenant: (name: string) =>
-    post<{ tenant_id: string }>(`${IDENTITY}/tenants`, { name }),
-  createUser: (body: {
-    tenant_id: string;
-    email: string;
-    password: string;
-    role: Role;
-  }) => post<{ user_id: string; session_token: string }>(`${IDENTITY}/users`, body),
+    post<Identity["TenantCreated"]>(`${IDENTITY}/tenants`, { name }),
+  createUser: (body: Identity["CreateUserRequest"]) =>
+    post<Identity["UserCreated"]>(`${IDENTITY}/users`, body),
   createAccount: (accountId: string, tenantId: string) =>
-    post<{ account_id: string; tenant_id: string }>(`${IDENTITY}/accounts`, {
+    post<Identity["Account"]>(`${IDENTITY}/accounts`, {
       account_id: accountId,
       tenant_id: tenantId,
     }),
@@ -147,124 +137,25 @@ export const identity = {
 
 // ----------------------------------------------------------------- reports
 
-export interface Cdr {
-  call_id: string;
-  account_id: string;
-  destination: string;
-  cli: string;
-  started_at_ms: number;
-  ended_at_ms: number;
-  charged_seconds: number;
-  end_reason: string;
-  trunk_id: string;
-  rate_per_sec: string;
-  amount_minor: number;
-  rate_missing: boolean;
-}
+export type Cdr = Reports["Cdr"];
+export type CdrPage = Reports["CdrPage"];
+export type SummaryRow = Reports["SummaryRow"];
+export type Summary = Reports["Summary"];
+export type Payment = Reports["Payment"];
+export type PaymentPage = Reports["PaymentPage"];
+export type Charge = Reports["Charge"];
+export type ChargePage = Reports["ChargePage"];
+export type Balance = Reports["Balance"];
+export type LowBalancePage = Reports["BalancePage"];
+export type LiveCall = Reports["LiveCall"];
+export type Schedule = Reports["Schedule"];
+export type Artifact = Reports["Artifact"];
+export type ScheduleBody = Reports["ScheduleInput"];
 
-export interface CdrPage {
-  cdrs: Cdr[];
-  next_cursor: string;
-}
-
-export interface SummaryRow {
-  key: string;
-  calls: number;
-  seconds: number;
-  amount_minor: number;
-}
-
-export interface Summary {
-  rows: SummaryRow[];
-  totals: SummaryRow;
-}
-
-export interface Payment {
-  payment_id: number;
-  event_id: string;
-  account_id: string;
-  gateway: string;
-  amount_minor: number;
-  status: string;
-  created_at_ms: number;
-}
-
-export interface PaymentPage {
-  payments: Payment[];
-  next_cursor: string;
-}
-
-export interface Charge {
-  session_id: string;
-  account_id: string;
-  charged_seconds: number;
-  amount_minor: number;
-  balance_after: number;
-  last_charged_at_ms: number;
-}
-
-export interface ChargePage {
-  charges: Charge[];
-  next_cursor: string;
-}
-
-export interface Balance {
-  account_id: string;
-  kind: string;
-  balance: number;
-  credit_limit: number;
-  currency: string;
-}
-
-export interface LowBalancePage {
-  accounts: Balance[];
-  next_cursor: string;
-}
-
-export interface LiveCall {
-  call_id: string;
-  session_id: string;
-  account_id: string;
-  destination: string;
-  cli: string;
-  trunk_id: string;
-  started_at_ms: number;
-  elapsed_seconds: number;
-  max_seconds: number;
-  charged_seconds: number;
-}
-
-export interface Schedule {
-  schedule_id: string;
-  tenant_id: string;
-  account_ids: string[];
-  report_kind: string;
-  window_kind: string;
-  group_by: string;
-  prefix_len: number;
-  frequency: string;
-  at_hour: number;
-  at_minute: number;
-  weekday: number | null;
-  day_of_month: number | null;
-  enabled: boolean;
-  created_by: string;
-  recipient_email: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Artifact {
-  artifact_id: string;
-  schedule_id: string;
-  slot_key: string;
-  period_from: string;
-  period_to: string;
-  row_count: number;
-  created_at: string;
-}
-
-export type SummaryGroup = "day" | "destination" | "account" | "trunk" | "prefix";
+// The summary grouping enum lives on the query parameter, not a schema.
+export type SummaryGroup = NonNullable<
+  ReportsPaths["/reports/summary"]["get"]["parameters"]["query"]
+>["group_by"];
 
 export interface CdrQuery {
   tenantId: string;
@@ -282,7 +173,7 @@ function cdrParams(q: CdrQuery): Query {
     tenant_id: q.tenantId,
     from: q.from,
     to: q.to,
-    account_ids: q.accountIds?.join(","),
+    account_id: q.accountIds,
     destination_prefix: q.destinationPrefix,
     end_reason: q.endReason,
     limit: q.limit,
@@ -310,7 +201,7 @@ export const reports = {
         to: q.to,
         group_by: q.groupBy,
         prefix_len: q.prefixLen,
-        account_ids: q.accountIds?.join(","),
+        account_id: q.accountIds,
       })}`,
     ),
   payments: (q: {
@@ -326,7 +217,7 @@ export const reports = {
         tenant_id: q.tenantId,
         from: q.from,
         to: q.to,
-        account_ids: q.accountIds?.join(","),
+        account_id: q.accountIds,
         limit: q.limit,
         cursor: q.cursor,
       })}`,
@@ -344,7 +235,7 @@ export const reports = {
         tenant_id: q.tenantId,
         from: q.from,
         to: q.to,
-        account_ids: q.accountIds?.join(","),
+        account_id: q.accountIds,
         limit: q.limit,
         cursor: q.cursor,
       })}`,
@@ -352,6 +243,7 @@ export const reports = {
   lowBalance: (q: {
     tenantId: string;
     threshold?: number;
+    accountIds?: string[];
     limit?: number;
     cursor?: string;
   }) =>
@@ -359,16 +251,20 @@ export const reports = {
       `${REPORTS}/reports/low-balance${qs({
         tenant_id: q.tenantId,
         threshold: q.threshold,
+        account_id: q.accountIds,
         limit: q.limit,
         cursor: q.cursor,
       })}`,
     ),
-  liveCalls: (q: { tenantId: string }) =>
-    call<{ calls: LiveCall[] }>(
-      `${REPORTS}/reports/live-calls${qs({ tenant_id: q.tenantId })}`,
+  liveCalls: (q: { tenantId: string; accountIds?: string[] }) =>
+    call<Reports["LiveCalls"]>(
+      `${REPORTS}/reports/live-calls${qs({
+        tenant_id: q.tenantId,
+        account_id: q.accountIds,
+      })}`,
     ),
   schedules: (q: { tenantId: string }) =>
-    call<{ schedules: Schedule[] }>(
+    call<Reports["ScheduleList"]>(
       `${REPORTS}/scheduled-reports${qs({ tenant_id: q.tenantId })}`,
     ),
   createSchedule: (tenantId: string, body: ScheduleBody) =>
@@ -380,40 +276,23 @@ export const reports = {
       method: "DELETE",
     }),
   runSchedule: (tenantId: string, id: string) =>
-    post<{ artifact_id: string }>(
+    post<Reports["RunAccepted"]>(
       `${REPORTS}/scheduled-reports/${id}/run${qs({ tenant_id: tenantId })}`,
       {},
     ),
   artifacts: (tenantId: string, id: string) =>
-    call<{ artifacts: Artifact[] }>(
+    call<Reports["ArtifactList"]>(
       `${REPORTS}/scheduled-reports/${id}/artifacts${qs({ tenant_id: tenantId })}`,
     ),
 };
 
-export interface ScheduleBody {
-  report_kind: string;
-  window_kind: string;
-  group_by?: string;
-  prefix_len?: number;
-  frequency: string;
-  at_hour: number;
-  at_minute: number;
-  weekday?: number | null;
-  day_of_month?: number | null;
-  enabled?: boolean;
-  account_ids?: string[];
-}
-
 // --------------------------------------------------------------- catalogue
 
-export interface Rate {
-  prefix: string;
-  rate_per_sec: string;
-}
+export type Rate = Catalogue["Rate"];
 
 export const catalogue = {
   rates: (prefix?: string) =>
-    call<{ rates: Rate[]; count: number }>(
+    call<Catalogue["RateList"]>(
       `${CATALOGUE}/rates${qs({ prefix, limit: 1000 })}`,
     ),
   putRate: (prefix: string, ratePerSec: string) =>
@@ -426,32 +305,14 @@ export const catalogue = {
 
 // ----------------------------------------------------------------- routing
 
-export interface RouteRule {
-  prefix: string;
-  trunk_id: string;
-  created_at: string;
-}
-
-export interface LcrRoute {
-  prefix: string;
-  trunk_id: string;
-  cost_per_sec: number;
-  enabled: boolean;
-  target_uri: string;
-}
-
-export interface Trunk {
-  trunk_id: string;
-  enabled: boolean;
-  target_uri: string;
-  updated_at: string;
-}
+export type RouteRule = Routing["Route"];
+export type LcrRoute = Routing["LcrRoute"];
+export type Trunk = Routing["Trunk"];
 
 export const routing = {
-  routes: () =>
-    call<{ routes: RouteRule[]; count: number }>(`${ROUTING}/routes`),
+  routes: () => call<Routing["RouteList"]>(`${ROUTING}/routes`),
   putRoute: (prefix: string, trunkId: string) =>
-    post<{ prefix: string; trunk_id: string }>(`${ROUTING}/routes`, {
+    post<Routing["RouteInput"]>(`${ROUTING}/routes`, {
       prefix,
       trunk_id: trunkId,
     }),
@@ -460,10 +321,9 @@ export const routing = {
       method: "DELETE",
     }),
 
-  lcr: () =>
-    call<{ lcr_routes: LcrRoute[]; count: number }>(`${ROUTING}/lcr`),
+  lcr: () => call<Routing["LcrList"]>(`${ROUTING}/lcr`),
   putLcr: (prefix: string, trunkId: string, costPerSec: number) =>
-    post<{ prefix: string; trunk_id: string; cost_per_sec: number }>(
+    post<Routing["LcrInput"]>(
       `${ROUTING}/lcr`,
       { prefix, trunk_id: trunkId, cost_per_sec: costPerSec },
     ),
@@ -473,10 +333,9 @@ export const routing = {
       { method: "DELETE" },
     ),
 
-  trunks: () =>
-    call<{ trunks: Trunk[]; count: number }>(`${ROUTING}/trunks`),
+  trunks: () => call<Routing["TrunkList"]>(`${ROUTING}/trunks`),
   putTrunk: (trunkId: string, enabled: boolean, targetUri: string) =>
-    post<Trunk>(`${ROUTING}/trunks`, {
+    post<Routing["TrunkInput"]>(`${ROUTING}/trunks`, {
       trunk_id: trunkId,
       enabled,
       target_uri: targetUri,

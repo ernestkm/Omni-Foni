@@ -1,0 +1,417 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Omni-Foni routing facade",
+    "version": "1.0.0",
+    "description": "Admin-only dial plan, least-cost routing and trunk management served by services/routing. Dial plan, LCR candidates and trunks are global (not tenant scoped)."
+  },
+  "x-omnifoni-service": "routing",
+  "x-omnifoni-upstream": "routing:50066",
+  "servers": [
+    {
+      "url": "/api/routing",
+      "description": "Operator console edge prefix (Vite dev proxy and Caddy prod rewrite)"
+    }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [{ "name": "routing" }],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "routing_healthz",
+        "tags": ["routing"],
+        "summary": "Liveness probe",
+        "security": [],
+        "responses": {
+          "200": { "description": "Service is up (empty body)" }
+        }
+      }
+    },
+    "/routes": {
+      "get": {
+        "operationId": "routing_listRoutes",
+        "tags": ["routing"],
+        "summary": "List dial-plan rules",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2000, "default": 500 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rules ordered by prefix",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RouteList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      },
+      "post": {
+        "operationId": "routing_putRoute",
+        "tags": ["routing"],
+        "summary": "Create or replace a dial-plan rule",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RouteInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rule stored",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RouteInput" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    },
+    "/routes/{prefix}": {
+      "delete": {
+        "operationId": "routing_deleteRoute",
+        "tags": ["routing"],
+        "summary": "Delete a dial-plan rule by exact prefix",
+        "parameters": [
+          {
+            "name": "prefix",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^\\+?\\d{1,20}$" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Rule deleted" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    },
+    "/lcr": {
+      "get": {
+        "operationId": "routing_listLcr",
+        "tags": ["routing"],
+        "summary": "List least-cost candidates joined with trunk state",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2000, "default": 500 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Candidates ordered by prefix, cost then trunk",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LcrList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      },
+      "post": {
+        "operationId": "routing_putLcr",
+        "tags": ["routing"],
+        "summary": "Create or replace a least-cost candidate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LcrInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Candidate stored",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LcrInput" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      },
+      "delete": {
+        "operationId": "routing_deleteLcr",
+        "tags": ["routing"],
+        "summary": "Delete one least-cost candidate",
+        "parameters": [
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^\\+?\\d{1,20}$" }
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Candidate deleted" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    },
+    "/trunks": {
+      "get": {
+        "operationId": "routing_listTrunks",
+        "tags": ["routing"],
+        "summary": "List trunks",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2000, "default": 500 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trunks ordered by trunk_id",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrunkList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      },
+      "post": {
+        "operationId": "routing_putTrunk",
+        "tags": ["routing"],
+        "summary": "Create or replace a trunk",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TrunkInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Trunk stored",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrunkInput" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    },
+    "/trunks/{trunk_id}": {
+      "delete": {
+        "operationId": "routing_deleteTrunk",
+        "tags": ["routing"],
+        "summary": "Delete a trunk",
+        "parameters": [
+          {
+            "name": "trunk_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Trunk deleted" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Identity session token; the role must be admin"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid prefix, candidate, trunk or JSON body",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid session token",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "Forbidden": {
+        "description": "Role is not admin",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "NotFound": {
+        "description": "No such route, candidate or trunk",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "InternalError": {
+        "description": "Database failure",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "DependencyError": {
+        "description": "Identity could not be reached",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" }
+        }
+      },
+      "RouteInput": {
+        "type": "object",
+        "required": ["prefix", "trunk_id"],
+        "properties": {
+          "prefix": { "type": "string", "pattern": "^\\+?\\d{1,20}$" },
+          "trunk_id": { "type": "string", "minLength": 1 }
+        }
+      },
+      "Route": {
+        "type": "object",
+        "required": ["prefix", "trunk_id", "created_at"],
+        "properties": {
+          "prefix": { "type": "string" },
+          "trunk_id": { "type": "string" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RouteList": {
+        "type": "object",
+        "required": ["routes", "count"],
+        "properties": {
+          "routes": { "type": "array", "items": { "$ref": "#/components/schemas/Route" } },
+          "count": { "type": "integer" }
+        }
+      },
+      "LcrInput": {
+        "type": "object",
+        "required": ["prefix", "trunk_id", "cost_per_sec"],
+        "properties": {
+          "prefix": { "type": "string", "pattern": "^\\+?\\d{1,20}$" },
+          "trunk_id": { "type": "string", "minLength": 1 },
+          "cost_per_sec": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Cost in integer minor units per second; must be positive"
+          }
+        }
+      },
+      "LcrRoute": {
+        "type": "object",
+        "required": ["prefix", "trunk_id", "cost_per_sec", "enabled", "target_uri"],
+        "properties": {
+          "prefix": { "type": "string" },
+          "trunk_id": { "type": "string" },
+          "cost_per_sec": { "type": "integer", "format": "int64" },
+          "enabled": { "type": "boolean" },
+          "target_uri": { "type": "string" }
+        }
+      },
+      "LcrList": {
+        "type": "object",
+        "required": ["lcr_routes", "count"],
+        "properties": {
+          "lcr_routes": { "type": "array", "items": { "$ref": "#/components/schemas/LcrRoute" } },
+          "count": { "type": "integer" }
+        }
+      },
+      "TrunkInput": {
+        "type": "object",
+        "required": ["trunk_id"],
+        "properties": {
+          "trunk_id": { "type": "string", "minLength": 1 },
+          "enabled": { "type": "boolean", "default": true },
+          "target_uri": { "type": "string" }
+        }
+      },
+      "Trunk": {
+        "type": "object",
+        "required": ["trunk_id", "enabled", "target_uri", "updated_at"],
+        "properties": {
+          "trunk_id": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "target_uri": { "type": "string" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "TrunkList": {
+        "type": "object",
+        "required": ["trunks", "count"],
+        "properties": {
+          "trunks": { "type": "array", "items": { "$ref": "#/components/schemas/Trunk" } },
+          "count": { "type": "integer" }
+        }
+      }
+    }
+  }
+}

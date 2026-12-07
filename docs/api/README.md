@@ -1,0 +1,67 @@
+# HTTP API contracts
+
+The console talks to four HTTP facades. Each one has an OpenAPI 3.1 document in
+`api/openapi/` that is the single source of truth for its wire shapes:
+
+| Spec | Service | Facade |
+| --- | --- | --- |
+| `api/openapi/identity.json` | `services/identity` | `:50056` |
+| `api/openapi/reports.json` | `services/reports` | `:50062` |
+| `api/openapi/catalogue.json` | `services/catalogue` | `:50065` |
+| `api/openapi/routing.json` | `services/routing` | `:50066` |
+
+The specs are JSON, not YAML, so `tools/apicheck` stays stdlib-only (no YAML
+parser dependency). Each document declares `x-omnifoni-service` naming the
+`services/<service>` directory whose registered routes it describes.
+
+## What is frozen by the contract
+
+- Path templates and their `in: path` parameters.
+- Operations: method plus path. `tools/apicheck` matches each documented
+  operation against the `HandleFunc`/`Handle` literals in the service source
+  and fails in both directions — a documented-but-unregistered route or a
+  registered-but-undocumented route is an error.
+- Unique `operationId`s.
+- Local `$ref` resolution (including `components/parameters`).
+
+Behaviour (status codes, money rules, scoping) is enforced by the service
+tests, not the spec. The spec documents it so the console does not have to
+guess.
+
+## Console types
+
+`apps/console/src/generated/{identity,reports,catalogue,routing}.ts` are
+generated from the specs with
+[`openapi-typescript`](https://github.com/openapi-ts/openapi-typescript) and
+are committed. Never hand-edit them.
+
+```sh
+npm --prefix apps/console run api-types        # regenerate
+npm --prefix apps/console run api-types:check  # fail if committed types are stale
+```
+
+Generation uses `--default-non-nullable false` so request fields that have a
+server-side default stay optional in the generated `*Input` types.
+
+One file per spec (rather than one merged file) avoids collisions between
+component names such as `Error` and `bearerAuth` that appear in every facade.
+
+`apps/console/src/api.ts` aliases its exported types to the generated
+`components["schemas"]` entries and keeps only client behaviour and the
+ergonomic query objects. If a wire shape changes, change the spec, regenerate,
+and the console compiler points at every consumer.
+
+## Account scoping
+
+Report endpoints scope by account with a **repeated** query parameter:
+`?account_id=a&account_id=b`. They do not accept a comma-joined list. The
+console's `qs()` helper appends arrays as repeated parameters, which is why
+`accountIds: string[]` maps directly onto `account_id`.
+
+## CI gate
+
+`make apicheck` runs `tools/apicheck` (spec vs registered routes).
+`make api-check` runs `apicheck` and then regenerates the console types into a
+temporary directory and diffs them against the committed files. `make test`
+depends on `apicheck`; the GitHub Actions `contracts` job runs both gates
+without booting the data layer.

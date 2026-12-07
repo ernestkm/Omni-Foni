@@ -1,4 +1,5 @@
-.PHONY: up down ps smoke logs test protoc compliance cleanroom up-gvisor down-gvisor check-gvisor smoke-gvisor \
+.PHONY: up down ps smoke logs test protoc compliance cleanroom apicheck api-types api-check \
+	up-gvisor down-gvisor check-gvisor smoke-gvisor \
 	prod-config prod-up prod-down prod-ps prod-logs prod-backup prod-edge-config prod-edge-up prod-edge-down prod-edge-ps \
 	console-dev console-build
 
@@ -77,10 +78,20 @@ console-build:
 compliance:
 	cd tools/compliancecheck && go vet ./... && go test ./... && go run . ../../docs/compliance/data-classification.json
 
+# Contract gate: specs vs registered routes, then generated console types vs specs.
+apicheck:
+	cd tools/apicheck && go vet ./... && go test ./... && go run . -specs ../../api/openapi -services ../../services
+
+api-types:
+	cd apps/console && npm run api-types
+
+api-check: apicheck
+	cd apps/console && npm run api-types:check
+
 cleanroom:
 	cd tools/cleanroomcheck && go vet ./... && go test ./... && go run . -policy ../../docs/compliance/cleanroom-policy.json -report ../../artifacts/cleanroom
 
-test: compliance cleanroom
+test: compliance cleanroom apicheck
 	cd services/billing && go vet ./... && go test ./...
 	cd services/catalogue && go vet ./... && go test ./...
 	cd services/charging && go vet ./... && go test ./...

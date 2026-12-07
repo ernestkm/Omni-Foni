@@ -49,7 +49,7 @@ export function Cdrs() {
           tenant_id: tenantId,
           from,
           to,
-          account_ids: account || undefined,
+          account_id: account || undefined,
           destination_prefix: prefix || undefined,
           end_reason: endReason || undefined,
           format: "csv",

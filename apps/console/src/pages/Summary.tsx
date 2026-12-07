@@ -62,7 +62,7 @@ export function Summary() {
           to,
           group_by: group,
           prefix_len: group === "prefix" ? prefixLen : undefined,
-          account_ids: account || undefined,
+          account_id: account || undefined,
           format: "csv",
         }),
         `summary-${group}-${from}-${to}.csv`,

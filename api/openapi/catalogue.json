@@ -1,0 +1,199 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Omni-Foni catalogue facade",
+    "version": "1.0.0",
+    "description": "Admin-only rate management served by services/catalogue. Rates are global (not tenant scoped) and rate_per_sec is numeric minor units per second as text to preserve scale."
+  },
+  "x-omnifoni-service": "catalogue",
+  "x-omnifoni-upstream": "catalogue:50065",
+  "servers": [
+    {
+      "url": "/api/catalogue",
+      "description": "Operator console edge prefix (Vite dev proxy and Caddy prod rewrite)"
+    }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [{ "name": "catalogue" }],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "catalogue_healthz",
+        "tags": ["catalogue"],
+        "summary": "Liveness probe",
+        "security": [],
+        "responses": {
+          "200": { "description": "Service is up (empty body)" }
+        }
+      }
+    },
+    "/rates": {
+      "get": {
+        "operationId": "catalogue_listRates",
+        "tags": ["catalogue"],
+        "summary": "List rates, optionally filtered by prefix",
+        "parameters": [
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "description": "Return rates whose prefix starts with this string",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 200 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rates ordered by prefix",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RateList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      },
+      "post": {
+        "operationId": "catalogue_putRate",
+        "tags": ["catalogue"],
+        "summary": "Create or replace a rate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Rate" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rate stored",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Rate" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    },
+    "/rates/{prefix}": {
+      "delete": {
+        "operationId": "catalogue_deleteRate",
+        "tags": ["catalogue"],
+        "summary": "Delete a rate by exact prefix",
+        "parameters": [
+          {
+            "name": "prefix",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^\\+?\\d{1,20}$" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Rate deleted" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Identity session token; the role must be admin"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid prefix, rate or JSON body",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid session token",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "Forbidden": {
+        "description": "Role is not admin",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "NotFound": {
+        "description": "No rate with that exact prefix",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "InternalError": {
+        "description": "Database failure",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "DependencyError": {
+        "description": "Identity could not be reached",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" }
+        }
+      },
+      "Rate": {
+        "type": "object",
+        "required": ["prefix", "rate_per_sec"],
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "pattern": "^\\+?\\d{1,20}$",
+            "description": "Dial-plan prefix: digits with an optional leading +"
+          },
+          "rate_per_sec": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Numeric minor units per second, textual to preserve numeric scale"
+          }
+        }
+      },
+      "RateList": {
+        "type": "object",
+        "required": ["rates", "count"],
+        "properties": {
+          "rates": { "type": "array", "items": { "$ref": "#/components/schemas/Rate" } },
+          "count": { "type": "integer" }
+        }
+      }
+    }
+  }
+}

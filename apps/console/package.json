@@ -7,18 +7,21 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "api-types": "bash scripts/api-types.sh",
+    "api-types:check": "bash scripts/api-types.sh --check"
   },
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@types/node": "24.7.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
-    "vite": "8.4.1",
-    "@types/node": "24.7.1"
+    "vite": "8.4.1"
   }
 }

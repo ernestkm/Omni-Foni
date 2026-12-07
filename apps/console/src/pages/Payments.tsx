@@ -38,7 +38,7 @@ export function Payments() {
           tenant_id: tenantId,
           from,
           to,
-          account_ids: account || undefined,
+          account_id: account || undefined,
           format: "csv",
         }),
         `payments-${from}-${to}.csv`,
