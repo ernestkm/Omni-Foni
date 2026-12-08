@@ -68,6 +68,13 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("GET /services/{service_id}/resources", a.listServiceResources)
 	mux.HandleFunc("POST /services/{service_id}/resources", a.putServiceResource)
 	mux.HandleFunc("DELETE /services/{service_id}/resources/{resource_id}", a.deleteServiceResource)
+	mux.HandleFunc("POST /customer-orders", a.createCustomerOrder)
+	mux.HandleFunc("GET /customer-orders", a.listCustomerOrders)
+	mux.HandleFunc("GET /customer-orders/{id}", a.getCustomerOrder)
+	mux.HandleFunc("POST /customer-orders/{id}/provision", a.provisionCustomerOrder)
+	mux.HandleFunc("POST /customer-orders/{id}/cancel", a.cancelCustomerOrder)
+	mux.HandleFunc("GET /customer-orders/{id}/events", a.listOrderEvents)
+	mux.HandleFunc("GET /service-orders/{id}", a.getServiceOrder)
 	return mux
 }
 

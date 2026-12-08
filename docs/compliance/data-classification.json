@@ -725,7 +725,7 @@
     },
     {
       "id": "configuration_catalogue_routing",
-      "purpose": "Maintain rates, SID product/service/resource catalogue and inventory, dial plans, LCR routes, trunks, and SBC policy configuration.",
+      "purpose": "Maintain rates, SID product/service/resource catalogue, inventory, and order orchestration, dial plans, LCR routes, trunks, and SBC policy configuration.",
       "lawful_basis": "POPIA s11(1)(f) legitimate interest",
       "personal_data": [
         {
@@ -832,11 +832,35 @@
           "database": "catalogue",
           "table": "service_resources",
           "columns": ["service_id", "resource_id", "relationship_role"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "customer_orders",
+          "columns": ["customer_order_id", "tenant_id", "account_id", "idempotency_key", "request_hash", "state"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "service_orders",
+          "columns": ["service_order_id", "customer_order_id", "service_id", "position", "state", "attempt_count", "last_error"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "service_order_resources",
+          "columns": ["service_order_id", "resource_id"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "order_events",
+          "columns": ["order_event_id", "customer_order_id", "from_state", "to_state", "reason"]
         }
       ],
       "retention": {
         "kind": "until_deleted",
-        "evidence": ["services/catalogue/migrations/0001_init.sql", "services/routing/migrations/0001_init.sql", "services/sbc/migrations/0001_init.sql", "services/catalogue/migrations/0002_sid_inventory.sql", "services/catalogue/inventory.go"],
+        "evidence": ["services/catalogue/migrations/0001_init.sql", "services/routing/migrations/0001_init.sql", "services/sbc/migrations/0001_init.sql", "services/catalogue/migrations/0002_sid_inventory.sql", "services/catalogue/inventory.go", "services/catalogue/migrations/0003_order_orchestration.sql", "services/catalogue/orders.go"],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."
       },

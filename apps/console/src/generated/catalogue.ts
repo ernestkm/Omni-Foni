@@ -342,6 +342,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customer-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List customer orders */
+        get: operations["catalogue_listCustomerOrders"];
+        put?: never;
+        /**
+         * Create a customer order and pending service orders
+         * @description Identical tenant-scoped idempotency-key replays return 200; a different payload with the same key returns 409.
+         */
+        post: operations["catalogue_createCustomerOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customer-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get a customer order and its service orders */
+        get: operations["catalogue_getCustomerOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customer-orders/{id}/provision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Provision every service order atomically
+         * @description Failure rolls back all inventory changes and returns 409 after recording the failed state for retry. Completed replays do not increment attempts.
+         */
+        post: operations["catalogue_provisionCustomerOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customer-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an acknowledged or failed customer order */
+        post: operations["catalogue_cancelCustomerOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/customer-orders/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** List append-only customer order transitions */
+        get: operations["catalogue_listOrderEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get a service order and requested resource IDs */
+        get: operations["catalogue_getServiceOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -562,6 +681,70 @@ export interface components {
             /** Format: uuid */
             resource_id: string;
             relationship_role: components["schemas"]["RelationshipRole"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @enum {string} */
+        CustomerOrderState: "acknowledged" | "in_progress" | "completed" | "failed" | "cancelled";
+        /** @enum {string} */
+        ServiceOrderState: "pending" | "provisioning" | "completed" | "failed" | "cancelled";
+        OrderItemInput: {
+            name: string;
+            /** Format: uuid */
+            service_specification_id: string;
+            /** Format: uuid */
+            product_offering_id?: string;
+            /** @default [] */
+            resource_ids?: string[];
+        };
+        CustomerOrderCreate: {
+            /** Format: uuid */
+            tenant_id: string;
+            account_id: string;
+            idempotency_key: string;
+            items: components["schemas"]["OrderItemInput"][];
+        };
+        ServiceOrder: {
+            /** Format: uuid */
+            service_order_id: string;
+            /** Format: uuid */
+            customer_order_id: string;
+            /** Format: uuid */
+            service_id: string;
+            position: number;
+            name: string;
+            state: components["schemas"]["ServiceOrderState"];
+            attempt_count: number;
+            last_error: string | null;
+            resource_ids: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CustomerOrder: {
+            /** Format: uuid */
+            customer_order_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            account_id: string;
+            idempotency_key: string;
+            state: components["schemas"]["CustomerOrderState"];
+            service_orders: components["schemas"]["ServiceOrder"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        OrderEvent: {
+            /** Format: int64 */
+            order_event_id: number;
+            /** Format: uuid */
+            customer_order_id: string;
+            /** @enum {string|null} */
+            from_state: "acknowledged" | "in_progress" | "completed" | "failed" | "cancelled" | null;
+            to_state: components["schemas"]["CustomerOrderState"];
+            reason: string | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -1532,6 +1715,217 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listCustomerOrders: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                account_id?: string;
+                state?: components["schemas"]["CustomerOrderState"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Customer orders ordered by creation time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOrder"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createCustomerOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerOrderCreate"];
+            };
+        };
+        responses: {
+            /** @description Identical idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOrder"];
+                };
+            };
+            /** @description Customer order created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getCustomerOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Customer order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_provisionCustomerOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Provisioned or already-completed order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_cancelCustomerOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listOrderEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events in transition order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderEvent"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getServiceOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Service order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOrder"];
+                };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];

@@ -14,6 +14,19 @@ import (
 func fakeIdentity(t *testing.T) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/accounts" && r.Header.Get("Authorization") == "Bearer admin" {
+			tenantID := r.URL.Query().Get("tenant_id")
+			accounts := []map[string]string{}
+			for _, account := range []struct{ id, tenant string }{
+				{"acc-a", testTenantA}, {"acc-b", testTenantB},
+			} {
+				if account.tenant == tenantID {
+					accounts = append(accounts, map[string]string{"account_id": account.id, "tenant_id": tenantID})
+				}
+			}
+			writeJSON(w, http.StatusOK, accounts)
+			return
+		}
 		if r.URL.Path != "/me" {
 			http.NotFound(w, r)
 			return

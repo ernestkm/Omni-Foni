@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni catalogue facade",
-    "version": "1.1.0",
-    "description": "Admin-only rate management and SID catalogue/inventory served by services/catalogue. Rates are global and rate_per_sec is numeric minor units per second as text. Inventory uses effective-dated lifecycle state machines; tenant_id and account_id are cross-context identifiers."
+    "version": "1.2.0",
+    "description": "Admin-only rate management and SID catalogue/inventory served by services/catalogue. Rates are global and rate_per_sec is numeric minor units per second as text. Inventory uses effective-dated lifecycle state machines; tenant_id and account_id are cross-context identifiers. Customer and service orders provide idempotent, synchronous, atomic inventory provisioning."
   },
   "x-omnifoni-service": "catalogue",
   "x-omnifoni-upstream": "catalogue:50065",
@@ -1508,6 +1508,379 @@
           }
         }
       }
+    },
+    "/customer-orders": {
+      "post": {
+        "operationId": "catalogue_createCustomerOrder",
+        "tags": ["catalogue"],
+        "summary": "Create a customer order and pending service orders",
+        "description": "Identical tenant-scoped idempotency-key replays return 200; a different payload with the same key returns 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerOrderCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Customer order created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOrder"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Identical idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listCustomerOrders",
+        "tags": ["catalogue"],
+        "summary": "List customer orders",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/CustomerOrderState"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer orders ordered by creation time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerOrder"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/customer-orders/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getCustomerOrder",
+        "tags": ["catalogue"],
+        "summary": "Get a customer order and its service orders",
+        "responses": {
+          "200": {
+            "description": "Customer order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/customer-orders/{id}/provision": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "catalogue_provisionCustomerOrder",
+        "tags": ["catalogue"],
+        "summary": "Provision every service order atomically",
+        "description": "Failure rolls back all inventory changes and returns 409 after recording the failed state for retry. Completed replays do not increment attempts.",
+        "responses": {
+          "200": {
+            "description": "Provisioned or already-completed order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/customer-orders/{id}/cancel": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "catalogue_cancelCustomerOrder",
+        "tags": ["catalogue"],
+        "summary": "Cancel an acknowledged or failed customer order",
+        "responses": {
+          "200": {
+            "description": "Cancelled order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/customer-orders/{id}/events": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_listOrderEvents",
+        "tags": ["catalogue"],
+        "summary": "List append-only customer order transitions",
+        "responses": {
+          "200": {
+            "description": "Events in transition order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderEvent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/service-orders/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getServiceOrder",
+        "tags": ["catalogue"],
+        "summary": "Get a service order and requested resource IDs",
+        "responses": {
+          "200": {
+            "description": "Service order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2110,6 +2483,181 @@
           },
           "relationship_role": {
             "$ref": "#/components/schemas/RelationshipRole"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CustomerOrderState": {
+        "type": "string",
+        "enum": ["acknowledged", "in_progress", "completed", "failed", "cancelled"]
+      },
+      "ServiceOrderState": {
+        "type": "string",
+        "enum": ["pending", "provisioning", "completed", "failed", "cancelled"]
+      },
+      "OrderItemInput": {
+        "type": "object",
+        "required": ["name", "service_specification_id"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "service_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "default": []
+          }
+        }
+      },
+      "CustomerOrderCreate": {
+        "type": "object",
+        "required": ["tenant_id", "account_id", "idempotency_key", "items"],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemInput"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "ServiceOrder": {
+        "type": "object",
+        "required": ["service_order_id", "customer_order_id", "service_id", "position", "name", "state", "attempt_count", "last_error", "resource_ids", "created_at", "updated_at"],
+        "properties": {
+          "service_order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer_order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "service_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ServiceOrderState"
+          },
+          "attempt_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_error": {
+            "type": ["string", "null"]
+          },
+          "resource_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CustomerOrder": {
+        "type": "object",
+        "required": ["customer_order_id", "tenant_id", "account_id", "idempotency_key", "state", "service_orders", "created_at", "updated_at"],
+        "properties": {
+          "customer_order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_id": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CustomerOrderState"
+          },
+          "service_orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceOrder"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderEvent": {
+        "type": "object",
+        "required": ["order_event_id", "customer_order_id", "from_state", "to_state", "reason", "created_at"],
+        "properties": {
+          "order_event_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customer_order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_state": {
+            "type": ["string", "null"],
+            "enum": ["acknowledged", "in_progress", "completed", "failed", "cancelled", null]
+          },
+          "to_state": {
+            "$ref": "#/components/schemas/CustomerOrderState"
+          },
+          "reason": {
+            "type": ["string", "null"]
           },
           "created_at": {
             "type": "string",
