@@ -115,6 +115,13 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("POST /tmf-api/productOrderingManagement/v4/productOrder/{id}/provision", a.ProvisionTMFProductOrder)
 	mux.HandleFunc("GET /tmf-api/serviceOrderingManagement/v4/serviceOrder", a.ListTMFServiceOrders)
 	mux.HandleFunc("GET /tmf-api/serviceOrderingManagement/v4/serviceOrder/{id}", a.GetTMFServiceOrder)
+	// TMF-aligned trouble tickets and stored events (Phase 3 slice five).
+	mux.HandleFunc("POST /tmf-api/troubleTicket/v5/troubleTicket", a.CreateTMFTroubleTicket)
+	mux.HandleFunc("GET /tmf-api/troubleTicket/v5/troubleTicket", a.ListTMFTroubleTickets)
+	mux.HandleFunc("GET /tmf-api/troubleTicket/v5/troubleTicket/{id}", a.GetTMFTroubleTicket)
+	mux.HandleFunc("PATCH /tmf-api/troubleTicket/v5/troubleTicket/{id}", a.PatchTMFTroubleTicket)
+	mux.HandleFunc("GET /tmf-api/event/v4/event", a.ListTMFEvents)
+	mux.HandleFunc("GET /tmf-api/event/v4/event/{id}", a.GetTMFEvent)
 	return mux
 }
 

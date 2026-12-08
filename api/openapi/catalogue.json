@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni catalogue facade",
-    "version": "1.6.0",
-    "description": "Admin-only rate management and SID catalogue/inventory served by services/catalogue. Rates are global and rate_per_sec is numeric minor units per second as text. Inventory uses effective-dated lifecycle state machines; tenant_id and account_id are cross-context identifiers. Customer and service orders provide idempotent, synchronous, atomic inventory provisioning. Assurance adds idempotent correlated alarms, SLA policies, and trouble tickets. TMF638/TMF639 expose the SID service and resource inventory through TMF-aligned routes; services carry their tenant/customer relatedParty and supportingResource links, resources have no tenant column, and both keep the SID effective-dated lifecycle. TMF622/TMF641 expose the existing customer and service orders with TMF-aligned state names and references."
+    "version": "1.7.0",
+    "description": "Admin-only rate management and SID catalogue/inventory served by services/catalogue. Rates are global and rate_per_sec is numeric minor units per second as text. Inventory uses effective-dated lifecycle state machines; tenant_id and account_id are cross-context identifiers. Customer and service orders provide idempotent, synchronous, atomic inventory provisioning. Assurance adds idempotent correlated alarms, SLA policies, and trouble tickets. TMF638/TMF639 expose the SID service and resource inventory through TMF-aligned routes; services carry their tenant/customer relatedParty and supportingResource links, resources have no tenant column, and both keep the SID effective-dated lifecycle. TMF622/TMF641 expose the existing customer and service orders with TMF-aligned state names and references. TMF621 exposes trouble tickets and TMF688 exposes their append-only events."
   },
   "x-omnifoni-service": "catalogue",
   "x-omnifoni-upstream": "catalogue:50065",
@@ -24,7 +24,7 @@
     },
     {
       "name": "tmf",
-      "description": "TMF-aligned product catalog (TMF620), service/resource inventory (TMF638/TMF639), and product/service ordering (TMF622/TMF641) resources (alignment, not certified conformance)"
+      "description": "TMF-aligned product catalog (TMF620), inventory (TMF638/TMF639), ordering (TMF622/TMF641), trouble tickets (TMF621), and events (TMF688) (alignment, not certified conformance)"
     }
   ],
   "paths": {
@@ -4342,6 +4342,416 @@
           }
         }
       }
+    },
+    "/tmf-api/troubleTicket/v5/troubleTicket": {
+      "post": {
+        "operationId": "catalogue_createTMFTroubleTicket",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Create a TMF621 TroubleTicket",
+        "description": "Creates one ticket for an alarm group and SLA policy. relatedEntity requires alarmGroup and slaPolicy roles; relatedParty accepts an optional owner and the tenant is derived from the group. Creates start new. Idempotency keys are scoped by alarm group and use the existing one-ticket-per-group constraint.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Required. Identical replay returns 200; changed payload or key returns 409.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFTroubleTicketCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFTroubleTicket"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created TroubleTicket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFTroubleTicket"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listTMFTroubleTickets",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "List TMF621 TroubleTickets",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TMFTroubleTicketStatus"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Severity"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "alarmGroupId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "slaPolicyId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tickets ordered by creation time; total count is in X-Total-Count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFTroubleTicket"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/troubleTicket/v5/troubleTicket/{id}": {
+      "get": {
+        "operationId": "catalogue_getTMFTroubleTicket",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Get a TMF621 TroubleTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Trouble ticket UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TroubleTicket with current SLA evaluation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFTroubleTicket"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchTMFTroubleTicket",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Update a TMF621 TroubleTicket",
+        "description": "Changes status and/or owner relatedParty. Status follows new, acknowledged, inProgress, resolved and closed transitions in the existing ticket state machine; closed is terminal. An empty relatedParty array clears the owner.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Trouble ticket UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFTroubleTicketPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated TroubleTicket.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFTroubleTicket"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/event/v4/event": {
+      "get": {
+        "operationId": "catalogue_listTMFEvents",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "List TMF688 TroubleTicket events",
+        "description": "Read-only paginated view of the append-only trouble-ticket event ledger.",
+        "parameters": [
+          {
+            "name": "eventType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TMFTroubleTicketEventType"
+            }
+          },
+          {
+            "name": "troubleTicketId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events ordered by event time; total count is in X-Total-Count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFTroubleTicketEvent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/event/v4/event/{id}": {
+      "get": {
+        "operationId": "catalogue_getTMFEvent",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Get a TMF688 TroubleTicket event",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Integer event identifier encoded as a string.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stored TroubleTicket event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFTroubleTicketEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6934,6 +7344,357 @@
           "@type": {
             "type": "string",
             "const": "ServiceOrder"
+          }
+        }
+      },
+      "TMFTroubleTicketStatus": {
+        "type": "string",
+        "enum": [
+          "new",
+          "acknowledged",
+          "inProgress",
+          "resolved",
+          "closed"
+        ]
+      },
+      "TMFTroubleTicketEventType": {
+        "type": "string",
+        "enum": [
+          "TroubleTicketCreated",
+          "TroubleTicketStateChanged",
+          "TroubleTicketOwnerUpdated"
+        ]
+      },
+      "TMFTroubleTicketEntityInput": {
+        "type": "object",
+        "required": [
+          "id",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "alarmGroup",
+              "slaPolicy"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "TMFTroubleTicketPartyInput": {
+        "type": "object",
+        "required": [
+          "id",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "const": "owner"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TMFTroubleTicketRelatedEntity": {
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "@type",
+          "@referredType"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "alarmGroup",
+              "slaPolicy"
+            ]
+          },
+          "@type": {
+            "type": "string",
+            "const": "RelatedEntity"
+          },
+          "@referredType": {
+            "type": "string",
+            "enum": [
+              "AlarmGroup",
+              "SLAPolicy"
+            ]
+          }
+        }
+      },
+      "TMFTroubleTicketRelatedParty": {
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "owner"
+            ]
+          },
+          "@type": {
+            "type": "string",
+            "const": "RelatedParty"
+          }
+        }
+      },
+      "TMFTroubleTicketCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "relatedEntity"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "const": "new",
+            "description": "Optional; creates always start new."
+          },
+          "relatedEntity": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/TMFTroubleTicketEntityInput"
+            },
+            "description": "Exactly one alarmGroup and one slaPolicy reference."
+          },
+          "relatedParty": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/TMFTroubleTicketPartyInput"
+            },
+            "description": "Optional owner. Tenant is derived from the alarm group."
+          }
+        },
+        "additionalProperties": false
+      },
+      "TMFTroubleTicketPatch": {
+        "type": "object",
+        "description": "At least one field is required. relatedParty replaces the owner; an empty array clears it.",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/TMFTroubleTicketStatus"
+          },
+          "relatedParty": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/TMFTroubleTicketPartyInput"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "TMFTroubleTicket": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "description",
+          "severity",
+          "status",
+          "relatedEntity",
+          "relatedParty",
+          "responseDueDate",
+          "expectedResolutionDate",
+          "slaStatus",
+          "responseBreached",
+          "resolutionBreached",
+          "creationDate",
+          "lastUpdate",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TMFTroubleTicketStatus"
+          },
+          "relatedEntity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TMFTroubleTicketRelatedEntity"
+            }
+          },
+          "relatedParty": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TMFTroubleTicketRelatedParty"
+            }
+          },
+          "responseDueDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expectedResolutionDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "responseDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolutionDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closeDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "slaStatus": {
+            "$ref": "#/components/schemas/SLAStatus"
+          },
+          "responseBreached": {
+            "type": "boolean"
+          },
+          "resolutionBreached": {
+            "type": "boolean"
+          },
+          "creationDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUpdate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "@type": {
+            "type": "string",
+            "const": "TroubleTicket"
+          }
+        }
+      },
+      "TMFTroubleTicketRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "@type": {
+            "type": "string",
+            "const": "TroubleTicketRef"
+          }
+        }
+      },
+      "TMFTroubleTicketEventDetail": {
+        "type": "object",
+        "required": [
+          "troubleTicket",
+          "toStatus"
+        ],
+        "properties": {
+          "troubleTicket": {
+            "$ref": "#/components/schemas/TMFTroubleTicketRef"
+          },
+          "fromStatus": {
+            "$ref": "#/components/schemas/TMFTroubleTicketStatus"
+          },
+          "toStatus": {
+            "$ref": "#/components/schemas/TMFTroubleTicketStatus"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "TMFTroubleTicketEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "eventTime",
+          "eventType",
+          "title",
+          "event",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "href": {
+            "type": "string"
+          },
+          "eventTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eventType": {
+            "$ref": "#/components/schemas/TMFTroubleTicketEventType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "event": {
+            "$ref": "#/components/schemas/TMFTroubleTicketEventDetail"
+          },
+          "@type": {
+            "type": "string",
+            "const": "TroubleTicketEvent"
           }
         }
       }

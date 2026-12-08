@@ -5,7 +5,8 @@ Organization) and **TMF629 Customer** resources alongside the legacy SID and
 admin routes (`api/openapi/identity.json`, tag `tmf`).
 `services/catalogue` exposes TMF-aligned **TMF620 Product Catalog**
 specifications and offerings, **TMF638 Service Inventory** and **TMF639 Resource
-Inventory**, plus **TMF622 Product Ordering** and **TMF641 Service Ordering**
+Inventory**, **TMF622 Product Ordering** and **TMF641 Service Ordering**, plus
+**TMF621 Trouble Ticket** and **TMF688 Event** resources
 (`api/openapi/catalogue.json`, tag `tmf`).
 
 This is an alignment slice, not a conformance claim. It covers the resource
@@ -403,3 +404,80 @@ All TMF622/TMF641 routes are admin-only and return the TMF JSON error envelope.
 TMF order events, asynchronous workers, product inventory, order editing beyond
 cancellation, compensation for completed orders, and CTK conformance remain out
 of scope.
+
+## TMF-aligned trouble tickets and events (TMF621/TMF688)
+
+`services/catalogue` exposes TroubleTicket and a read-only Event view on the
+same admin-only HTTP facade (`:50065`). Base paths:
+`/tmf-api/troubleTicket/v5/troubleTicket` and `/tmf-api/event/v4/event`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/troubleTicket` | Create a ticket for an alarm group and SLA policy |
+| `GET` | `/troubleTicket` | List tickets |
+| `GET` | `/troubleTicket/{id}` | Read a ticket with its current SLA evaluation |
+| `PATCH` | `/troubleTicket/{id}` | Change status or owner |
+| `GET` | `/event` | List stored trouble-ticket events |
+| `GET` | `/event/{id}` | Read one stored event |
+
+The ticket paths are relative to the TMF621 base and event paths to the TMF688
+base. The event API exposes the existing append-only ledger; it has no listener,
+subscription, hub, or outbound notification surface.
+
+### Ticket mapping and lifecycle
+
+| TMF621 field | SID storage |
+| --- | --- |
+| `id`, `name`, `description`, `severity` | `trouble_ticket_id`, `title`, `description`, `severity` |
+| `status` | `state`, with `in_progress` exposed as `inProgress` |
+| `relatedEntity` | `alarm_group_id` and `sla_policy_id`, with roles `alarmGroup` and `slaPolicy` |
+| `relatedParty` | Tenant derived from the alarm group, plus optional `owner` |
+| `responseDueDate`, `expectedResolutionDate` | `response_due_at`, `resolution_due_at` |
+| `responseDate`, `resolutionDate`, `closeDate` | `response_at`, `resolved_at`, `closed_at` |
+| `creationDate`, `lastUpdate` | `created_at`, `updated_at` |
+| `slaStatus`, breach booleans | Existing read-time SLA evaluation |
+
+Creation requires `name` and exactly one alarm-group and SLA-policy reference.
+`description` and one owner `relatedParty` are optional. A tenant supplied by the
+caller is rejected because it is derived from the alarm group. `status` may be
+omitted or `new`; other initial states are rejected.
+
+`PATCH` accepts only `status` and `relatedParty`. Status transitions reuse the
+existing state machine: `new → acknowledged|inProgress`, `acknowledged →
+inProgress`, `inProgress → resolved`, and `resolved → inProgress|closed`.
+`closed` is terminal. Owner input replaces the owner; an empty `relatedParty`
+array clears it. Response, resolution, close timestamps, and event records are
+written by the same transactional core as the legacy route.
+
+Ticket lists filter on `status`, `severity`, `ownerId`, `tenantId`,
+`alarmGroupId`, and `slaPolicyId`. They accept `offset` (default 0) and `limit`
+(default 100, maximum 1000), return `X-Total-Count`, and order by creation time.
+
+### Creation idempotency
+
+Every TMF621 `POST` requires `Idempotency-Key` (maximum 200 characters), scoped
+by alarm group. `migrations/0007_tmf_assurance_api.sql` adds nullable
+`trouble_tickets.idempotency_key`; legacy rows keep null. The existing unique
+`alarm_group_id` constraint remains the concurrency arbiter. An identical replay
+returns `200`; a changed payload or a different key for the same group returns
+`409`; the same key may be used for a different group. A legacy-created ticket
+with the same canonical payload can be replayed through TMF621.
+
+### Event mapping
+
+`trouble_ticket_events` rows become `TroubleTicketEvent` resources with string
+IDs and relative hrefs. `eventType` is:
+
+- `TroubleTicketCreated` for the initial row with no previous state,
+- `TroubleTicketOwnerUpdated` for the owner-update marker,
+- `TroubleTicketStateChanged` for other transitions.
+
+The embedded `event` carries a `troubleTicket` reference, optional `fromStatus`,
+`toStatus`, and optional `reason`. `eventTime` is the ledger timestamp. Lists
+filter on `eventType` and `troubleTicketId`, support the same pagination, and
+return `X-Total-Count`.
+
+All TMF621/TMF688 routes are admin-only and return the TMF JSON error envelope.
+Legacy assurance routes and their snake_case payloads are unchanged. Alarm or
+SLA-policy TMF resources, event subscriptions, outbound notifications, and CTK
+conformance remain out of scope.

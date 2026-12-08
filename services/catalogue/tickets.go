@@ -52,6 +52,14 @@ type troubleTicketEventJSON struct {
 	CreatedAt            time.Time `json:"created_at"`
 }
 
+type troubleTicketInput struct {
+	AlarmGroupID string `json:"alarm_group_id"`
+	SLAPolicyID  string `json:"sla_policy_id"`
+	Title        string `json:"title"`
+	Description  string `json:"description"`
+	Owner        string `json:"owner"`
+}
+
 func (a *httpAPI) createSLAPolicy(w http.ResponseWriter, r *http.Request) {
 	if !a.authorize(w, r) {
 		return
@@ -192,21 +200,23 @@ func (a *httpAPI) writeTroubleTicket(w http.ResponseWriter, r *http.Request, id 
 	writeJSON(w, status, ticket)
 }
 
+type ticketErrorWriter func(http.ResponseWriter, int, string)
+type ticketResponseWriter func(http.ResponseWriter, *http.Request, string, int)
+
 func (a *httpAPI) createTroubleTicket(w http.ResponseWriter, r *http.Request) {
 	if !a.authorize(w, r) {
 		return
 	}
-	var req struct {
-		AlarmGroupID string `json:"alarm_group_id"`
-		SLAPolicyID  string `json:"sla_policy_id"`
-		Title        string `json:"title"`
-		Description  string `json:"description"`
-		Owner        string `json:"owner"`
-	}
+	var req troubleTicketInput
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
+	a.createTicket(w, r, req, "", writeErr, a.writeTroubleTicket)
+}
+
+func (a *httpAPI) createTicket(w http.ResponseWriter, r *http.Request, req troubleTicketInput, idempotencyKey string, writeError ticketErrorWriter, writeTicket ticketResponseWriter) {
+	writeErr := writeError
 	req.Title = strings.TrimSpace(req.Title)
 	if !validInventoryUUID(req.AlarmGroupID) || !validInventoryUUID(req.SLAPolicyID) || req.Title == "" {
 		writeErr(w, http.StatusBadRequest, "alarm_group_id, sla_policy_id and title required")
@@ -216,15 +226,20 @@ func (a *httpAPI) createTroubleTicket(w http.ResponseWriter, r *http.Request) {
 	sum := sha256.Sum256(canonical)
 	requestHash := hex.EncodeToString(sum[:])
 	var existingID, existingHash string
+	var existingKey *string
 	err := a.pool.QueryRow(r.Context(),
-		`SELECT trouble_ticket_id::text, request_hash FROM trouble_tickets WHERE alarm_group_id = $1::uuid`,
-		req.AlarmGroupID).Scan(&existingID, &existingHash)
+		`SELECT trouble_ticket_id::text, request_hash, idempotency_key FROM trouble_tickets WHERE alarm_group_id = $1::uuid`,
+		req.AlarmGroupID).Scan(&existingID, &existingHash, &existingKey)
 	if err == nil {
 		if existingHash != requestHash {
 			writeErr(w, http.StatusConflict, "alarm group already has a different ticket")
 			return
 		}
-		a.writeTroubleTicket(w, r, existingID, http.StatusOK)
+		if idempotencyKey != "" && existingKey != nil && *existingKey != idempotencyKey {
+			writeErr(w, http.StatusConflict, "idempotency key already used for this alarm group")
+			return
+		}
+		writeTicket(w, r, existingID, http.StatusOK)
 		return
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -255,15 +270,15 @@ func (a *httpAPI) createTroubleTicket(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = tx.Rollback(context.Background()) }()
 	var ticketID string
 	if err := tx.QueryRow(r.Context(),
-		`INSERT INTO trouble_tickets (alarm_group_id, sla_policy_id, request_hash, title, description,
+		`INSERT INTO trouble_tickets (alarm_group_id, sla_policy_id, request_hash, idempotency_key, title, description,
 		 owner, severity, response_due_at, resolution_due_at)
-		 VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9) RETURNING trouble_ticket_id::text`,
-		req.AlarmGroupID, req.SLAPolicyID, requestHash, req.Title, req.Description, req.Owner,
+		 VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING trouble_ticket_id::text`,
+		req.AlarmGroupID, req.SLAPolicyID, requestHash, nullableText(idempotencyKey), req.Title, req.Description, req.Owner,
 		severity, responseDue, resolutionDue).Scan(&ticketID); isOrderUniqueViolation(err) {
 		_ = tx.Rollback(context.Background())
 		if err := a.pool.QueryRow(r.Context(),
-			`SELECT trouble_ticket_id::text, request_hash FROM trouble_tickets WHERE alarm_group_id = $1::uuid`,
-			req.AlarmGroupID).Scan(&existingID, &existingHash); err != nil {
+			`SELECT trouble_ticket_id::text, request_hash, idempotency_key FROM trouble_tickets WHERE alarm_group_id = $1::uuid`,
+			req.AlarmGroupID).Scan(&existingID, &existingHash, &existingKey); err != nil {
 			writeErr(w, http.StatusInternalServerError, "read ticket replay failed")
 			return
 		}
@@ -271,7 +286,11 @@ func (a *httpAPI) createTroubleTicket(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusConflict, "alarm group already has a different ticket")
 			return
 		}
-		a.writeTroubleTicket(w, r, existingID, http.StatusOK)
+		if idempotencyKey != "" && existingKey != nil && *existingKey != idempotencyKey {
+			writeErr(w, http.StatusConflict, "idempotency key already used for this alarm group")
+			return
+		}
+		writeTicket(w, r, existingID, http.StatusOK)
 		return
 	} else if err != nil {
 		writeErr(w, http.StatusInternalServerError, "create trouble ticket failed")
@@ -286,7 +305,7 @@ func (a *httpAPI) createTroubleTicket(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "create trouble ticket failed")
 		return
 	}
-	a.writeTroubleTicket(w, r, ticketID, http.StatusCreated)
+	writeTicket(w, r, ticketID, http.StatusCreated)
 }
 
 func (a *httpAPI) getTroubleTicket(w http.ResponseWriter, r *http.Request) {
@@ -364,14 +383,23 @@ func (a *httpAPI) patchTroubleTicket(w http.ResponseWriter, r *http.Request) {
 	if !a.authorize(w, r) {
 		return
 	}
+	a.updateTroubleTicket(w, r, writeErr, a.writeTroubleTicket)
+}
+
+func (a *httpAPI) updateTroubleTicket(w http.ResponseWriter, r *http.Request, writeError ticketErrorWriter, writeTicket ticketResponseWriter) {
+	var body map[string]json.RawMessage
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid json")
+		return
+	}
+	a.updateTroubleTicketBody(w, r, body, writeError, writeTicket)
+}
+
+func (a *httpAPI) updateTroubleTicketBody(w http.ResponseWriter, r *http.Request, body map[string]json.RawMessage, writeError ticketErrorWriter, writeTicket ticketResponseWriter) {
+	writeErr := writeError
 	ticketID := r.PathValue("id")
 	if !validInventoryUUID(ticketID) {
 		writeErr(w, http.StatusBadRequest, "invalid id")
-		return
-	}
-	var body map[string]json.RawMessage
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
-		writeErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
 	for key := range body {
@@ -472,7 +500,7 @@ func (a *httpAPI) patchTroubleTicket(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "update trouble ticket failed")
 		return
 	}
-	a.writeTroubleTicket(w, r, ticketID, http.StatusOK)
+	writeTicket(w, r, ticketID, http.StatusOK)
 }
 
 func (a *httpAPI) listTroubleTicketEvents(w http.ResponseWriter, r *http.Request) {
