@@ -839,6 +839,108 @@ export interface paths {
         patch: operations["catalogue_patchTMFResource"];
         trace?: never;
     };
+    "/tmf-api/productOrderingManagement/v4/productOrder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF622 ProductOrders
+         * @description Paginated product orders ordered by creation time; each embeds its service-order items.
+         */
+        get: operations["catalogue_listTMFProductOrders"];
+        put?: never;
+        /**
+         * Create a TMF622 ProductOrder
+         * @description Creates a customer order and one pending service order per item. Each item requires a name and active serviceSpecification, accepts an optional active productOffering and supportingResource requests, and performs add. relatedParty requires one tenant and permits one customer. Creates start acknowledged. Idempotency uses the existing per-tenant customer-order key and request hash.
+         */
+        post: operations["catalogue_createTMFProductOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/productOrderingManagement/v4/productOrder/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a TMF622 ProductOrder */
+        get: operations["catalogue_getTMFProductOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cancel a TMF622 ProductOrder
+         * @description Only state=cancelled is supported. Cancellation is allowed from acknowledged or failed and terminates pending services; other states return 409.
+         */
+        patch: operations["catalogue_patchTMFProductOrder"];
+        trace?: never;
+    };
+    "/tmf-api/productOrderingManagement/v4/productOrder/{id}/provision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Provision a TMF622 ProductOrder
+         * @description Custom TMF-aligned task route. Atomically provisions acknowledged or failed orders, activates their services and resources, and returns completed. Completed replays do no work; failures return 409 and leave a retryable failed order.
+         */
+        post: operations["catalogue_provisionTMFProductOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/serviceOrderingManagement/v4/serviceOrder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF641 ServiceOrders
+         * @description Read-only paginated service-order view ordered by creation time.
+         */
+        get: operations["catalogue_listTMFServiceOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/serviceOrderingManagement/v4/serviceOrder/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a TMF641 ServiceOrder */
+        get: operations["catalogue_getTMFServiceOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1489,6 +1591,123 @@ export interface components {
             endDate?: string | null;
             /** @constant */
             "@type": "Resource";
+        };
+        /** @enum {string} */
+        TMFProductOrderState: "acknowledged" | "inProgress" | "completed" | "failed" | "cancelled";
+        /** @enum {string} */
+        TMFServiceOrderState: "acknowledged" | "inProgress" | "completed" | "failed" | "cancelled";
+        TMFOrderRelatedPartyInput: {
+            /** @description Tenant UUID or customer account identifier. */
+            id: string;
+            /** @enum {string} */
+            role: "tenant" | "customer";
+        };
+        TMFOrderReferenceInput: {
+            /** Format: uuid */
+            id: string;
+        };
+        TMFServiceRef: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            name: string;
+            /** @constant */
+            "@type": "ServiceRef";
+        };
+        TMFProductOrderRef: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            name?: string;
+            /** @constant */
+            "@type": "ProductOrderRef";
+        };
+        TMFProductOrderItemCreate: {
+            name: string;
+            /**
+             * @description Optional; only add is supported.
+             * @enum {string}
+             */
+            action?: "add";
+            serviceSpecification: components["schemas"]["TMFOrderReferenceInput"];
+            productOffering?: components["schemas"]["TMFOrderReferenceInput"];
+            /** @description Requested resource UUIDs, unique across the whole order; existence is validated at provisioning. */
+            supportingResource?: components["schemas"]["TMFOrderReferenceInput"][];
+        };
+        TMFProductOrderCreate: {
+            /**
+             * @description Optional; new orders always start acknowledged.
+             * @enum {string}
+             */
+            state?: "acknowledged";
+            /** @description Exactly one tenant role and an optional customer role. */
+            relatedParty: components["schemas"]["TMFOrderRelatedPartyInput"][];
+            productOrderItem: components["schemas"]["TMFProductOrderItemCreate"][];
+        };
+        TMFProductOrderPatch: {
+            /** @constant */
+            state: "cancelled";
+        };
+        TMFProductOrderItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            state: components["schemas"]["TMFServiceOrderState"];
+            /** @constant */
+            action: "add";
+            service: components["schemas"]["TMFServiceRef"];
+            serviceSpecification: components["schemas"]["TMFServiceSpecificationRef"];
+            productOffering?: components["schemas"]["TMFProductOfferingRef"];
+            supportingResource: components["schemas"]["TMFResourceRef"][];
+            /** @constant */
+            "@type": "ProductOrderItem";
+        };
+        TMFServiceOrderItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            state: components["schemas"]["TMFServiceOrderState"];
+            /** @constant */
+            action: "add";
+            service: components["schemas"]["TMFServiceRef"];
+            serviceSpecification: components["schemas"]["TMFServiceSpecificationRef"];
+            productOffering?: components["schemas"]["TMFProductOfferingRef"];
+            supportingResource: components["schemas"]["TMFResourceRef"][];
+            /** @constant */
+            "@type": "ServiceOrderItem";
+        };
+        TMFProductOrder: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            state: components["schemas"]["TMFProductOrderState"];
+            /** Format: date-time */
+            orderDate: string;
+            /** Format: date-time */
+            completionDate?: string;
+            /** Format: date-time */
+            lastUpdate: string;
+            relatedParty: components["schemas"]["TMFRelatedPartyRef"][];
+            productOrderItem: components["schemas"]["TMFProductOrderItem"][];
+            /** @constant */
+            "@type": "ProductOrder";
+        };
+        TMFServiceOrder: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            state: components["schemas"]["TMFServiceOrderState"];
+            /** Format: date-time */
+            orderDate: string;
+            /** Format: date-time */
+            completionDate?: string;
+            /** Format: date-time */
+            lastUpdate: string;
+            relatedParty: components["schemas"]["TMFRelatedPartyRef"][];
+            productOrder: components["schemas"]["TMFProductOrderRef"];
+            serviceOrderItem: components["schemas"]["TMFServiceOrderItem"][];
+            /** @constant */
+            "@type": "ServiceOrder";
         };
     };
     responses: {
@@ -3731,6 +3950,230 @@ export interface operations {
             409: components["responses"]["TMFConflict"];
             500: components["responses"]["TMFInternalError"];
             502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_listTMFProductOrders: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["TMFProductOrderState"];
+                tenantId?: string;
+                accountId?: string;
+                /** @description Number of records to skip (default 0). */
+                offset?: number;
+                /** @description Page size (default 100, maximum 1000). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orders ordered by creation time; total count is in X-Total-Count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOrder"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_createTMFProductOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required. Identical replay returns 200; changed payload returns 409. Keys are scoped per tenant. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFProductOrderCreate"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOrder"];
+                };
+            };
+            /** @description Created ProductOrder */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOrder"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+            502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_getTMFProductOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Order identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ProductOrder with embedded items. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOrder"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_patchTMFProductOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Order identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFProductOrderPatch"];
+            };
+        };
+        responses: {
+            /** @description Cancelled ProductOrder. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOrder"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_provisionTMFProductOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Order identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Provisioned or already-completed ProductOrder. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOrder"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_listTMFServiceOrders: {
+        parameters: {
+            query?: {
+                productOrderId?: string;
+                state?: components["schemas"]["TMFServiceOrderState"];
+                serviceId?: string;
+                /** @description Number of records to skip (default 0). */
+                offset?: number;
+                /** @description Page size (default 100, maximum 1000). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Service orders ordered by creation time; total count is in X-Total-Count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFServiceOrder"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_getTMFServiceOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Order identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ServiceOrder with its productOrder reference and one service-order item. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFServiceOrder"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
         };
     };
 }

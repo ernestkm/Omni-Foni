@@ -4,8 +4,9 @@
 Organization) and **TMF629 Customer** resources alongside the legacy SID and
 admin routes (`api/openapi/identity.json`, tag `tmf`).
 `services/catalogue` exposes TMF-aligned **TMF620 Product Catalog**
-specifications and offerings, plus **TMF638 Service Inventory** and
-**TMF639 Resource Inventory** (`api/openapi/catalogue.json`, tag `tmf`).
+specifications and offerings, **TMF638 Service Inventory** and **TMF639 Resource
+Inventory**, plus **TMF622 Product Ordering** and **TMF641 Service Ordering**
+(`api/openapi/catalogue.json`, tag `tmf`).
 
 This is an alignment slice, not a conformance claim. It covers the resource
 shapes and lifecycle the console needs, not the complete TM Forum schema,
@@ -116,9 +117,9 @@ keep null idempotency columns and are unaffected.
 
 ## Out of scope
 
-TMF events, product, service and resource APIs, order APIs, attachment or
-consent management, and any conformance certification claim. Those are later
-Phase 3 slices.
+Party-related TMF events, attachment or consent management, and any conformance
+certification claim. Catalogue, inventory, and ordering coverage is documented
+in the following sections.
 
 ## TMF-aligned product catalog (TMF620)
 
@@ -305,3 +306,100 @@ writes leave them null and are unaffected.
 
 Service/resource topology beyond `service_resources` links, TMF638/639 events,
 and CTK conformance remain out of scope.
+
+## TMF-aligned product and service ordering (TMF622/TMF641)
+
+`services/catalogue` exposes ProductOrder and ServiceOrder on the same
+admin-only HTTP facade (`:50065`). Base paths:
+`/tmf-api/productOrderingManagement/v4` and
+`/tmf-api/serviceOrderingManagement/v4`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/productOrder` | Create a product order and its service orders |
+| `GET` | `/productOrder` | List product orders |
+| `GET` | `/productOrder/{id}` | Read a product order and its items |
+| `PATCH` | `/productOrder/{id}` | Cancel from `acknowledged` or `failed` |
+| `POST` | `/productOrder/{id}/provision` | Run the synchronous provisioning task |
+| `GET` | `/serviceOrder` | List service orders |
+| `GET` | `/serviceOrder/{id}` | Read one service order |
+
+`/productOrder` is relative to the product-ordering base and `/serviceOrder` to
+the service-ordering base. The provision task is a TMF-aligned custom route,
+not a claim that it is part of the standard TMF622 resource model.
+
+### Storage mapping and resource shapes
+
+| TMF resource | SID storage |
+| --- | --- |
+| ProductOrder | `catalogue.customer_orders` |
+| ProductOrderItem | One `catalogue.service_orders` row and its `service_order_resources` requests |
+| ServiceOrder | The same `catalogue.service_orders` row, with a `productOrder` reference |
+| `service` | `catalogue.services`, exposed as a TMF638 `ServiceRef` |
+| `supportingResource` | Requested `service_order_resources`, exposed as TMF639 `ResourceRef` values |
+
+No tables were added. Product orders embed `productOrderItem[]`; each item id is
+its service-order UUID and links to the inventory service, service
+specification, optional product offering, and requested supporting resources.
+Service orders expose the same item as a one-element `serviceOrderItem[]` and a
+`productOrder` reference. Both surfaces inherit the customer order's `tenant`
+and optional `customer` `relatedParty` entries. `orderDate` and `lastUpdate` map
+to the row timestamps; `completionDate` is present only after completion.
+
+A create requires at least one item. Each item requires `name` and an active
+`serviceSpecification.id`; `productOffering.id` is optional and must also be
+active. `action` may be omitted or `add`. Supporting resource UUIDs must be
+unique across the order and are validated at provisioning, not creation.
+`relatedParty` requires exactly one tenant UUID and permits one customer account
+identifier. If present, the customer is validated against identity for that
+tenant. The customer is optional; without it, only the tenant is returned.
+
+### States and tasks
+
+| TMF622 ProductOrder | SID customer order |
+| --- | --- |
+| `acknowledged` | `acknowledged` |
+| `inProgress` | `in_progress` |
+| `completed` | `completed` |
+| `failed` | `failed` |
+| `cancelled` | `cancelled` |
+
+| TMF641 ServiceOrder | SID service order |
+| --- | --- |
+| `acknowledged` | `pending` |
+| `inProgress` | `provisioning` |
+| `completed` | `completed` |
+| `failed` | `failed` |
+| `cancelled` | `cancelled` |
+
+Creation always starts `acknowledged`. `PATCH` accepts only
+`{"state":"cancelled"}` and only from `acknowledged` or `failed`; it cancels the
+service orders and terminates their pending services. Other fields or target
+states are `400`, and invalid lifecycle transitions are `409`.
+
+The provision task reuses the existing atomic order orchestration. From
+`acknowledged` or `failed` it links and activates requested resources, activates
+services, and completes both order levels. Any failure rolls back all inventory
+changes, records `failed` with the existing attempt counts and error details,
+and permits retry. Completed replays return the completed order without doing
+more work. Cancelled orders cannot be provisioned.
+
+### Lists, idempotency and compatibility
+
+Product-order lists filter on `state`, `tenantId`, and `accountId`. Service-order
+lists filter on `productOrderId`, `state`, and `serviceId`. Both accept `offset`
+(default 0) and `limit` (default 100, maximum 1000), return `X-Total-Count`, and
+order by creation time.
+
+Product-order creation requires `Idempotency-Key` (maximum 200 characters). It
+uses the existing `(tenant_id, idempotency_key)` unique constraint and the same
+canonical request hash as legacy customer-order creation. An identical replay
+returns `200`, a changed payload `409`, and concurrent identical requests are
+settled by that unique constraint. The same rows remain readable through the
+legacy `/customer-orders` and `/service-orders/{id}` routes, whose snake_case
+payloads and plain `{"error": ...}` envelope are unchanged.
+
+All TMF622/TMF641 routes are admin-only and return the TMF JSON error envelope.
+TMF order events, asynchronous workers, product inventory, order editing beyond
+cancellation, compensation for completed orders, and CTK conformance remain out
+of scope.

@@ -249,11 +249,13 @@ func (a *httpAPI) validateOrderAccount(w http.ResponseWriter, r *http.Request, t
 	return false
 }
 
-func scanServiceOrder(row pgx.Row) (serviceOrderJSON, error) {
+func scanServiceOrder(row pgx.Row, extra ...any) (serviceOrderJSON, error) {
 	var order serviceOrderJSON
-	err := row.Scan(&order.ServiceOrderID, &order.CustomerOrderID, &order.ServiceID,
+	dest := []any{&order.ServiceOrderID, &order.CustomerOrderID, &order.ServiceID,
 		&order.Position, &order.Name, &order.State, &order.AttemptCount, &order.LastError,
-		&order.CreatedAt, &order.UpdatedAt)
+		&order.CreatedAt, &order.UpdatedAt}
+	dest = append(dest, extra...)
+	err := row.Scan(dest...)
 	return order, err
 }
 
@@ -437,10 +439,18 @@ func updateCustomerOrderState(ctx context.Context, tx pgx.Tx, orderID, from, to 
 	return insertOrderEvent(ctx, tx, orderID, from, to, reason)
 }
 
+type orderErrorWriter func(http.ResponseWriter, int, string)
+type orderResponseWriter func(http.ResponseWriter, *http.Request, string, int)
+
 func (a *httpAPI) provisionCustomerOrder(w http.ResponseWriter, r *http.Request) {
 	if !a.authorize(w, r) {
 		return
 	}
+	a.provisionOrder(w, r, writeErr, a.writeCustomerOrder)
+}
+
+func (a *httpAPI) provisionOrder(w http.ResponseWriter, r *http.Request, writeError orderErrorWriter, writeOrder orderResponseWriter) {
+	writeErr := writeError
 	orderID := r.PathValue("id")
 	if !validInventoryUUID(orderID) {
 		writeErr(w, http.StatusBadRequest, "invalid id")
@@ -463,7 +473,7 @@ func (a *httpAPI) provisionCustomerOrder(w http.ResponseWriter, r *http.Request)
 	}
 	if state == "completed" {
 		_ = tx.Rollback(context.Background())
-		a.writeCustomerOrder(w, r, orderID, http.StatusOK)
+		writeOrder(w, r, orderID, http.StatusOK)
 		return
 	}
 	if state != "acknowledged" && state != "failed" {
@@ -526,7 +536,7 @@ func (a *httpAPI) provisionCustomerOrder(w http.ResponseWriter, r *http.Request)
 		writeErr(w, http.StatusInternalServerError, "provision order failed")
 		return
 	}
-	a.writeCustomerOrder(w, r, orderID, http.StatusOK)
+	writeOrder(w, r, orderID, http.StatusOK)
 }
 
 func provisionOneService(ctx context.Context, tx pgx.Tx, serviceOrderID, serviceID string) error {
@@ -632,6 +642,11 @@ func (a *httpAPI) cancelCustomerOrder(w http.ResponseWriter, r *http.Request) {
 	if !a.authorize(w, r) {
 		return
 	}
+	a.cancelOrder(w, r, writeErr, a.writeCustomerOrder)
+}
+
+func (a *httpAPI) cancelOrder(w http.ResponseWriter, r *http.Request, writeError orderErrorWriter, writeOrder orderResponseWriter) {
+	writeErr := writeError
 	orderID := r.PathValue("id")
 	if !validInventoryUUID(orderID) {
 		writeErr(w, http.StatusBadRequest, "invalid id")
@@ -675,7 +690,7 @@ func (a *httpAPI) cancelCustomerOrder(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "cancel order failed")
 		return
 	}
-	a.writeCustomerOrder(w, r, orderID, http.StatusOK)
+	writeOrder(w, r, orderID, http.StatusOK)
 }
 
 func (a *httpAPI) listOrderEvents(w http.ResponseWriter, r *http.Request) {

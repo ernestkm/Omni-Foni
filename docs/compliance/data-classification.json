@@ -1071,7 +1071,7 @@
         {
           "field": "idempotency_key",
           "classification": "security",
-          "purpose": "Deduplicate TMF620 product catalog and TMF638/TMF639 inventory create requests; product catalog keys are unique per table, service inventory keys per tenant, and resource inventory keys per table. Request payloads are never stored."
+          "purpose": "Deduplicate TMF620 product catalog, TMF638/TMF639 inventory, and TMF622 product-order create requests; product catalog and resource inventory keys are unique per table, while service inventory and product-order keys are unique per tenant. Request payloads are never stored."
         }
       ],
       "storage": [
@@ -1367,7 +1367,10 @@
           "services/catalogue/assurance.go",
           "services/catalogue/tickets.go",
           "services/catalogue/migrations/0005_tmf_catalog_api.sql",
-          "services/catalogue/tmf_catalog.go"
+          "services/catalogue/tmf_catalog.go",
+          "services/catalogue/migrations/0006_tmf_inventory_api.sql",
+          "services/catalogue/tmf_inventory.go",
+          "services/catalogue/tmf_order.go"
         ],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."
