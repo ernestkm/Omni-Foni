@@ -142,7 +142,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Billed totals per tenant account for one month */
+        /**
+         * Billed totals and commission for a tenant hierarchy for one month
+         * @description The earning tenant and all its descendant tenants are included. The latest rule effective at 00:00 UTC on the first day of period determines rate_bps. Commission is rounded per account, half away from zero; account and tenant sums reconcile to the report totals.
+         */
         get: operations["identity_getCommission"];
         put?: never;
         post?: never;
@@ -301,6 +304,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/commission/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List versioned reseller commission rules */
+        get: operations["identity_listCommissionRules"];
+        put?: never;
+        /**
+         * Create a versioned reseller commission rule
+         * @description Later effective_from versions supersede earlier overlapping versions at the billing-month start.
+         */
+        post: operations["identity_createCommissionRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/commission/rules/{commission_rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                commission_rule_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Close or reopen a commission rule
+         * @description Only effective_to is mutable; JSON null reopens the rule. rate_bps and effective_from are immutable.
+         */
+        patch: operations["identity_patchCommissionRule"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -414,14 +460,32 @@ export interface components {
             total_minor: number;
             /** Format: int64 */
             line_count: number;
+            /** Format: uuid */
+            tenant_id: string;
+            /**
+             * Format: int64
+             * @description ROUND(total_minor * rate_bps / 10000), half away from zero
+             */
+            commission_minor: number;
         };
         Commission: {
             /** Format: uuid */
             tenant_id: string;
             period: string;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Billed total in integer minor units, summed across self and descendants
+             */
             total_minor: number;
             accounts: components["schemas"]["CommissionAccount"][];
+            /** @description Earning tenant rule at the UTC month start; zero when no rule exists */
+            rate_bps: number;
+            /**
+             * Format: int64
+             * @description Sum of per-account rounded commission amounts
+             */
+            commission_minor: number;
+            tenants: components["schemas"]["CommissionTenant"][];
         };
         /** @enum {string} */
         PartyType: "individual" | "organisation";
@@ -512,6 +576,44 @@ export interface components {
             access_role: components["schemas"]["AccessRole"];
             /** Format: uuid */
             granted_by: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CommissionTenant: {
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: int64 */
+            total_minor: number;
+            /** Format: int64 */
+            commission_minor: number;
+            /** Format: int64 */
+            line_count: number;
+        };
+        CreateCommissionRuleRequest: {
+            /** Format: uuid */
+            tenant_id: string;
+            rate_bps: number;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        PatchCommissionRuleRequest: {
+            /** Format: date-time */
+            effective_to: string | null;
+        };
+        CommissionRule: {
+            /** Format: uuid */
+            commission_rule_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            rate_bps: number;
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            /** Format: uuid */
+            created_by: string;
             /** Format: date-time */
             created_at: string;
         };
@@ -1140,6 +1242,93 @@ export interface operations {
                 };
             };
             401: components["responses"]["TextUnauthorized"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listCommissionRules: {
+        parameters: {
+            query?: {
+                /** @description Admin-only tenant filter; resellers are forced to their own tenant */
+                tenant_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules ordered by effective_from descending */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionRule"][];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_createCommissionRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCommissionRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Commission rule created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionRule"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_patchCommissionRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                commission_rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchCommissionRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated commission rule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionRule"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
             500: components["responses"]["TextInternalError"];
         };
     };

@@ -347,6 +347,11 @@
           "field": "parent_tenant_id",
           "classification": "identifier",
           "purpose": "Enforce and report the bounded reseller tenant hierarchy."
+        },
+        {
+          "field": "rate_bps",
+          "classification": "financial",
+          "purpose": "Calculate effective-dated reseller commission from billed minor-unit totals."
         }
       ],
       "storage": [
@@ -391,11 +396,17 @@
           "database": "identity",
           "table": "account_access",
           "columns": ["account_id", "user_id", "tenant_id", "access_role", "granted_by"]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "commission_rules",
+          "columns": ["commission_rule_id", "tenant_id", "rate_bps", "effective_from", "effective_to", "created_by"]
         }
       ],
       "retention": {
         "kind": "until_account_closure",
-        "evidence": ["services/identity/migrations/0001_init.sql", "services/identity/identity.go", "services/identity/migrations/0002_sid_identity.sql", "services/identity/sid.go"],
+        "evidence": ["services/identity/migrations/0001_init.sql", "services/identity/identity.go", "services/identity/migrations/0002_sid_identity.sql", "services/identity/sid.go", "services/identity/migrations/0003_commission_rules.sql", "services/identity/commission_rules.go", "services/identity/commission.go"],
         "counsel_required": true,
         "assumption": "Closure criteria and post-closure retention need counsel validation."
       },

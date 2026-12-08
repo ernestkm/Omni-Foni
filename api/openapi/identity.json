@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni identity facade",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Tenant, user, session, SID party/billing-account and account-access registry served by services/identity. Errors are plain text (http.Error), not JSON, because this facade predates the JSON facades."
   },
   "x-omnifoni-service": "identity",
@@ -389,7 +389,7 @@
       "get": {
         "operationId": "identity_getCommission",
         "tags": ["identity"],
-        "summary": "Billed totals per tenant account for one month",
+        "summary": "Billed totals and commission for a tenant hierarchy for one month",
         "parameters": [
           {
             "name": "tenant_id",
@@ -435,7 +435,8 @@
           "500": {
             "$ref": "#/components/responses/TextInternalError"
           }
-        }
+        },
+        "description": "The earning tenant and all its descendant tenants are included. The latest rule effective at 00:00 UTC on the first day of period determines rate_bps. Commission is rounded per account, half away from zero; account and tenant sums reconcile to the report totals."
       }
     },
     "/parties": {
@@ -895,6 +896,151 @@
           }
         }
       }
+    },
+    "/commission/rules": {
+      "get": {
+        "operationId": "identity_listCommissionRules",
+        "tags": ["identity"],
+        "summary": "List versioned reseller commission rules",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only tenant filter; resellers are forced to their own tenant",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rules ordered by effective_from descending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionRule"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "identity_createCommissionRule",
+        "tags": ["identity"],
+        "summary": "Create a versioned reseller commission rule",
+        "description": "Later effective_from versions supersede earlier overlapping versions at the billing-month start.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommissionRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Commission rule created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/commission/rules/{commission_rule_id}": {
+      "parameters": [
+        {
+          "name": "commission_rule_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "identity_patchCommissionRule",
+        "tags": ["identity"],
+        "summary": "Close or reopen a commission rule",
+        "description": "Only effective_to is mutable; JSON null reopens the rule. rate_bps and effective_from are immutable.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchCommissionRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated commission rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1212,7 +1358,7 @@
       },
       "CommissionAccount": {
         "type": "object",
-        "required": ["account_id", "total_minor", "line_count"],
+        "required": ["account_id", "tenant_id", "total_minor", "commission_minor", "line_count"],
         "properties": {
           "account_id": {
             "type": "string"
@@ -1225,12 +1371,21 @@
           "line_count": {
             "type": "integer",
             "format": "int64"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "commission_minor": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ROUND(total_minor * rate_bps / 10000), half away from zero"
           }
         }
       },
       "Commission": {
         "type": "object",
-        "required": ["tenant_id", "period", "total_minor", "accounts"],
+        "required": ["tenant_id", "period", "rate_bps", "total_minor", "commission_minor", "accounts", "tenants"],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -1242,12 +1397,30 @@
           },
           "total_minor": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "Billed total in integer minor units, summed across self and descendants"
           },
           "accounts": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CommissionAccount"
+            }
+          },
+          "rate_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Earning tenant rule at the UTC month start; zero when no rule exists"
+          },
+          "commission_minor": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sum of per-account rounded commission amounts"
+          },
+          "tenants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionTenant"
             }
           }
         }
@@ -1449,6 +1622,96 @@
             "$ref": "#/components/schemas/AccessRole"
           },
           "granted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommissionTenant": {
+        "type": "object",
+        "required": ["tenant_id", "total_minor", "commission_minor", "line_count"],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "total_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "commission_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "line_count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreateCommissionRuleRequest": {
+        "type": "object",
+        "required": ["tenant_id", "rate_bps", "effective_from"],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rate_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "PatchCommissionRuleRequest": {
+        "type": "object",
+        "required": ["effective_to"],
+        "properties": {
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "CommissionRule": {
+        "type": "object",
+        "required": ["commission_rule_id", "tenant_id", "rate_bps", "effective_from", "effective_to", "created_by", "created_at"],
+        "properties": {
+          "commission_rule_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rate_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "created_by": {
             "type": "string",
             "format": "uuid"
           },

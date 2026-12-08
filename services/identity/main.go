@@ -106,4 +106,7 @@ func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("POST /accounts/{account_id}/access", id.GrantAccountAccess)
 	mux.HandleFunc("GET /accounts/{account_id}/access", id.ListAccountAccess)
 	mux.HandleFunc("DELETE /accounts/{account_id}/access/{user_id}", id.RevokeAccountAccess)
+	mux.HandleFunc("POST /commission/rules", id.CreateCommissionRule)
+	mux.HandleFunc("GET /commission/rules", id.ListCommissionRules)
+	mux.HandleFunc("PATCH /commission/rules/{commission_rule_id}", id.PatchCommissionRule)
 }
