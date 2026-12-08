@@ -347,6 +347,141 @@ export interface paths {
         patch: operations["identity_patchCommissionRule"];
         trace?: never;
     };
+    "/tmf-api/party/v5/individual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF632 Individuals
+         * @description Paginated list ordered by creation time. The total count is returned in the X-Total-Count header.
+         */
+        get: operations["identity_listTMFIndividuals"];
+        put?: never;
+        /**
+         * Create a TMF632 Individual
+         * @description Idempotent by Idempotency-Key. The key is scoped to the tenant and every party-kind write; reusing it for a different payload returns 409. validFor is optional and defaults to starting now with no end; status is derived from that window.
+         */
+        post: operations["identity_createTMFIndividual"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/party/v5/individual/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a TMF632 Individual */
+        get: operations["identity_getTMFIndividual"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename an Individual or replace its validity
+         * @description Only name and validFor are mutable. A validFor object replaces the whole window: an omitted endDateTime clears the end.
+         */
+        patch: operations["identity_patchTMFIndividual"];
+        trace?: never;
+    };
+    "/tmf-api/party/v5/organization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF632 Organizations
+         * @description Paginated list ordered by creation time. The total count is returned in the X-Total-Count header.
+         */
+        get: operations["identity_listTMFOrganizations"];
+        put?: never;
+        /**
+         * Create a TMF632 Organization
+         * @description Idempotent by Idempotency-Key. The key is scoped to the tenant and every party-kind write; reusing it for a different payload returns 409. validFor is optional and defaults to starting now with no end; status is derived from that window.
+         */
+        post: operations["identity_createTMFOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/party/v5/organization/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a TMF632 Organization */
+        get: operations["identity_getTMFOrganization"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename an Organization or replace its validity
+         * @description Only name and validFor are mutable. A validFor object replaces the whole window: an omitted endDateTime clears the end.
+         */
+        patch: operations["identity_patchTMFOrganization"];
+        trace?: never;
+    };
+    "/tmf-api/customer/v5/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF629 Customers
+         * @description Paginated list ordered by creation time. The total count is returned in the X-Total-Count header. The customer ID is the party role ID; each item embeds its engaged party and billing accounts.
+         */
+        get: operations["identity_listTMFCustomers"];
+        put?: never;
+        /**
+         * Create a TMF629 Customer with a new engaged party
+         * @description Creates the engaged party and its customer role in one transaction. engagedParty.@type selects Individual (default) or Organization; links to an existing party are out of scope for this slice. Idempotent by Idempotency-Key, with the same replay/conflict rules as the party resources.
+         */
+        post: operations["identity_createTMFCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/customer/v5/customer/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a TMF629 Customer */
+        get: operations["identity_getTMFCustomer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a Customer or replace its role validity
+         * @description name updates the engaged party's display name; validFor changes the customer role window only, leaving the party's own window untouched.
+         */
+        patch: operations["identity_patchTMFCustomer"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -617,6 +752,98 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /** @description Validity window. Both bounds are UTC; endDateTime is exclusive. */
+        TMFTimePeriod: {
+            /** Format: date-time */
+            startDateTime?: string;
+            /** Format: date-time */
+            endDateTime?: string | null;
+        };
+        /** @description TMF-shaped error returned only by the /tmf-api routes; legacy identity routes keep plain-text errors. */
+        TMFError: {
+            /** @description HTTP status code as a string. */
+            code: string;
+            message: string;
+            reason: string;
+            /** @constant */
+            "@type": "Error";
+        };
+        TMFIndividual: {
+            /** Format: uuid */
+            id: string;
+            /** @description Resource-relative path (tenant-relative, not an absolute URL). */
+            href: string;
+            name: string;
+            /** @enum {string} */
+            status: "initialized" | "active" | "terminated";
+            validFor: components["schemas"]["TMFTimePeriod"];
+            /** @constant */
+            "@type": "Individual";
+        };
+        TMFOrganization: {
+            /** Format: uuid */
+            id: string;
+            /** @description Resource-relative path (tenant-relative, not an absolute URL). */
+            href: string;
+            name: string;
+            /** @enum {string} */
+            status: "initialized" | "active" | "terminated";
+            validFor: components["schemas"]["TMFTimePeriod"];
+            /** @constant */
+            "@type": "Organization";
+        };
+        TMFEngagedParty: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            name: string;
+            /** @enum {string} */
+            "@type": "Individual" | "Organization";
+        };
+        TMFBillingAccount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "active" | "suspended" | "closed";
+            validFor: components["schemas"]["TMFTimePeriod"];
+            /** @constant */
+            "@type": "BillingAccount";
+        };
+        TMFCustomer: {
+            /**
+             * Format: uuid
+             * @description The customer party role ID.
+             */
+            id: string;
+            href: string;
+            name: string;
+            /** @enum {string} */
+            status: "initialized" | "active" | "terminated";
+            engagedParty: components["schemas"]["TMFEngagedParty"];
+            validFor: components["schemas"]["TMFTimePeriod"];
+            accounts: components["schemas"]["TMFBillingAccount"][];
+            /** @constant */
+            "@type": "Customer";
+        };
+        TMFCreatePartyRequest: {
+            name: string;
+            validFor?: components["schemas"]["TMFTimePeriod"];
+        };
+        TMFCreateCustomerRequest: {
+            name: string;
+            /** @description Only @type is honoured: Individual (default) or Organization. No existing-party linking in this slice. */
+            engagedParty?: {
+                /** @enum {string} */
+                "@type"?: "Individual" | "Organization";
+            };
+            validFor?: components["schemas"]["TMFTimePeriod"];
+        };
+        /** @description At least one of name or validFor is required; an empty object is rejected with 400. */
+        TMFPatchRequest: {
+            name?: string;
+            validFor?: components["schemas"]["TMFTimePeriod"];
+        };
     };
     responses: {
         /** @description Malformed request or missing required field */
@@ -671,6 +898,60 @@ export interface components {
             };
             content: {
                 "text/plain": string;
+            };
+        };
+        /** @description Invalid body, identifier or query (TMF-shaped JSON error) */
+        TMFBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Missing, expired or invalid session token */
+        TMFUnauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Role does not permit the operation (plain users are rejected) */
+        TMFForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Resource does not exist, is of the wrong party kind, or belongs to another tenant */
+        TMFNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Idempotency-Key was already used with a different payload */
+        TMFConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Database failure */
+        TMFInternalError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
             };
         };
     };
@@ -1330,6 +1611,426 @@ export interface operations {
             403: components["responses"]["TextForbidden"];
             404: components["responses"]["TextNotFound"];
             500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listTMFIndividuals: {
+        parameters: {
+            query?: {
+                /** @description Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants. */
+                tenant_id?: string;
+                /** @description Exact display-name match. */
+                name?: string;
+                /** @description Number of records to skip (default 0). */
+                offset?: number;
+                /** @description Page size (default 100, maximum 1000). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Individual resources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFIndividual"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_createTMFIndividual: {
+        parameters: {
+            query?: {
+                /** @description Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants. */
+                tenant_id?: string;
+            };
+            header: {
+                /** @description Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFCreatePartyRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay of an identical request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFIndividual"];
+                };
+            };
+            /** @description Created Individual */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFIndividual"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_getTMFIndividual: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The individual resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFIndividual"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_patchTMFIndividual: {
+        parameters: {
+            query?: {
+                /** @description Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants. */
+                tenant_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFIndividual"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_listTMFOrganizations: {
+        parameters: {
+            query?: {
+                /** @description Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants. */
+                tenant_id?: string;
+                /** @description Exact display-name match. */
+                name?: string;
+                /** @description Number of records to skip (default 0). */
+                offset?: number;
+                /** @description Page size (default 100, maximum 1000). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Organization resources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFOrganization"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_createTMFOrganization: {
+        parameters: {
+            query?: {
+                /** @description Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants. */
+                tenant_id?: string;
+            };
+            header: {
+                /** @description Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFCreatePartyRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay of an identical request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFOrganization"];
+                };
+            };
+            /** @description Created Organization */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFOrganization"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_getTMFOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The organization resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFOrganization"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_patchTMFOrganization: {
+        parameters: {
+            query?: {
+                /** @description Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants. */
+                tenant_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFOrganization"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_listTMFCustomers: {
+        parameters: {
+            query?: {
+                /** @description Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants. */
+                tenant_id?: string;
+                /** @description Exact display-name match. */
+                name?: string;
+                /** @description Number of records to skip (default 0). */
+                offset?: number;
+                /** @description Page size (default 100, maximum 1000). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Customer resources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFCustomer"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_createTMFCustomer: {
+        parameters: {
+            query?: {
+                /** @description Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants. */
+                tenant_id?: string;
+            };
+            header: {
+                /** @description Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFCreateCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay of an identical request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFCustomer"];
+                };
+            };
+            /** @description Created Customer */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFCustomer"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_getTMFCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The customer resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFCustomer"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_patchTMFCustomer: {
+        parameters: {
+            query?: {
+                /** @description Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants. */
+                tenant_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFCustomer"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
         };
     };
 }

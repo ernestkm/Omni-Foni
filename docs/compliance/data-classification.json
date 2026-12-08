@@ -352,6 +352,16 @@
           "field": "rate_bps",
           "classification": "financial",
           "purpose": "Calculate effective-dated reseller commission from billed minor-unit totals."
+        },
+        {
+          "field": "idempotency_key",
+          "classification": "security",
+          "purpose": "Deduplicate TMF party and customer create requests per tenant without storing caller payloads."
+        },
+        {
+          "field": "effective_from",
+          "classification": "identifier",
+          "purpose": "Record when a SID party or role becomes valid; TMF status is derived from this window."
         }
       ],
       "storage": [
@@ -377,7 +387,7 @@
           "system": "postgres",
           "database": "identity",
           "table": "parties",
-          "columns": ["party_id", "tenant_id", "party_type", "display_name"]
+          "columns": ["party_id", "tenant_id", "party_type", "display_name", "idempotency_key", "request_hash", "effective_from", "effective_to"]
         },
         {
           "system": "postgres",
@@ -406,7 +416,7 @@
       ],
       "retention": {
         "kind": "until_account_closure",
-        "evidence": ["services/identity/migrations/0001_init.sql", "services/identity/identity.go", "services/identity/migrations/0002_sid_identity.sql", "services/identity/sid.go", "services/identity/migrations/0003_commission_rules.sql", "services/identity/commission_rules.go", "services/identity/commission.go"],
+        "evidence": ["services/identity/migrations/0001_init.sql", "services/identity/identity.go", "services/identity/migrations/0002_sid_identity.sql", "services/identity/sid.go", "services/identity/migrations/0003_commission_rules.sql", "services/identity/commission_rules.go", "services/identity/commission.go", "services/identity/migrations/0004_tmf_party_api.sql", "services/identity/tmf_party.go"],
         "counsel_required": true,
         "assumption": "Closure criteria and post-closure retention need counsel validation."
       },

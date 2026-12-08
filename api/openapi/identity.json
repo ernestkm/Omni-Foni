@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni identity facade",
-    "version": "1.2.0",
-    "description": "Tenant, user, session, SID party/billing-account and account-access registry served by services/identity. Errors are plain text (http.Error), not JSON, because this facade predates the JSON facades."
+    "version": "1.3.0",
+    "description": "Tenant, user, session, SID party/billing-account and account-access registry served by services/identity. Legacy errors are plain text (http.Error), not JSON, because this facade predates the JSON facades. The /tmf-api routes add TMF-aligned Individual/Organization/Customer resources and return JSON errors (code, message, reason)."
   },
   "x-omnifoni-service": "identity",
   "x-omnifoni-upstream": "identity:50056",
@@ -21,6 +21,10 @@
   "tags": [
     {
       "name": "identity"
+    },
+    {
+      "name": "tmf",
+      "description": "TMF-aligned party and customer resources (alignment, not certified conformance)"
     }
   ],
   "paths": {
@@ -1041,7 +1045,826 @@
           }
         }
       }
-    }
+    },
+      "/tmf-api/party/v5/individual": {
+        "post": {
+          "operationId": "identity_createTMFIndividual",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "Create a TMF632 Individual",
+          "description": "Idempotent by Idempotency-Key. The key is scoped to the tenant and every party-kind write; reusing it for a different payload returns 409. validFor is optional and defaults to starting now with no end; status is derived from that window.",
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
+              "schema": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            {
+              "name": "tenant_id",
+              "in": "query",
+              "required": false,
+              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFCreatePartyRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Created Individual",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFIndividual"
+                  }
+                }
+              }
+            },
+            "200": {
+              "description": "Idempotent replay of an identical request",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFIndividual"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "409": {
+              "$ref": "#/components/responses/TMFConflict"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        },
+        "get": {
+          "operationId": "identity_listTMFIndividuals",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "List TMF632 Individuals",
+          "description": "Paginated list ordered by creation time. The total count is returned in the X-Total-Count header.",
+          "parameters": [
+            {
+              "name": "tenant_id",
+              "in": "query",
+              "required": false,
+              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            {
+              "name": "name",
+              "in": "query",
+              "required": false,
+              "description": "Exact display-name match.",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "offset",
+              "in": "query",
+              "required": false,
+              "description": "Number of records to skip (default 0).",
+              "schema": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 0
+              }
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "description": "Page size (default 100, maximum 1000).",
+              "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000,
+                "default": 100
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Individual resources",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/TMFIndividual"
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        }
+      },
+      "/tmf-api/party/v5/individual/{id}": {
+        "get": {
+          "operationId": "identity_getTMFIndividual",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "Get a TMF632 Individual",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "description": "Resource identifier.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "The individual resource",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFIndividual"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/TMFNotFound"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        },
+        "patch": {
+          "operationId": "identity_patchTMFIndividual",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "Rename an Individual or replace its validity",
+          "description": "Only name and validFor are mutable. A validFor object replaces the whole window: an omitted endDateTime clears the end.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "description": "Resource identifier.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            {
+              "name": "tenant_id",
+              "in": "query",
+              "required": false,
+              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFPatchRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Updated resource",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFIndividual"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/TMFNotFound"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        }
+      },
+      "/tmf-api/party/v5/organization": {
+        "post": {
+          "operationId": "identity_createTMFOrganization",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "Create a TMF632 Organization",
+          "description": "Idempotent by Idempotency-Key. The key is scoped to the tenant and every party-kind write; reusing it for a different payload returns 409. validFor is optional and defaults to starting now with no end; status is derived from that window.",
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
+              "schema": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            {
+              "name": "tenant_id",
+              "in": "query",
+              "required": false,
+              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFCreatePartyRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Created Organization",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFOrganization"
+                  }
+                }
+              }
+            },
+            "200": {
+              "description": "Idempotent replay of an identical request",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFOrganization"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "409": {
+              "$ref": "#/components/responses/TMFConflict"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        },
+        "get": {
+          "operationId": "identity_listTMFOrganizations",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "List TMF632 Organizations",
+          "description": "Paginated list ordered by creation time. The total count is returned in the X-Total-Count header.",
+          "parameters": [
+            {
+              "name": "tenant_id",
+              "in": "query",
+              "required": false,
+              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            {
+              "name": "name",
+              "in": "query",
+              "required": false,
+              "description": "Exact display-name match.",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "offset",
+              "in": "query",
+              "required": false,
+              "description": "Number of records to skip (default 0).",
+              "schema": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 0
+              }
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "description": "Page size (default 100, maximum 1000).",
+              "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000,
+                "default": 100
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Organization resources",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/TMFOrganization"
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        }
+      },
+      "/tmf-api/party/v5/organization/{id}": {
+        "get": {
+          "operationId": "identity_getTMFOrganization",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "Get a TMF632 Organization",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "description": "Resource identifier.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "The organization resource",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFOrganization"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/TMFNotFound"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        },
+        "patch": {
+          "operationId": "identity_patchTMFOrganization",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "Rename an Organization or replace its validity",
+          "description": "Only name and validFor are mutable. A validFor object replaces the whole window: an omitted endDateTime clears the end.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "description": "Resource identifier.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            {
+              "name": "tenant_id",
+              "in": "query",
+              "required": false,
+              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFPatchRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Updated resource",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFOrganization"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/TMFNotFound"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        }
+      },
+      "/tmf-api/customer/v5/customer": {
+        "post": {
+          "operationId": "identity_createTMFCustomer",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "Create a TMF629 Customer with a new engaged party",
+          "description": "Creates the engaged party and its customer role in one transaction. engagedParty.@type selects Individual (default) or Organization; links to an existing party are out of scope for this slice. Idempotent by Idempotency-Key, with the same replay/conflict rules as the party resources.",
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "in": "header",
+              "required": true,
+              "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
+              "schema": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            {
+              "name": "tenant_id",
+              "in": "query",
+              "required": false,
+              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFCreateCustomerRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Created Customer",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFCustomer"
+                  }
+                }
+              }
+            },
+            "200": {
+              "description": "Idempotent replay of an identical request",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFCustomer"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "409": {
+              "$ref": "#/components/responses/TMFConflict"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        },
+        "get": {
+          "operationId": "identity_listTMFCustomers",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "List TMF629 Customers",
+          "description": "Paginated list ordered by creation time. The total count is returned in the X-Total-Count header. The customer ID is the party role ID; each item embeds its engaged party and billing accounts.",
+          "parameters": [
+            {
+              "name": "tenant_id",
+              "in": "query",
+              "required": false,
+              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            {
+              "name": "name",
+              "in": "query",
+              "required": false,
+              "description": "Exact display-name match.",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "offset",
+              "in": "query",
+              "required": false,
+              "description": "Number of records to skip (default 0).",
+              "schema": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 0
+              }
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "description": "Page size (default 100, maximum 1000).",
+              "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000,
+                "default": 100
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Customer resources",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/TMFCustomer"
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        }
+      },
+      "/tmf-api/customer/v5/customer/{id}": {
+        "get": {
+          "operationId": "identity_getTMFCustomer",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "Get a TMF629 Customer",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "description": "Resource identifier.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "The customer resource",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFCustomer"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/TMFNotFound"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        },
+        "patch": {
+          "operationId": "identity_patchTMFCustomer",
+          "tags": [
+            "tmf"
+          ],
+          "summary": "Rename a Customer or replace its role validity",
+          "description": "name updates the engaged party's display name; validFor changes the customer role window only, leaving the party's own window untouched.",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "description": "Resource identifier.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            {
+              "name": "tenant_id",
+              "in": "query",
+              "required": false,
+              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+              "schema": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFPatchRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Updated resource",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TMFCustomer"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TMFBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TMFUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TMFForbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/TMFNotFound"
+            },
+            "500": {
+              "$ref": "#/components/responses/TMFInternalError"
+            }
+          }
+        }
+      }
   },
   "components": {
     "securitySchemes": {
@@ -1111,7 +1934,67 @@
             }
           }
         }
-      }
+      },
+        "TMFBadRequest": {
+          "description": "Invalid body, identifier or query (TMF-shaped JSON error)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFError"
+              }
+            }
+          }
+        },
+        "TMFUnauthorized": {
+          "description": "Missing, expired or invalid session token",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFError"
+              }
+            }
+          }
+        },
+        "TMFForbidden": {
+          "description": "Role does not permit the operation (plain users are rejected)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFError"
+              }
+            }
+          }
+        },
+        "TMFNotFound": {
+          "description": "Resource does not exist, is of the wrong party kind, or belongs to another tenant",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFError"
+              }
+            }
+          }
+        },
+        "TMFConflict": {
+          "description": "Idempotency-Key was already used with a different payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFError"
+              }
+            }
+          }
+        },
+        "TMFInternalError": {
+          "description": "Database failure",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFError"
+              }
+            }
+          }
+        }
     },
     "schemas": {
       "Role": {
@@ -1720,7 +2603,296 @@
             "format": "date-time"
           }
         }
-      }
+      },
+        "TMFTimePeriod": {
+          "type": "object",
+          "description": "Validity window. Both bounds are UTC; endDateTime is exclusive.",
+          "properties": {
+            "startDateTime": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "endDateTime": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "TMFError": {
+          "type": "object",
+          "description": "TMF-shaped error returned only by the /tmf-api routes; legacy identity routes keep plain-text errors.",
+          "required": [
+            "code",
+            "message",
+            "reason",
+            "@type"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "HTTP status code as a string."
+            },
+            "message": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "@type": {
+              "type": "string",
+              "const": "Error"
+            }
+          }
+        },
+        "TMFIndividual": {
+          "type": "object",
+          "required": [
+            "id",
+            "href",
+            "name",
+            "status",
+            "validFor",
+            "@type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "href": {
+              "type": "string",
+              "description": "Resource-relative path (tenant-relative, not an absolute URL)."
+            },
+            "name": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "initialized",
+                "active",
+                "terminated"
+              ]
+            },
+            "validFor": {
+              "$ref": "#/components/schemas/TMFTimePeriod"
+            },
+            "@type": {
+              "type": "string",
+              "const": "Individual"
+            }
+          }
+        },
+        "TMFOrganization": {
+          "type": "object",
+          "required": [
+            "id",
+            "href",
+            "name",
+            "status",
+            "validFor",
+            "@type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "href": {
+              "type": "string",
+              "description": "Resource-relative path (tenant-relative, not an absolute URL)."
+            },
+            "name": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "initialized",
+                "active",
+                "terminated"
+              ]
+            },
+            "validFor": {
+              "$ref": "#/components/schemas/TMFTimePeriod"
+            },
+            "@type": {
+              "type": "string",
+              "const": "Organization"
+            }
+          }
+        },
+        "TMFEngagedParty": {
+          "type": "object",
+          "required": [
+            "id",
+            "href",
+            "name",
+            "@type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "href": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "@type": {
+              "type": "string",
+              "enum": [
+                "Individual",
+                "Organization"
+              ]
+            }
+          }
+        },
+        "TMFBillingAccount": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "status",
+            "validFor",
+            "@type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "name": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "suspended",
+                "closed"
+              ]
+            },
+            "validFor": {
+              "$ref": "#/components/schemas/TMFTimePeriod"
+            },
+            "@type": {
+              "type": "string",
+              "const": "BillingAccount"
+            }
+          }
+        },
+        "TMFCustomer": {
+          "type": "object",
+          "required": [
+            "id",
+            "href",
+            "name",
+            "status",
+            "engagedParty",
+            "validFor",
+            "accounts",
+            "@type"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The customer party role ID."
+            },
+            "href": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "initialized",
+                "active",
+                "terminated"
+              ]
+            },
+            "engagedParty": {
+              "$ref": "#/components/schemas/TMFEngagedParty"
+            },
+            "validFor": {
+              "$ref": "#/components/schemas/TMFTimePeriod"
+            },
+            "accounts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TMFBillingAccount"
+              }
+            },
+            "@type": {
+              "type": "string",
+              "const": "Customer"
+            }
+          }
+        },
+        "TMFCreatePartyRequest": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "validFor": {
+              "$ref": "#/components/schemas/TMFTimePeriod"
+            }
+          }
+        },
+        "TMFCreateCustomerRequest": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "engagedParty": {
+              "type": "object",
+              "description": "Only @type is honoured: Individual (default) or Organization. No existing-party linking in this slice.",
+              "properties": {
+                "@type": {
+                  "type": "string",
+                  "enum": [
+                    "Individual",
+                    "Organization"
+                  ]
+                }
+              }
+            },
+            "validFor": {
+              "$ref": "#/components/schemas/TMFTimePeriod"
+            }
+          }
+        },
+        "TMFPatchRequest": {
+          "type": "object",
+          "description": "At least one of name or validFor is required; an empty object is rejected with 400.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "validFor": {
+              "$ref": "#/components/schemas/TMFTimePeriod"
+            }
+          }
+        }
     }
   }
 }

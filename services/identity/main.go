@@ -109,4 +109,17 @@ func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("POST /commission/rules", id.CreateCommissionRule)
 	mux.HandleFunc("GET /commission/rules", id.ListCommissionRules)
 	mux.HandleFunc("PATCH /commission/rules/{commission_rule_id}", id.PatchCommissionRule)
+	// TMF-aligned party/customer resources (Phase 3 slice one).
+	mux.HandleFunc("POST /tmf-api/party/v5/individual", id.CreateTMFIndividual)
+	mux.HandleFunc("GET /tmf-api/party/v5/individual", id.ListTMFIndividuals)
+	mux.HandleFunc("GET /tmf-api/party/v5/individual/{id}", id.GetTMFIndividual)
+	mux.HandleFunc("PATCH /tmf-api/party/v5/individual/{id}", id.PatchTMFIndividual)
+	mux.HandleFunc("POST /tmf-api/party/v5/organization", id.CreateTMFOrganization)
+	mux.HandleFunc("GET /tmf-api/party/v5/organization", id.ListTMFOrganizations)
+	mux.HandleFunc("GET /tmf-api/party/v5/organization/{id}", id.GetTMFOrganization)
+	mux.HandleFunc("PATCH /tmf-api/party/v5/organization/{id}", id.PatchTMFOrganization)
+	mux.HandleFunc("POST /tmf-api/customer/v5/customer", id.CreateTMFCustomer)
+	mux.HandleFunc("GET /tmf-api/customer/v5/customer", id.ListTMFCustomers)
+	mux.HandleFunc("GET /tmf-api/customer/v5/customer/{id}", id.GetTMFCustomer)
+	mux.HandleFunc("PATCH /tmf-api/customer/v5/customer/{id}", id.PatchTMFCustomer)
 }
