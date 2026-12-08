@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni catalogue facade",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "Admin-only rate management and SID catalogue/inventory served by services/catalogue. Rates are global and rate_per_sec is numeric minor units per second as text. Inventory uses effective-dated lifecycle state machines; tenant_id and account_id are cross-context identifiers. Customer and service orders provide idempotent, synchronous, atomic inventory provisioning. Assurance adds idempotent correlated alarms, SLA policies, and trouble tickets."
   },
   "x-omnifoni-service": "catalogue",
@@ -21,13 +21,19 @@
   "tags": [
     {
       "name": "catalogue"
+    },
+    {
+      "name": "tmf",
+      "description": "TMF620-aligned product catalog resources (alignment, not certified conformance)"
     }
   ],
   "paths": {
     "/healthz": {
       "get": {
         "operationId": "catalogue_healthz",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Liveness probe",
         "security": [],
         "responses": {
@@ -40,7 +46,9 @@
     "/rates": {
       "get": {
         "operationId": "catalogue_listRates",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List rates, optionally filtered by prefix",
         "parameters": [
           {
@@ -91,7 +99,9 @@
       },
       "post": {
         "operationId": "catalogue_putRate",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create or replace a rate",
         "requestBody": {
           "required": true,
@@ -135,7 +145,9 @@
     "/rates/{prefix}": {
       "delete": {
         "operationId": "catalogue_deleteRate",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Delete a rate by exact prefix",
         "parameters": [
           {
@@ -176,7 +188,9 @@
     "/product-specifications": {
       "post": {
         "operationId": "catalogue_createProductSpecification",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create product specification",
         "requestBody": {
           "required": true,
@@ -221,7 +235,9 @@
       },
       "get": {
         "operationId": "catalogue_listProductSpecifications",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List productspecification inventory",
         "parameters": [
           {
@@ -279,7 +295,9 @@
       ],
       "get": {
         "operationId": "catalogue_getProductSpecification",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get productspecification by ID",
         "responses": {
           "200": {
@@ -314,7 +332,9 @@
       },
       "patch": {
         "operationId": "catalogue_patchProductSpecification",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Update productspecification lifecycle or effective window",
         "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
         "requestBody": {
@@ -365,7 +385,9 @@
     "/product-offerings": {
       "post": {
         "operationId": "catalogue_createProductOffering",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create product offering",
         "requestBody": {
           "required": true,
@@ -410,7 +432,9 @@
       },
       "get": {
         "operationId": "catalogue_listProductOfferings",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List productoffering inventory",
         "parameters": [
           {
@@ -477,7 +501,9 @@
       ],
       "get": {
         "operationId": "catalogue_getProductOffering",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get productoffering by ID",
         "responses": {
           "200": {
@@ -512,7 +538,9 @@
       },
       "patch": {
         "operationId": "catalogue_patchProductOffering",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Update productoffering lifecycle or effective window",
         "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
         "requestBody": {
@@ -563,7 +591,9 @@
     "/service-specifications": {
       "post": {
         "operationId": "catalogue_createServiceSpecification",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create service specification",
         "requestBody": {
           "required": true,
@@ -608,7 +638,9 @@
       },
       "get": {
         "operationId": "catalogue_listServiceSpecifications",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List servicespecification inventory",
         "parameters": [
           {
@@ -666,7 +698,9 @@
       ],
       "get": {
         "operationId": "catalogue_getServiceSpecification",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get servicespecification by ID",
         "responses": {
           "200": {
@@ -701,7 +735,9 @@
       },
       "patch": {
         "operationId": "catalogue_patchServiceSpecification",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Update servicespecification lifecycle or effective window",
         "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
         "requestBody": {
@@ -752,7 +788,9 @@
     "/resource-specifications": {
       "post": {
         "operationId": "catalogue_createResourceSpecification",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create resource specification",
         "requestBody": {
           "required": true,
@@ -797,7 +835,9 @@
       },
       "get": {
         "operationId": "catalogue_listResourceSpecifications",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List resourcespecification inventory",
         "parameters": [
           {
@@ -855,7 +895,9 @@
       ],
       "get": {
         "operationId": "catalogue_getResourceSpecification",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get resourcespecification by ID",
         "responses": {
           "200": {
@@ -890,7 +932,9 @@
       },
       "patch": {
         "operationId": "catalogue_patchResourceSpecification",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Update resourcespecification lifecycle or effective window",
         "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
         "requestBody": {
@@ -941,7 +985,9 @@
     "/services": {
       "post": {
         "operationId": "catalogue_createService",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create service",
         "requestBody": {
           "required": true,
@@ -986,7 +1032,9 @@
       },
       "get": {
         "operationId": "catalogue_listServices",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List service inventory",
         "parameters": [
           {
@@ -1079,7 +1127,9 @@
       ],
       "get": {
         "operationId": "catalogue_getService",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get service by ID",
         "responses": {
           "200": {
@@ -1114,7 +1164,9 @@
       },
       "patch": {
         "operationId": "catalogue_patchService",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Update service lifecycle or effective window",
         "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
         "requestBody": {
@@ -1165,7 +1217,9 @@
     "/resources": {
       "post": {
         "operationId": "catalogue_createResource",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create resource",
         "requestBody": {
           "required": true,
@@ -1210,7 +1264,9 @@
       },
       "get": {
         "operationId": "catalogue_listResources",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List resource inventory",
         "parameters": [
           {
@@ -1277,7 +1333,9 @@
       ],
       "get": {
         "operationId": "catalogue_getResource",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get resource by ID",
         "responses": {
           "200": {
@@ -1312,7 +1370,9 @@
       },
       "patch": {
         "operationId": "catalogue_patchResource",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Update resource lifecycle or effective window",
         "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
         "requestBody": {
@@ -1374,7 +1434,9 @@
       ],
       "get": {
         "operationId": "catalogue_listServiceResources",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List resources linked to a service",
         "responses": {
           "200": {
@@ -1412,7 +1474,9 @@
       },
       "post": {
         "operationId": "catalogue_putServiceResource",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Link a resource to a service or update its relationship role",
         "requestBody": {
           "required": true,
@@ -1482,7 +1546,9 @@
       ],
       "delete": {
         "operationId": "catalogue_deleteServiceResource",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Remove a service-resource link",
         "responses": {
           "204": {
@@ -1512,7 +1578,9 @@
     "/customer-orders": {
       "post": {
         "operationId": "catalogue_createCustomerOrder",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create a customer order and pending service orders",
         "description": "Identical tenant-scoped idempotency-key replays return 200; a different payload with the same key returns 409.",
         "requestBody": {
@@ -1568,7 +1636,9 @@
       },
       "get": {
         "operationId": "catalogue_listCustomerOrders",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List customer orders",
         "parameters": [
           {
@@ -1643,7 +1713,9 @@
       ],
       "get": {
         "operationId": "catalogue_getCustomerOrder",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get a customer order and its service orders",
         "responses": {
           "200": {
@@ -1694,7 +1766,9 @@
       ],
       "post": {
         "operationId": "catalogue_provisionCustomerOrder",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Provision every service order atomically",
         "description": "Failure rolls back all inventory changes and returns 409 after recording the failed state for retry. Completed replays do not increment attempts.",
         "responses": {
@@ -1746,7 +1820,9 @@
       ],
       "post": {
         "operationId": "catalogue_cancelCustomerOrder",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Cancel an acknowledged or failed customer order",
         "responses": {
           "200": {
@@ -1797,7 +1873,9 @@
       ],
       "get": {
         "operationId": "catalogue_listOrderEvents",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List append-only customer order transitions",
         "responses": {
           "200": {
@@ -1848,7 +1926,9 @@
       ],
       "get": {
         "operationId": "catalogue_getServiceOrder",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get a service order and requested resource IDs",
         "responses": {
           "200": {
@@ -1885,7 +1965,9 @@
     "/alarms": {
       "post": {
         "operationId": "catalogue_createAlarm",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Ingest an idempotent correlated alarm",
         "requestBody": {
           "required": true,
@@ -1940,7 +2022,9 @@
       },
       "get": {
         "operationId": "catalogue_listAlarms",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List alarms",
         "parameters": [
           {
@@ -2050,7 +2134,9 @@
       ],
       "get": {
         "operationId": "catalogue_getAlarm",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get an alarm",
         "responses": {
           "200": {
@@ -2098,7 +2184,9 @@
       ],
       "post": {
         "operationId": "catalogue_clearAlarm",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Clear an alarm and resolve its group when all alarms are clear",
         "responses": {
           "200": {
@@ -2138,7 +2226,9 @@
     "/alarm-groups": {
       "get": {
         "operationId": "catalogue_listAlarmGroups",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List correlated alarm groups",
         "parameters": [
           {
@@ -2213,7 +2303,9 @@
       ],
       "get": {
         "operationId": "catalogue_getAlarmGroup",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get an alarm group and its alarms",
         "responses": {
           "200": {
@@ -2250,7 +2342,9 @@
     "/sla-policies": {
       "post": {
         "operationId": "catalogue_createSLAPolicy",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create an SLA response and resolution policy",
         "requestBody": {
           "required": true,
@@ -2295,7 +2389,9 @@
       },
       "get": {
         "operationId": "catalogue_listSLAPolicies",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List SLA policies",
         "responses": {
           "200": {
@@ -2340,7 +2436,9 @@
       ],
       "get": {
         "operationId": "catalogue_getSLAPolicy",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get an SLA policy",
         "responses": {
           "200": {
@@ -2377,7 +2475,9 @@
     "/trouble-tickets": {
       "post": {
         "operationId": "catalogue_createTroubleTicket",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Create one trouble ticket for an alarm group",
         "requestBody": {
           "required": true,
@@ -2432,7 +2532,9 @@
       },
       "get": {
         "operationId": "catalogue_listTroubleTickets",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List trouble tickets and current SLA status",
         "parameters": [
           {
@@ -2524,7 +2626,9 @@
       ],
       "get": {
         "operationId": "catalogue_getTroubleTicket",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Get a trouble ticket and current SLA status",
         "responses": {
           "200": {
@@ -2559,7 +2663,9 @@
       },
       "patch": {
         "operationId": "catalogue_patchTroubleTicket",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "Update trouble-ticket lifecycle or owner",
         "requestBody": {
           "required": true,
@@ -2620,7 +2726,9 @@
       ],
       "get": {
         "operationId": "catalogue_listTroubleTicketEvents",
-        "tags": ["catalogue"],
+        "tags": [
+          "catalogue"
+        ],
         "summary": "List append-only trouble-ticket events",
         "responses": {
           "200": {
@@ -2653,6 +2761,552 @@
           },
           "502": {
             "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/tmf-api/productCatalogManagement/v4/productSpecification": {
+      "post": {
+        "operationId": "catalogue_createTMFProductSpecification",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Create a TMF620 ProductSpecification",
+        "description": "Idempotent by Idempotency-Key over the whole catalogue; a replay returns 200, a changed payload 409. New specifications start In design, so any lifecycleStatus other than In design is rejected. validFor defaults to starting now with no end.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFProductSpecificationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created ProductSpecification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFProductSpecification"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay of an identical request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFProductSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listTMFProductSpecifications",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "List TMF620 ProductSpecifications",
+        "description": "Paginated list of product specifications.",
+        "parameters": [
+          {
+            "name": "lifecycleStatus",
+            "in": "query",
+            "required": false,
+            "description": "Exact TMF lifecycle state filter.",
+            "schema": {
+              "$ref": "#/components/schemas/TMFLifecycleStatus"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "Exact display-name match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Number of records to skip (default 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (default 100, maximum 1000).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resources ordered by creation time; the total count is in X-Total-Count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFProductSpecification"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          }
+        }
+      }
+    },
+    "/tmf-api/productCatalogManagement/v4/productSpecification/{id}": {
+      "get": {
+        "operationId": "catalogue_getTMFProductSpecification",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Get a TMF620 ProductSpecification",
+        "description": "Reads one product specification.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reads one product specification.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFProductSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchTMFProductSpecification",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Update a TMF620 ProductSpecification",
+        "description": "Updates name, description, lifecycleStatus and validFor. Lifecycle moves follow In design\u2192Active\u2192Retired (In design may retire directly); Retired is terminal. A validFor object replaces the whole window.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFProductSpecificationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFProductSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          }
+        }
+      }
+    },
+    "/tmf-api/productCatalogManagement/v4/productOffering": {
+      "post": {
+        "operationId": "catalogue_createTMFProductOffering",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Create a TMF620 ProductOffering",
+        "description": "Idempotent by Idempotency-Key over the whole catalogue. Requires an existing, non-retired productSpecification reference; new offerings start In design and are only sellable once Active.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFProductOfferingCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created ProductOffering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFProductOffering"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay of an identical request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFProductOffering"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listTMFProductOfferings",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "List TMF620 ProductOfferings",
+        "description": "Paginated list of product offerings, optionally filtered to one specification.",
+        "parameters": [
+          {
+            "name": "lifecycleStatus",
+            "in": "query",
+            "required": false,
+            "description": "Exact TMF lifecycle state filter.",
+            "schema": {
+              "$ref": "#/components/schemas/TMFLifecycleStatus"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "Exact display-name match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productSpecificationId",
+            "in": "query",
+            "required": false,
+            "description": "Only offerings for this product specification.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Number of records to skip (default 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (default 100, maximum 1000).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resources ordered by creation time; the total count is in X-Total-Count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFProductOffering"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          }
+        }
+      }
+    },
+    "/tmf-api/productCatalogManagement/v4/productOffering/{id}": {
+      "get": {
+        "operationId": "catalogue_getTMFProductOffering",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Get a TMF620 ProductOffering",
+        "description": "Reads one product offering with its productSpecification reference.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reads one product offering with its productSpecification reference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFProductOffering"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchTMFProductOffering",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Update a TMF620 ProductOffering",
+        "description": "Updates name, description, lifecycleStatus and validFor. Activating an offering requires its product specification to be Active. Retired is terminal.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFProductOfferingPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFProductOffering"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
           }
         }
       }
@@ -2736,12 +3390,84 @@
             }
           }
         }
+      },
+      "TMFBadRequest": {
+        "description": "Invalid body, identifier or query (TMF-shaped JSON error)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFUnauthorized": {
+        "description": "Missing, expired or invalid session token",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFForbidden": {
+        "description": "The caller is not an administrator",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFNotFound": {
+        "description": "The resource does not exist",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFConflict": {
+        "description": "Idempotency-Key reuse with a different payload, or an invalid lifecycle transition",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFInternalError": {
+        "description": "Database failure",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFDependencyError": {
+        "description": "Identity could not be reached to authorize the caller",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
       }
     },
     "schemas": {
       "Error": {
         "type": "object",
-        "required": ["error"],
+        "required": [
+          "error"
+        ],
         "properties": {
           "error": {
             "type": "string"
@@ -2750,7 +3476,10 @@
       },
       "Rate": {
         "type": "object",
-        "required": ["prefix", "rate_per_sec"],
+        "required": [
+          "prefix",
+          "rate_per_sec"
+        ],
         "properties": {
           "prefix": {
             "type": "string",
@@ -2766,7 +3495,10 @@
       },
       "RateList": {
         "type": "object",
-        "required": ["rates", "count"],
+        "required": [
+          "rates",
+          "count"
+        ],
         "properties": {
           "rates": {
             "type": "array",
@@ -2781,23 +3513,42 @@
       },
       "SpecificationState": {
         "type": "string",
-        "enum": ["draft", "active", "retired"]
+        "enum": [
+          "draft",
+          "active",
+          "retired"
+        ]
       },
       "ServiceState": {
         "type": "string",
-        "enum": ["pending", "active", "suspended", "terminated"]
+        "enum": [
+          "pending",
+          "active",
+          "suspended",
+          "terminated"
+        ]
       },
       "ResourceState": {
         "type": "string",
-        "enum": ["available", "reserved", "active", "retired"]
+        "enum": [
+          "available",
+          "reserved",
+          "active",
+          "retired"
+        ]
       },
       "RelationshipRole": {
         "type": "string",
-        "enum": ["primary", "supporting"]
+        "enum": [
+          "primary",
+          "supporting"
+        ]
       },
       "ProductSpecificationCreate": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -2811,7 +3562,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
@@ -2824,14 +3578,25 @@
             "$ref": "#/components/schemas/SpecificationState"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "ProductSpecification": {
         "type": "object",
-        "required": ["product_specification_id", "name", "description", "state", "effective_from", "effective_to", "created_at"],
+        "required": [
+          "product_specification_id",
+          "name",
+          "description",
+          "state",
+          "effective_from",
+          "effective_to",
+          "created_at"
+        ],
         "properties": {
           "product_specification_id": {
             "type": "string",
@@ -2851,7 +3616,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -2862,7 +3630,10 @@
       },
       "ProductOfferingCreate": {
         "type": "object",
-        "required": ["name", "product_specification_id"],
+        "required": [
+          "name",
+          "product_specification_id"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -2876,7 +3647,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "product_specification_id": {
@@ -2893,14 +3667,26 @@
             "$ref": "#/components/schemas/SpecificationState"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "ProductOffering": {
         "type": "object",
-        "required": ["product_offering_id", "name", "description", "state", "effective_from", "effective_to", "created_at", "product_specification_id"],
+        "required": [
+          "product_offering_id",
+          "name",
+          "description",
+          "state",
+          "effective_from",
+          "effective_to",
+          "created_at",
+          "product_specification_id"
+        ],
         "properties": {
           "product_offering_id": {
             "type": "string",
@@ -2920,7 +3706,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -2935,7 +3724,9 @@
       },
       "ServiceSpecificationCreate": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -2949,7 +3740,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
@@ -2962,14 +3756,25 @@
             "$ref": "#/components/schemas/SpecificationState"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "ServiceSpecification": {
         "type": "object",
-        "required": ["service_specification_id", "name", "description", "state", "effective_from", "effective_to", "created_at"],
+        "required": [
+          "service_specification_id",
+          "name",
+          "description",
+          "state",
+          "effective_from",
+          "effective_to",
+          "created_at"
+        ],
         "properties": {
           "service_specification_id": {
             "type": "string",
@@ -2989,7 +3794,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -3000,7 +3808,9 @@
       },
       "ResourceSpecificationCreate": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -3014,7 +3824,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
@@ -3027,14 +3840,25 @@
             "$ref": "#/components/schemas/SpecificationState"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "ResourceSpecification": {
         "type": "object",
-        "required": ["resource_specification_id", "name", "description", "state", "effective_from", "effective_to", "created_at"],
+        "required": [
+          "resource_specification_id",
+          "name",
+          "description",
+          "state",
+          "effective_from",
+          "effective_to",
+          "created_at"
+        ],
         "properties": {
           "resource_specification_id": {
             "type": "string",
@@ -3054,7 +3878,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -3065,7 +3892,11 @@
       },
       "ServiceCreate": {
         "type": "object",
-        "required": ["name", "service_specification_id", "tenant_id"],
+        "required": [
+          "name",
+          "service_specification_id",
+          "tenant_id"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -3079,7 +3910,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "service_specification_id": {
@@ -3107,14 +3941,29 @@
             "$ref": "#/components/schemas/ServiceState"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "Service": {
         "type": "object",
-        "required": ["service_id", "name", "description", "state", "effective_from", "effective_to", "created_at", "service_specification_id", "product_offering_id", "tenant_id", "account_id"],
+        "required": [
+          "service_id",
+          "name",
+          "description",
+          "state",
+          "effective_from",
+          "effective_to",
+          "created_at",
+          "service_specification_id",
+          "product_offering_id",
+          "tenant_id",
+          "account_id"
+        ],
         "properties": {
           "service_id": {
             "type": "string",
@@ -3134,7 +3983,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -3146,7 +3998,10 @@
             "format": "uuid"
           },
           "product_offering_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "tenant_id": {
@@ -3154,13 +4009,19 @@
             "format": "uuid"
           },
           "account_id": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
       "ResourceCreate": {
         "type": "object",
-        "required": ["name", "resource_specification_id"],
+        "required": [
+          "name",
+          "resource_specification_id"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -3174,7 +4035,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "resource_specification_id": {
@@ -3191,14 +4055,26 @@
             "$ref": "#/components/schemas/ResourceState"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "Resource": {
         "type": "object",
-        "required": ["resource_id", "name", "description", "state", "effective_from", "effective_to", "created_at", "resource_specification_id"],
+        "required": [
+          "resource_id",
+          "name",
+          "description",
+          "state",
+          "effective_from",
+          "effective_to",
+          "created_at",
+          "resource_specification_id"
+        ],
         "properties": {
           "resource_id": {
             "type": "string",
@@ -3218,7 +4094,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -3233,7 +4112,10 @@
       },
       "ServiceResourceCreate": {
         "type": "object",
-        "required": ["resource_id", "relationship_role"],
+        "required": [
+          "resource_id",
+          "relationship_role"
+        ],
         "properties": {
           "resource_id": {
             "type": "string",
@@ -3246,7 +4128,12 @@
       },
       "ServiceResource": {
         "type": "object",
-        "required": ["service_id", "resource_id", "relationship_role", "created_at"],
+        "required": [
+          "service_id",
+          "resource_id",
+          "relationship_role",
+          "created_at"
+        ],
         "properties": {
           "service_id": {
             "type": "string",
@@ -3267,15 +4154,30 @@
       },
       "CustomerOrderState": {
         "type": "string",
-        "enum": ["acknowledged", "in_progress", "completed", "failed", "cancelled"]
+        "enum": [
+          "acknowledged",
+          "in_progress",
+          "completed",
+          "failed",
+          "cancelled"
+        ]
       },
       "ServiceOrderState": {
         "type": "string",
-        "enum": ["pending", "provisioning", "completed", "failed", "cancelled"]
+        "enum": [
+          "pending",
+          "provisioning",
+          "completed",
+          "failed",
+          "cancelled"
+        ]
       },
       "OrderItemInput": {
         "type": "object",
-        "required": ["name", "service_specification_id"],
+        "required": [
+          "name",
+          "service_specification_id"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -3302,7 +4204,12 @@
       },
       "CustomerOrderCreate": {
         "type": "object",
-        "required": ["tenant_id", "account_id", "idempotency_key", "items"],
+        "required": [
+          "tenant_id",
+          "account_id",
+          "idempotency_key",
+          "items"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -3327,7 +4234,19 @@
       },
       "ServiceOrder": {
         "type": "object",
-        "required": ["service_order_id", "customer_order_id", "service_id", "position", "name", "state", "attempt_count", "last_error", "resource_ids", "created_at", "updated_at"],
+        "required": [
+          "service_order_id",
+          "customer_order_id",
+          "service_id",
+          "position",
+          "name",
+          "state",
+          "attempt_count",
+          "last_error",
+          "resource_ids",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "service_order_id": {
             "type": "string",
@@ -3356,7 +4275,10 @@
             "minimum": 0
           },
           "last_error": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "resource_ids": {
             "type": "array",
@@ -3377,7 +4299,16 @@
       },
       "CustomerOrder": {
         "type": "object",
-        "required": ["customer_order_id", "tenant_id", "account_id", "idempotency_key", "state", "service_orders", "created_at", "updated_at"],
+        "required": [
+          "customer_order_id",
+          "tenant_id",
+          "account_id",
+          "idempotency_key",
+          "state",
+          "service_orders",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "customer_order_id": {
             "type": "string",
@@ -3414,7 +4345,14 @@
       },
       "OrderEvent": {
         "type": "object",
-        "required": ["order_event_id", "customer_order_id", "from_state", "to_state", "reason", "created_at"],
+        "required": [
+          "order_event_id",
+          "customer_order_id",
+          "from_state",
+          "to_state",
+          "reason",
+          "created_at"
+        ],
         "properties": {
           "order_event_id": {
             "type": "integer",
@@ -3425,14 +4363,27 @@
             "format": "uuid"
           },
           "from_state": {
-            "type": ["string", "null"],
-            "enum": ["acknowledged", "in_progress", "completed", "failed", "cancelled", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "acknowledged",
+              "in_progress",
+              "completed",
+              "failed",
+              "cancelled",
+              null
+            ]
           },
           "to_state": {
             "$ref": "#/components/schemas/CustomerOrderState"
           },
           "reason": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",
@@ -3442,27 +4393,56 @@
       },
       "Severity": {
         "type": "string",
-        "enum": ["info", "minor", "major", "critical"]
+        "enum": [
+          "info",
+          "minor",
+          "major",
+          "critical"
+        ]
       },
       "AlarmState": {
         "type": "string",
-        "enum": ["raised", "cleared"]
+        "enum": [
+          "raised",
+          "cleared"
+        ]
       },
       "AlarmGroupState": {
         "type": "string",
-        "enum": ["active", "resolved"]
+        "enum": [
+          "active",
+          "resolved"
+        ]
       },
       "TroubleTicketState": {
         "type": "string",
-        "enum": ["new", "acknowledged", "in_progress", "resolved", "closed"]
+        "enum": [
+          "new",
+          "acknowledged",
+          "in_progress",
+          "resolved",
+          "closed"
+        ]
       },
       "SLAStatus": {
         "type": "string",
-        "enum": ["on_track", "response_breached", "resolution_breached", "met"]
+        "enum": [
+          "on_track",
+          "response_breached",
+          "resolution_breached",
+          "met"
+        ]
       },
       "AlarmCreate": {
         "type": "object",
-        "required": ["source", "external_event_id", "tenant_id", "correlation_key", "severity", "message"],
+        "required": [
+          "source",
+          "external_event_id",
+          "tenant_id",
+          "correlation_key",
+          "severity",
+          "message"
+        ],
         "properties": {
           "source": {
             "type": "string",
@@ -3503,7 +4483,22 @@
       },
       "Alarm": {
         "type": "object",
-        "required": ["alarm_id", "alarm_group_id", "tenant_id", "correlation_key", "source", "external_event_id", "service_id", "resource_id", "severity", "message", "state", "raised_at", "cleared_at", "created_at"],
+        "required": [
+          "alarm_id",
+          "alarm_group_id",
+          "tenant_id",
+          "correlation_key",
+          "source",
+          "external_event_id",
+          "service_id",
+          "resource_id",
+          "severity",
+          "message",
+          "state",
+          "raised_at",
+          "cleared_at",
+          "created_at"
+        ],
         "properties": {
           "alarm_id": {
             "type": "string",
@@ -3527,11 +4522,17 @@
             "type": "string"
           },
           "service_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "resource_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "severity": {
@@ -3548,7 +4549,10 @@
             "format": "date-time"
           },
           "cleared_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -3559,7 +4563,19 @@
       },
       "AlarmGroup": {
         "type": "object",
-        "required": ["alarm_group_id", "tenant_id", "correlation_key", "state", "highest_severity", "alarm_count", "first_raised_at", "last_raised_at", "resolved_at", "created_at", "alarms"],
+        "required": [
+          "alarm_group_id",
+          "tenant_id",
+          "correlation_key",
+          "state",
+          "highest_severity",
+          "alarm_count",
+          "first_raised_at",
+          "last_raised_at",
+          "resolved_at",
+          "created_at",
+          "alarms"
+        ],
         "properties": {
           "alarm_group_id": {
             "type": "string",
@@ -3591,7 +4607,10 @@
             "format": "date-time"
           },
           "resolved_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -3608,7 +4627,11 @@
       },
       "SLAPolicyCreate": {
         "type": "object",
-        "required": ["name", "response_seconds", "resolution_seconds"],
+        "required": [
+          "name",
+          "response_seconds",
+          "resolution_seconds"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -3628,7 +4651,13 @@
       },
       "SLAPolicy": {
         "type": "object",
-        "required": ["sla_policy_id", "name", "response_seconds", "resolution_seconds", "created_at"],
+        "required": [
+          "sla_policy_id",
+          "name",
+          "response_seconds",
+          "resolution_seconds",
+          "created_at"
+        ],
         "properties": {
           "sla_policy_id": {
             "type": "string",
@@ -3653,7 +4682,11 @@
       },
       "TroubleTicketCreate": {
         "type": "object",
-        "required": ["alarm_group_id", "sla_policy_id", "title"],
+        "required": [
+          "alarm_group_id",
+          "sla_policy_id",
+          "title"
+        ],
         "properties": {
           "alarm_group_id": {
             "type": "string",
@@ -3689,7 +4722,26 @@
       },
       "TroubleTicket": {
         "type": "object",
-        "required": ["trouble_ticket_id", "alarm_group_id", "sla_policy_id", "title", "description", "owner", "severity", "state", "response_due_at", "resolution_due_at", "response_at", "resolved_at", "closed_at", "sla_status", "response_breached", "resolution_breached", "created_at", "updated_at"],
+        "required": [
+          "trouble_ticket_id",
+          "alarm_group_id",
+          "sla_policy_id",
+          "title",
+          "description",
+          "owner",
+          "severity",
+          "state",
+          "response_due_at",
+          "resolution_due_at",
+          "response_at",
+          "resolved_at",
+          "closed_at",
+          "sla_status",
+          "response_breached",
+          "resolution_breached",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "trouble_ticket_id": {
             "type": "string",
@@ -3727,15 +4779,24 @@
             "format": "date-time"
           },
           "response_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "resolved_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "closed_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "sla_status": {
@@ -3759,7 +4820,14 @@
       },
       "TroubleTicketEvent": {
         "type": "object",
-        "required": ["trouble_ticket_event_id", "trouble_ticket_id", "from_state", "to_state", "reason", "created_at"],
+        "required": [
+          "trouble_ticket_event_id",
+          "trouble_ticket_id",
+          "from_state",
+          "to_state",
+          "reason",
+          "created_at"
+        ],
         "properties": {
           "trouble_ticket_event_id": {
             "type": "integer",
@@ -3770,20 +4838,296 @@
             "format": "uuid"
           },
           "from_state": {
-            "type": ["string", "null"],
-            "enum": ["new", "acknowledged", "in_progress", "resolved", "closed", null]
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "new",
+              "acknowledged",
+              "in_progress",
+              "resolved",
+              "closed",
+              null
+            ]
           },
           "to_state": {
             "$ref": "#/components/schemas/TroubleTicketState"
           },
           "reason": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "created_at": {
             "type": "string",
             "format": "date-time"
           }
         }
+      },
+      "TMFError": {
+        "type": "object",
+        "description": "TMF-shaped error returned only by the /tmf-api routes; legacy catalogue routes keep the plain Error envelope.",
+        "required": [
+          "code",
+          "message",
+          "reason",
+          "@type"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "HTTP status code as a string."
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "@type": {
+            "type": "string",
+            "const": "Error"
+          }
+        }
+      },
+      "TMFTimePeriod": {
+        "type": "object",
+        "description": "Validity window stored as effective_from/effective_to. Timestamps are echoed at microsecond precision.",
+        "properties": {
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDateTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "TMFLifecycleStatus": {
+        "type": "string",
+        "description": "TMF620 lifecycle value mapped onto the SID state machine: In design=draft, Active=active, Retired=retired.",
+        "enum": [
+          "In design",
+          "Active",
+          "Retired"
+        ]
+      },
+      "TMFProductSpecificationRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "@type": {
+            "type": "string",
+            "const": "ProductSpecificationRef"
+          }
+        }
+      },
+      "TMFProductSpecification": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "description",
+          "lifecycleStatus",
+          "validFor",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lifecycleStatus": {
+            "$ref": "#/components/schemas/TMFLifecycleStatus"
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          },
+          "@type": {
+            "type": "string",
+            "const": "ProductSpecification"
+          }
+        }
+      },
+      "TMFProductSpecificationCreate": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "lifecycleStatus": {
+            "type": "string",
+            "enum": [
+              "In design"
+            ],
+            "description": "Optional on create; new specifications always start In design."
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          }
+        }
+      },
+      "TMFProductSpecificationPatch": {
+        "type": "object",
+        "minProperties": 1,
+        "description": "Only the supplied fields change. A validFor object replaces the whole window; an omitted startDateTime keeps the stored start and an omitted endDateTime clears it. Retired specifications are immutable.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "lifecycleStatus": {
+            "$ref": "#/components/schemas/TMFLifecycleStatus"
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TMFProductOffering": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "description",
+          "lifecycleStatus",
+          "isSellable",
+          "validFor",
+          "productSpecification",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lifecycleStatus": {
+            "$ref": "#/components/schemas/TMFLifecycleStatus"
+          },
+          "isSellable": {
+            "type": "boolean",
+            "description": "True only while the offering is Active."
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          },
+          "productSpecification": {
+            "$ref": "#/components/schemas/TMFProductSpecificationRef"
+          },
+          "@type": {
+            "type": "string",
+            "const": "ProductOffering"
+          }
+        }
+      },
+      "TMFProductOfferingCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "productSpecification"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "lifecycleStatus": {
+            "type": "string",
+            "enum": [
+              "In design"
+            ],
+            "description": "Optional on create; new offerings always start In design."
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          },
+          "productSpecification": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      },
+      "TMFProductOfferingPatch": {
+        "type": "object",
+        "minProperties": 1,
+        "description": "Only the supplied fields change. A validFor object replaces the whole window; an omitted startDateTime keeps the stored start and an omitted endDateTime clears it. Retired offerings are immutable.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "lifecycleStatus": {
+            "$ref": "#/components/schemas/TMFLifecycleStatus"
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          }
+        },
+        "additionalProperties": false
       }
     }
   }

@@ -1,8 +1,10 @@
-# TMF-aligned party and customer API
+# TMF-aligned APIs
 
 `services/identity` exposes TMF-aligned **TMF632 Party** (Individual and
 Organization) and **TMF629 Customer** resources alongside the legacy SID and
-admin routes. The contract is `api/openapi/identity.json` (tag `tmf`).
+admin routes (`api/openapi/identity.json`, tag `tmf`).
+`services/catalogue` exposes TMF-aligned **TMF620 Product Catalog**
+specifications and offerings (`api/openapi/catalogue.json`, tag `tmf`).
 
 This is an alignment slice, not a conformance claim. It covers the resource
 shapes and lifecycle the console needs, not the complete TM Forum schema,
@@ -116,3 +118,83 @@ keep null idempotency columns and are unaffected.
 TMF events, product, service and resource APIs, order APIs, attachment or
 consent management, and any conformance certification claim. Those are later
 Phase 3 slices.
+
+## TMF-aligned product catalog (TMF620)
+
+`services/catalogue` exposes ProductSpecification and ProductOffering on the
+existing admin-only HTTP facade (`:50065`). Base path:
+`/tmf-api/productCatalogManagement/v4`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/productSpecification` | Create a specification (starts `In design`) |
+| `GET` | `/productSpecification` | List specifications |
+| `GET` | `/productSpecification/{id}` | Read a specification |
+| `PATCH` | `/productSpecification/{id}` | Rename, re-describe, move lifecycle, or re-date |
+| `POST` | `/productOffering` | Create an offering against a specification |
+| `GET` | `/productOffering` | List offerings |
+| `GET` | `/productOffering/{id}` | Read an offering |
+| `PATCH` | `/productOffering/{id}` | Update an offering |
+
+These paths are relative to the base above; responses carry a relative `href`
+and a `@type` marker, like the party routes.
+
+### Storage mapping and lifecycle
+
+| TMF resource | SID storage |
+| --- | --- |
+| ProductSpecification | `catalogue.product_specifications` |
+| ProductOffering | `catalogue.product_offerings` (FK to the specification) |
+
+Lifecycle values are TMF620 names over the existing SID state machine:
+
+| TMF620 | SID state |
+| --- | --- |
+| `In design` | `draft` |
+| `Active` | `active` |
+| `Retired` | `retired` |
+
+Creation always starts `In design`, so `lifecycleStatus` other than `In design`
+is rejected. Allowed moves are `In design → Active`, `In design → Retired`, and
+`Active → Retired`; `Retired` is terminal and immutable at this slice. TMF620
+states the model does not carry (`In study`, `In test`, `Approved`, `Rejected`,
+`Obsolete`) are rejected rather than guessed.
+
+An offering is created only against an existing, non-retired specification.
+Moving an offering to `Active` additionally requires its specification to be
+`Active`. `isSellable` is true only while the offering is `Active`.
+
+`validFor` maps to `effective_from`/`effective_to` with the same replacement
+rules as the party resources. Retiring a resource without an explicit window
+closes it at the transition time.
+
+### Pagination, filtering and idempotency
+
+Lists accept `offset` (default 0) and `limit` (default 100, maximum 1000),
+return `X-Total-Count`, and are ordered by creation time. Filters:
+`lifecycleStatus` and exact `name` on both resources, plus
+`productSpecificationId` on offerings.
+
+Every `POST` requires `Idempotency-Key` (maximum 200 characters). The catalogue
+is global, so keys are unique per table rather than per tenant: an identical
+replay returns `200` with the existing resource, a changed payload `409`, and
+concurrent identical requests are arbitrated by the partial unique index
+(`product_specifications(idempotency_key)`, same for offerings). The
+fingerprint covers operation, name, description, requested window, and (for
+offerings) the specification id.
+
+### Scoping, errors and migration
+
+All TMF620 routes are admin-only; resellers and role `user` get `403`. Errors
+use the TMF-shaped JSON envelope (`code`, `message`, `reason`, `@type:
+"Error"`). Legacy catalogue routes keep their original snake_case payloads and
+plain `{"error": ...}` envelope.
+
+`services/catalogue/migrations/0005_tmf_catalog_api.sql` adds the nullable
+`idempotency_key` and `request_hash` columns plus partial unique indexes to
+`product_specifications` and `product_offerings`. Legacy SID writes leave them
+null and are unaffected.
+
+Catalog containers, pricing (`productOfferingPrice`), product-level pricing
+relationships, and TMF620 events remain out of scope. `rates` is a dial-prefix
+call-tariff table, not product pricing.

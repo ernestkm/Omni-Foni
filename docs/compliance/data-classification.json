@@ -4,62 +4,154 @@
     {
       "id": "popia-s10",
       "instrument": "POPIA s10",
-      "class_ids": ["cdr", "charging_financial", "charging_session", "billing_financial", "payment", "identity", "identity_session", "fraud_security", "fraud_configuration", "sbc_security", "report_artifact", "report_configuration", "notification_outbox", "configuration_catalogue_routing"]
+      "class_ids": [
+        "cdr",
+        "charging_financial",
+        "charging_session",
+        "billing_financial",
+        "payment",
+        "identity",
+        "identity_session",
+        "fraud_security",
+        "fraud_configuration",
+        "sbc_security",
+        "report_artifact",
+        "report_configuration",
+        "notification_outbox",
+        "configuration_catalogue_routing"
+      ]
     },
     {
       "id": "popia-s11",
       "instrument": "POPIA s11",
-      "class_ids": ["cdr", "charging_financial", "charging_session", "billing_financial", "payment", "identity", "identity_session", "fraud_security", "fraud_configuration", "sbc_security", "report_artifact", "report_configuration", "notification_outbox", "configuration_catalogue_routing"]
+      "class_ids": [
+        "cdr",
+        "charging_financial",
+        "charging_session",
+        "billing_financial",
+        "payment",
+        "identity",
+        "identity_session",
+        "fraud_security",
+        "fraud_configuration",
+        "sbc_security",
+        "report_artifact",
+        "report_configuration",
+        "notification_outbox",
+        "configuration_catalogue_routing"
+      ]
     },
     {
       "id": "popia-s19",
       "instrument": "POPIA s19",
-      "class_ids": ["cdr", "charging_financial", "identity", "identity_session", "fraud_security", "sbc_security", "report_artifact", "report_configuration", "notification_outbox"]
+      "class_ids": [
+        "cdr",
+        "charging_financial",
+        "identity",
+        "identity_session",
+        "fraud_security",
+        "sbc_security",
+        "report_artifact",
+        "report_configuration",
+        "notification_outbox"
+      ]
     },
     {
       "id": "popia-s22",
       "instrument": "POPIA s22",
-      "class_ids": ["cdr", "identity", "notification_outbox"]
+      "class_ids": [
+        "cdr",
+        "identity",
+        "notification_outbox"
+      ]
     },
     {
       "id": "popia-ss55-56",
       "instrument": "POPIA ss55-56",
-      "class_ids": ["identity", "identity_session"]
+      "class_ids": [
+        "identity",
+        "identity_session"
+      ]
     },
     {
       "id": "popia-s72",
       "instrument": "POPIA s72",
-      "class_ids": ["cdr", "charging_financial", "charging_session", "billing_financial", "payment", "identity", "identity_session", "fraud_security", "fraud_configuration", "sbc_security", "report_artifact", "report_configuration", "notification_outbox", "configuration_catalogue_routing"]
+      "class_ids": [
+        "cdr",
+        "charging_financial",
+        "charging_session",
+        "billing_financial",
+        "payment",
+        "identity",
+        "identity_session",
+        "fraud_security",
+        "fraud_configuration",
+        "sbc_security",
+        "report_artifact",
+        "report_configuration",
+        "notification_outbox",
+        "configuration_catalogue_routing"
+      ]
     },
     {
       "id": "rica-kyc",
       "instrument": "RICA subscriber verification assumption",
-      "class_ids": ["identity", "cdr"]
+      "class_ids": [
+        "identity",
+        "cdr"
+      ]
     },
     {
       "id": "rica-intercept",
       "instrument": "RICA lawful intercept assumption",
-      "class_ids": ["cdr", "sbc_security"]
+      "class_ids": [
+        "cdr",
+        "sbc_security"
+      ]
     },
     {
       "id": "icasa-licence",
       "instrument": "ICASA licence-classification assumption",
-      "class_ids": ["configuration_catalogue_routing"]
+      "class_ids": [
+        "configuration_catalogue_routing"
+      ]
     },
     {
       "id": "traffic-retention",
       "instrument": "Traffic-data retention assumption",
-      "class_ids": ["cdr", "billing_financial", "payment"]
+      "class_ids": [
+        "cdr",
+        "billing_financial",
+        "payment"
+      ]
     },
     {
       "id": "au-malabo",
       "instrument": "AU Malabo Convention alignment",
-      "class_ids": ["cdr", "charging_financial", "charging_session", "billing_financial", "payment", "identity", "identity_session", "fraud_security", "fraud_configuration", "sbc_security", "report_artifact", "report_configuration", "notification_outbox", "configuration_catalogue_routing"]
+      "class_ids": [
+        "cdr",
+        "charging_financial",
+        "charging_session",
+        "billing_financial",
+        "payment",
+        "identity",
+        "identity_session",
+        "fraud_security",
+        "fraud_configuration",
+        "sbc_security",
+        "report_artifact",
+        "report_configuration",
+        "notification_outbox",
+        "configuration_catalogue_routing"
+      ]
     },
     {
       "id": "ai-governance",
       "instrument": "AI governance",
-      "class_ids": ["fraud_security", "fraud_configuration"]
+      "class_ids": [
+        "fraud_security",
+        "fraud_configuration"
+      ]
     }
   ],
   "classes": [
@@ -94,31 +186,51 @@
           "system": "postgres",
           "database": "mediation",
           "table": "cdrs",
-          "columns": ["call_id", "account_id", "caller_id", "destination", "started_at"]
+          "columns": [
+            "call_id",
+            "account_id",
+            "caller_id",
+            "destination",
+            "started_at"
+          ]
         },
         {
           "system": "clickhouse",
           "database": "reports",
           "table": "cdrs",
-          "columns": ["call_id", "account_id", "caller_id", "destination", "started_at"]
+          "columns": [
+            "call_id",
+            "account_id",
+            "caller_id",
+            "destination",
+            "started_at"
+          ]
         },
         {
           "system": "kafka",
           "database": "",
           "table": "cdrs.raw",
-          "columns": ["payload"]
+          "columns": [
+            "payload"
+          ]
         },
         {
           "system": "kafka",
           "database": "",
           "table": "cdrs.normalized",
-          "columns": ["payload"]
+          "columns": [
+            "payload"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 90,
-        "evidence": ["services/mediation/main.go", "services/reports/main.go", "services/switching/main.go"],
+        "evidence": [
+          "services/mediation/main.go",
+          "services/reports/main.go",
+          "services/switching/main.go"
+        ],
         "counsel_required": true,
         "assumption": "Ninety days is an engineering default; statutory traffic-data and billing-retention periods need counsel confirmation."
       },
@@ -150,19 +262,31 @@
           "system": "postgres",
           "database": "charging",
           "table": "accounts",
-          "columns": ["account_id", "balance_minor", "credit_limit_minor"]
+          "columns": [
+            "account_id",
+            "balance_minor",
+            "credit_limit_minor"
+          ]
         },
         {
           "system": "postgres",
           "database": "charging",
           "table": "ledger",
-          "columns": ["account_id", "session_id", "delta_minor", "balance_after"]
+          "columns": [
+            "account_id",
+            "session_id",
+            "delta_minor",
+            "balance_after"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 2555,
-        "evidence": ["services/charging/migrations/0001_init.sql", "services/charging/main.go"],
+        "evidence": [
+          "services/charging/migrations/0001_init.sql",
+          "services/charging/main.go"
+        ],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."
       },
@@ -194,13 +318,20 @@
           "system": "postgres",
           "database": "charging",
           "table": "sessions",
-          "columns": ["session_id", "account_id", "started_at", "max_seconds"]
+          "columns": [
+            "session_id",
+            "account_id",
+            "started_at",
+            "max_seconds"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 90,
-        "evidence": ["services/charging/migrations/0001_init.sql"],
+        "evidence": [
+          "services/charging/migrations/0001_init.sql"
+        ],
         "counsel_required": false,
         "assumption": ""
       },
@@ -232,19 +363,31 @@
           "system": "postgres",
           "database": "billing",
           "table": "invoice_lines",
-          "columns": ["call_id", "account_id", "period", "amount_minor"]
+          "columns": [
+            "call_id",
+            "account_id",
+            "period",
+            "amount_minor"
+          ]
         },
         {
           "system": "postgres",
           "database": "billing",
           "table": "cdr_period_totals",
-          "columns": ["account_id", "period", "amount_minor"]
+          "columns": [
+            "account_id",
+            "period",
+            "amount_minor"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 2555,
-        "evidence": ["services/billing/migrations/0001_init.sql", "services/billing/biller.go"],
+        "evidence": [
+          "services/billing/migrations/0001_init.sql",
+          "services/billing/biller.go"
+        ],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."
       },
@@ -276,13 +419,22 @@
           "system": "postgres",
           "database": "payments",
           "table": "payments",
-          "columns": ["event_id", "gateway", "account_id", "amount_minor", "created_at"]
+          "columns": [
+            "event_id",
+            "gateway",
+            "account_id",
+            "amount_minor",
+            "created_at"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 2555,
-        "evidence": ["services/payments/migrations/0001_init.sql", "services/payments/main.go"],
+        "evidence": [
+          "services/payments/migrations/0001_init.sql",
+          "services/payments/main.go"
+        ],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."
       },
@@ -369,54 +521,115 @@
           "system": "postgres",
           "database": "identity",
           "table": "tenants",
-          "columns": ["tenant_id", "name", "parent_tenant_id"]
+          "columns": [
+            "tenant_id",
+            "name",
+            "parent_tenant_id"
+          ]
         },
         {
           "system": "postgres",
           "database": "identity",
           "table": "users",
-          "columns": ["user_id", "tenant_id", "email", "password_hash", "role"]
+          "columns": [
+            "user_id",
+            "tenant_id",
+            "email",
+            "password_hash",
+            "role"
+          ]
         },
         {
           "system": "postgres",
           "database": "identity",
           "table": "accounts",
-          "columns": ["account_id", "tenant_id", "billing_account_id"]
+          "columns": [
+            "account_id",
+            "tenant_id",
+            "billing_account_id"
+          ]
         },
         {
           "system": "postgres",
           "database": "identity",
           "table": "parties",
-          "columns": ["party_id", "tenant_id", "party_type", "display_name", "idempotency_key", "request_hash", "effective_from", "effective_to"]
+          "columns": [
+            "party_id",
+            "tenant_id",
+            "party_type",
+            "display_name",
+            "idempotency_key",
+            "request_hash",
+            "effective_from",
+            "effective_to"
+          ]
         },
         {
           "system": "postgres",
           "database": "identity",
           "table": "party_roles",
-          "columns": ["party_role_id", "party_id", "tenant_id", "role_type", "effective_from", "effective_to"]
+          "columns": [
+            "party_role_id",
+            "party_id",
+            "tenant_id",
+            "role_type",
+            "effective_from",
+            "effective_to"
+          ]
         },
         {
           "system": "postgres",
           "database": "identity",
           "table": "billing_accounts",
-          "columns": ["billing_account_id", "tenant_id", "party_id", "name", "state", "effective_from", "effective_to"]
+          "columns": [
+            "billing_account_id",
+            "tenant_id",
+            "party_id",
+            "name",
+            "state",
+            "effective_from",
+            "effective_to"
+          ]
         },
         {
           "system": "postgres",
           "database": "identity",
           "table": "account_access",
-          "columns": ["account_id", "user_id", "tenant_id", "access_role", "granted_by"]
+          "columns": [
+            "account_id",
+            "user_id",
+            "tenant_id",
+            "access_role",
+            "granted_by"
+          ]
         },
         {
           "system": "postgres",
           "database": "identity",
           "table": "commission_rules",
-          "columns": ["commission_rule_id", "tenant_id", "rate_bps", "effective_from", "effective_to", "created_by"]
+          "columns": [
+            "commission_rule_id",
+            "tenant_id",
+            "rate_bps",
+            "effective_from",
+            "effective_to",
+            "created_by"
+          ]
         }
       ],
       "retention": {
         "kind": "until_account_closure",
-        "evidence": ["services/identity/migrations/0001_init.sql", "services/identity/identity.go", "services/identity/migrations/0002_sid_identity.sql", "services/identity/sid.go", "services/identity/migrations/0003_commission_rules.sql", "services/identity/commission_rules.go", "services/identity/commission.go", "services/identity/migrations/0004_tmf_party_api.sql", "services/identity/tmf_party.go"],
+        "evidence": [
+          "services/identity/migrations/0001_init.sql",
+          "services/identity/identity.go",
+          "services/identity/migrations/0002_sid_identity.sql",
+          "services/identity/sid.go",
+          "services/identity/migrations/0003_commission_rules.sql",
+          "services/identity/commission_rules.go",
+          "services/identity/commission.go",
+          "services/identity/migrations/0004_tmf_party_api.sql",
+          "services/identity/tmf_party.go"
+        ],
         "counsel_required": true,
         "assumption": "Closure criteria and post-closure retention need counsel validation."
       },
@@ -448,13 +661,20 @@
           "system": "postgres",
           "database": "identity",
           "table": "sessions",
-          "columns": ["token", "user_id", "expires_at"]
+          "columns": [
+            "token",
+            "user_id",
+            "expires_at"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 1,
-        "evidence": ["services/identity/identity.go", "services/identity/migrations/0001_init.sql"],
+        "evidence": [
+          "services/identity/identity.go",
+          "services/identity/migrations/0001_init.sql"
+        ],
         "counsel_required": false,
         "assumption": ""
       },
@@ -491,31 +711,52 @@
           "system": "postgres",
           "database": "fraud",
           "table": "daily_usage",
-          "columns": ["account_id", "dest_prefix", "call_date", "call_count"]
+          "columns": [
+            "account_id",
+            "dest_prefix",
+            "call_date",
+            "call_count"
+          ]
         },
         {
           "system": "postgres",
           "database": "fraud",
           "table": "reservations",
-          "columns": ["call_id", "account_id", "caller_id", "destination"]
+          "columns": [
+            "call_id",
+            "account_id",
+            "caller_id",
+            "destination"
+          ]
         },
         {
           "system": "postgres",
           "database": "fraud",
           "table": "processed_cdrs",
-          "columns": ["call_id", "account_id"]
+          "columns": [
+            "call_id",
+            "account_id"
+          ]
         },
         {
           "system": "postgres",
           "database": "fraud",
           "table": "alerts",
-          "columns": ["call_id", "account_id", "score", "reasons"]
+          "columns": [
+            "call_id",
+            "account_id",
+            "score",
+            "reasons"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 365,
-        "evidence": ["services/fraud/migrations/0001_init.sql", "services/fraud/fraud.go"],
+        "evidence": [
+          "services/fraud/migrations/0001_init.sql",
+          "services/fraud/fraud.go"
+        ],
         "counsel_required": true,
         "assumption": "One year is an engineering default; counsel must confirm fraud-investigation retention needs."
       },
@@ -547,30 +788,47 @@
           "system": "postgres",
           "database": "fraud",
           "table": "fraud_controls",
-          "columns": ["key", "value"]
+          "columns": [
+            "key",
+            "value"
+          ]
         },
         {
           "system": "postgres",
           "database": "fraud",
           "table": "prefix_blocks",
-          "columns": ["prefix", "reason", "enabled"]
+          "columns": [
+            "prefix",
+            "reason",
+            "enabled"
+          ]
         },
         {
           "system": "postgres",
           "database": "fraud",
           "table": "cli_blocks",
-          "columns": ["caller_id", "reason", "enabled"]
+          "columns": [
+            "caller_id",
+            "reason",
+            "enabled"
+          ]
         },
         {
           "system": "postgres",
           "database": "fraud",
           "table": "risk_prefixes",
-          "columns": ["prefix", "risk", "enabled"]
+          "columns": [
+            "prefix",
+            "risk",
+            "enabled"
+          ]
         }
       ],
       "retention": {
         "kind": "until_deleted",
-        "evidence": ["services/fraud/migrations/0001_init.sql"],
+        "evidence": [
+          "services/fraud/migrations/0001_init.sql"
+        ],
         "counsel_required": false,
         "assumption": ""
       },
@@ -602,19 +860,29 @@
           "system": "postgres",
           "database": "sbc",
           "table": "auth_failures",
-          "columns": ["source_ip", "occurred_at"]
+          "columns": [
+            "source_ip",
+            "occurred_at"
+          ]
         },
         {
           "system": "postgres",
           "database": "sbc",
           "table": "active_calls",
-          "columns": ["call_id", "trunk_id", "started_at"]
+          "columns": [
+            "call_id",
+            "trunk_id",
+            "started_at"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 30,
-        "evidence": ["services/sbc/migrations/0001_init.sql", "services/sbc/sbc.go"],
+        "evidence": [
+          "services/sbc/migrations/0001_init.sql",
+          "services/sbc/sbc.go"
+        ],
         "counsel_required": false,
         "assumption": ""
       },
@@ -646,13 +914,22 @@
           "system": "postgres",
           "database": "reports_sched",
           "table": "report_artifacts",
-          "columns": ["artifact_id", "schedule_id", "slot_key", "recipient_email", "content"]
+          "columns": [
+            "artifact_id",
+            "schedule_id",
+            "slot_key",
+            "recipient_email",
+            "content"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 90,
-        "evidence": ["services/reports/main.go", "services/reports/migrations/0001_init.sql"],
+        "evidence": [
+          "services/reports/main.go",
+          "services/reports/migrations/0001_init.sql"
+        ],
         "counsel_required": true,
         "assumption": "Ninety days matches the current prune default; counsel must confirm artifact retention needs."
       },
@@ -684,12 +961,21 @@
           "system": "postgres",
           "database": "reports_sched",
           "table": "schedules",
-          "columns": ["schedule_id", "tenant_id", "created_by", "recipient_email", "kind"]
+          "columns": [
+            "schedule_id",
+            "tenant_id",
+            "created_by",
+            "recipient_email",
+            "kind"
+          ]
         }
       ],
       "retention": {
         "kind": "until_deleted",
-        "evidence": ["services/reports/migrations/0001_init.sql", "services/reports/main.go"],
+        "evidence": [
+          "services/reports/migrations/0001_init.sql",
+          "services/reports/main.go"
+        ],
         "counsel_required": false,
         "assumption": ""
       },
@@ -721,13 +1007,22 @@
           "system": "postgres",
           "database": "notifications",
           "table": "outbox",
-          "columns": ["artifact_id", "recipient_email", "status", "attempts", "created_at"]
+          "columns": [
+            "artifact_id",
+            "recipient_email",
+            "status",
+            "attempts",
+            "created_at"
+          ]
         }
       ],
       "retention": {
         "kind": "fixed_days",
         "days": 90,
-        "evidence": ["services/notifications/migrations/0001_init.sql", "services/notifications/main.go"],
+        "evidence": [
+          "services/notifications/migrations/0001_init.sql",
+          "services/notifications/main.go"
+        ],
         "counsel_required": true,
         "assumption": "Ninety days is an engineering default; counsel must confirm outbox retention needs."
       },
@@ -772,6 +1067,11 @@
           "field": "owner",
           "classification": "contact",
           "purpose": "Assign trouble-ticket ownership for incident response."
+        },
+        {
+          "field": "idempotency_key",
+          "classification": "security",
+          "purpose": "Deduplicate TMF620 product catalog create requests; the catalogue is global, so keys are unique per table. Request payloads are never stored."
         }
       ],
       "storage": [
@@ -779,138 +1079,292 @@
           "system": "postgres",
           "database": "catalogue",
           "table": "rates",
-          "columns": ["prefix", "rate_per_sec"]
+          "columns": [
+            "prefix",
+            "rate_per_sec"
+          ]
         },
         {
           "system": "postgres",
           "database": "routing",
           "table": "rules",
-          "columns": ["prefix", "trunk_id"]
+          "columns": [
+            "prefix",
+            "trunk_id"
+          ]
         },
         {
           "system": "postgres",
           "database": "routing",
           "table": "lcr_routes",
-          "columns": ["prefix", "trunk_id", "cost_minor"]
+          "columns": [
+            "prefix",
+            "trunk_id",
+            "cost_minor"
+          ]
         },
         {
           "system": "postgres",
           "database": "routing",
           "table": "trunks",
-          "columns": ["trunk_id", "target_uri", "enabled"]
+          "columns": [
+            "trunk_id",
+            "target_uri",
+            "enabled"
+          ]
         },
         {
           "system": "postgres",
           "database": "sbc",
           "table": "barring_rules",
-          "columns": ["direction", "prefix", "enabled"]
+          "columns": [
+            "direction",
+            "prefix",
+            "enabled"
+          ]
         },
         {
           "system": "postgres",
           "database": "sbc",
           "table": "trunk_limits",
-          "columns": ["trunk_id", "max_calls"]
+          "columns": [
+            "trunk_id",
+            "max_calls"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "product_specifications",
-          "columns": ["product_specification_id", "name", "state", "effective_from", "effective_to"]
+          "columns": [
+            "product_specification_id",
+            "name",
+            "state",
+            "effective_from",
+            "effective_to",
+            "idempotency_key",
+            "request_hash"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "product_offerings",
-          "columns": ["product_offering_id", "product_specification_id", "name", "state", "effective_from", "effective_to"]
+          "columns": [
+            "product_offering_id",
+            "product_specification_id",
+            "name",
+            "state",
+            "effective_from",
+            "effective_to",
+            "idempotency_key",
+            "request_hash"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "service_specifications",
-          "columns": ["service_specification_id", "name", "state", "effective_from", "effective_to"]
+          "columns": [
+            "service_specification_id",
+            "name",
+            "state",
+            "effective_from",
+            "effective_to"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "services",
-          "columns": ["service_id", "service_specification_id", "product_offering_id", "tenant_id", "account_id", "name", "state", "effective_from", "effective_to"]
+          "columns": [
+            "service_id",
+            "service_specification_id",
+            "product_offering_id",
+            "tenant_id",
+            "account_id",
+            "name",
+            "state",
+            "effective_from",
+            "effective_to"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "resource_specifications",
-          "columns": ["resource_specification_id", "name", "state", "effective_from", "effective_to"]
+          "columns": [
+            "resource_specification_id",
+            "name",
+            "state",
+            "effective_from",
+            "effective_to"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "resources",
-          "columns": ["resource_id", "resource_specification_id", "name", "state", "effective_from", "effective_to"]
+          "columns": [
+            "resource_id",
+            "resource_specification_id",
+            "name",
+            "state",
+            "effective_from",
+            "effective_to"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "service_resources",
-          "columns": ["service_id", "resource_id", "relationship_role"]
+          "columns": [
+            "service_id",
+            "resource_id",
+            "relationship_role"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "customer_orders",
-          "columns": ["customer_order_id", "tenant_id", "account_id", "idempotency_key", "request_hash", "state"]
+          "columns": [
+            "customer_order_id",
+            "tenant_id",
+            "account_id",
+            "idempotency_key",
+            "request_hash",
+            "state"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "service_orders",
-          "columns": ["service_order_id", "customer_order_id", "service_id", "position", "state", "attempt_count", "last_error"]
+          "columns": [
+            "service_order_id",
+            "customer_order_id",
+            "service_id",
+            "position",
+            "state",
+            "attempt_count",
+            "last_error"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "service_order_resources",
-          "columns": ["service_order_id", "resource_id"]
+          "columns": [
+            "service_order_id",
+            "resource_id"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "order_events",
-          "columns": ["order_event_id", "customer_order_id", "from_state", "to_state", "reason"]
+          "columns": [
+            "order_event_id",
+            "customer_order_id",
+            "from_state",
+            "to_state",
+            "reason"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "alarm_groups",
-          "columns": ["alarm_group_id", "tenant_id", "correlation_key", "state", "highest_severity", "alarm_count", "first_raised_at", "last_raised_at", "resolved_at"]
+          "columns": [
+            "alarm_group_id",
+            "tenant_id",
+            "correlation_key",
+            "state",
+            "highest_severity",
+            "alarm_count",
+            "first_raised_at",
+            "last_raised_at",
+            "resolved_at"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "alarms",
-          "columns": ["alarm_id", "alarm_group_id", "source", "external_event_id", "service_id", "resource_id", "severity", "message", "state", "raised_at", "cleared_at"]
+          "columns": [
+            "alarm_id",
+            "alarm_group_id",
+            "source",
+            "external_event_id",
+            "service_id",
+            "resource_id",
+            "severity",
+            "message",
+            "state",
+            "raised_at",
+            "cleared_at"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "sla_policies",
-          "columns": ["sla_policy_id", "name", "response_seconds", "resolution_seconds"]
+          "columns": [
+            "sla_policy_id",
+            "name",
+            "response_seconds",
+            "resolution_seconds"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "trouble_tickets",
-          "columns": ["trouble_ticket_id", "alarm_group_id", "sla_policy_id", "title", "owner", "severity", "state", "response_due_at", "resolution_due_at", "response_at", "resolved_at", "closed_at"]
+          "columns": [
+            "trouble_ticket_id",
+            "alarm_group_id",
+            "sla_policy_id",
+            "title",
+            "owner",
+            "severity",
+            "state",
+            "response_due_at",
+            "resolution_due_at",
+            "response_at",
+            "resolved_at",
+            "closed_at"
+          ]
         },
         {
           "system": "postgres",
           "database": "catalogue",
           "table": "trouble_ticket_events",
-          "columns": ["trouble_ticket_event_id", "trouble_ticket_id", "from_state", "to_state", "reason"]
+          "columns": [
+            "trouble_ticket_event_id",
+            "trouble_ticket_id",
+            "from_state",
+            "to_state",
+            "reason"
+          ]
         }
       ],
       "retention": {
         "kind": "until_deleted",
-        "evidence": ["services/catalogue/migrations/0001_init.sql", "services/routing/migrations/0001_init.sql", "services/sbc/migrations/0001_init.sql", "services/catalogue/migrations/0002_sid_inventory.sql", "services/catalogue/inventory.go", "services/catalogue/migrations/0003_order_orchestration.sql", "services/catalogue/orders.go", "services/catalogue/migrations/0004_assurance.sql", "services/catalogue/assurance.go", "services/catalogue/tickets.go"],
+        "evidence": [
+          "services/catalogue/migrations/0001_init.sql",
+          "services/routing/migrations/0001_init.sql",
+          "services/sbc/migrations/0001_init.sql",
+          "services/catalogue/migrations/0002_sid_inventory.sql",
+          "services/catalogue/inventory.go",
+          "services/catalogue/migrations/0003_order_orchestration.sql",
+          "services/catalogue/orders.go",
+          "services/catalogue/migrations/0004_assurance.sql",
+          "services/catalogue/assurance.go",
+          "services/catalogue/tickets.go",
+          "services/catalogue/migrations/0005_tmf_catalog_api.sql",
+          "services/catalogue/tmf_catalog.go"
+        ],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."
       },

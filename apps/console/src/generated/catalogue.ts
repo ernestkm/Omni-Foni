@@ -647,6 +647,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tmf-api/productCatalogManagement/v4/productSpecification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF620 ProductSpecifications
+         * @description Paginated list of product specifications.
+         */
+        get: operations["catalogue_listTMFProductSpecifications"];
+        put?: never;
+        /**
+         * Create a TMF620 ProductSpecification
+         * @description Idempotent by Idempotency-Key over the whole catalogue; a replay returns 200, a changed payload 409. New specifications start In design, so any lifecycleStatus other than In design is rejected. validFor defaults to starting now with no end.
+         */
+        post: operations["catalogue_createTMFProductSpecification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/productCatalogManagement/v4/productSpecification/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a TMF620 ProductSpecification
+         * @description Reads one product specification.
+         */
+        get: operations["catalogue_getTMFProductSpecification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a TMF620 ProductSpecification
+         * @description Updates name, description, lifecycleStatus and validFor. Lifecycle moves follow In design→Active→Retired (In design may retire directly); Retired is terminal. A validFor object replaces the whole window.
+         */
+        patch: operations["catalogue_patchTMFProductSpecification"];
+        trace?: never;
+    };
+    "/tmf-api/productCatalogManagement/v4/productOffering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF620 ProductOfferings
+         * @description Paginated list of product offerings, optionally filtered to one specification.
+         */
+        get: operations["catalogue_listTMFProductOfferings"];
+        put?: never;
+        /**
+         * Create a TMF620 ProductOffering
+         * @description Idempotent by Idempotency-Key over the whole catalogue. Requires an existing, non-retired productSpecification reference; new offerings start In design and are only sellable once Active.
+         */
+        post: operations["catalogue_createTMFProductOffering"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/productCatalogManagement/v4/productOffering/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a TMF620 ProductOffering
+         * @description Reads one product offering with its productSpecification reference.
+         */
+        get: operations["catalogue_getTMFProductOffering"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a TMF620 ProductOffering
+         * @description Updates name, description, lifecycleStatus and validFor. Activating an offering requires its product specification to be Active. Retired is terminal.
+         */
+        patch: operations["catalogue_patchTMFProductOffering"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1076,6 +1172,98 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        /** @description TMF-shaped error returned only by the /tmf-api routes; legacy catalogue routes keep the plain Error envelope. */
+        TMFError: {
+            /** @description HTTP status code as a string. */
+            code: string;
+            message: string;
+            reason: string;
+            /** @constant */
+            "@type": "Error";
+        };
+        /** @description Validity window stored as effective_from/effective_to. Timestamps are echoed at microsecond precision. */
+        TMFTimePeriod: {
+            /** Format: date-time */
+            startDateTime?: string;
+            /** Format: date-time */
+            endDateTime?: string | null;
+        };
+        /**
+         * @description TMF620 lifecycle value mapped onto the SID state machine: In design=draft, Active=active, Retired=retired.
+         * @enum {string}
+         */
+        TMFLifecycleStatus: "In design" | "Active" | "Retired";
+        TMFProductSpecificationRef: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            name: string;
+            /** @constant */
+            "@type": "ProductSpecificationRef";
+        };
+        TMFProductSpecification: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            name: string;
+            description: string;
+            lifecycleStatus: components["schemas"]["TMFLifecycleStatus"];
+            validFor: components["schemas"]["TMFTimePeriod"];
+            /** @constant */
+            "@type": "ProductSpecification";
+        };
+        TMFProductSpecificationCreate: {
+            name: string;
+            description?: string;
+            /**
+             * @description Optional on create; new specifications always start In design.
+             * @enum {string}
+             */
+            lifecycleStatus?: "In design";
+            validFor?: components["schemas"]["TMFTimePeriod"];
+        };
+        /** @description Only the supplied fields change. A validFor object replaces the whole window; an omitted startDateTime keeps the stored start and an omitted endDateTime clears it. Retired specifications are immutable. */
+        TMFProductSpecificationPatch: {
+            name?: string;
+            description?: string;
+            lifecycleStatus?: components["schemas"]["TMFLifecycleStatus"];
+            validFor?: components["schemas"]["TMFTimePeriod"];
+        };
+        TMFProductOffering: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            name: string;
+            description: string;
+            lifecycleStatus: components["schemas"]["TMFLifecycleStatus"];
+            /** @description True only while the offering is Active. */
+            isSellable: boolean;
+            validFor: components["schemas"]["TMFTimePeriod"];
+            productSpecification: components["schemas"]["TMFProductSpecificationRef"];
+            /** @constant */
+            "@type": "ProductOffering";
+        };
+        TMFProductOfferingCreate: {
+            name: string;
+            description?: string;
+            /**
+             * @description Optional on create; new offerings always start In design.
+             * @enum {string}
+             */
+            lifecycleStatus?: "In design";
+            validFor?: components["schemas"]["TMFTimePeriod"];
+            productSpecification: {
+                /** Format: uuid */
+                id: string;
+            };
+        };
+        /** @description Only the supplied fields change. A validFor object replaces the whole window; an omitted startDateTime keeps the stored start and an omitted endDateTime clears it. Retired offerings are immutable. */
+        TMFProductOfferingPatch: {
+            name?: string;
+            description?: string;
+            lifecycleStatus?: components["schemas"]["TMFLifecycleStatus"];
+            validFor?: components["schemas"]["TMFTimePeriod"];
+        };
     };
     responses: {
         /** @description Invalid identifier, filter, lifecycle field or JSON body */
@@ -1139,6 +1327,69 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Invalid body, identifier or query (TMF-shaped JSON error) */
+        TMFBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Missing, expired or invalid session token */
+        TMFUnauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description The caller is not an administrator */
+        TMFForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description The resource does not exist */
+        TMFNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Idempotency-Key reuse with a different payload, or an invalid lifecycle transition */
+        TMFConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Database failure */
+        TMFInternalError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Identity could not be reached to authorize the caller */
+        TMFDependencyError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
             };
         };
     };
@@ -2688,6 +2939,286 @@ export interface operations {
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listTMFProductSpecifications: {
+        parameters: {
+            query?: {
+                /** @description Exact TMF lifecycle state filter. */
+                lifecycleStatus?: components["schemas"]["TMFLifecycleStatus"];
+                /** @description Exact display-name match. */
+                name?: string;
+                /** @description Number of records to skip (default 0). */
+                offset?: number;
+                /** @description Page size (default 100, maximum 1000). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resources ordered by creation time; the total count is in X-Total-Count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductSpecification"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            500: components["responses"]["TMFInternalError"];
+            502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_createTMFProductSpecification: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFProductSpecificationCreate"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay of an identical request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductSpecification"];
+                };
+            };
+            /** @description Created ProductSpecification */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductSpecification"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+            502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_getTMFProductSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reads one product specification. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductSpecification"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+            502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_patchTMFProductSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFProductSpecificationPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductSpecification"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+            502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_listTMFProductOfferings: {
+        parameters: {
+            query?: {
+                /** @description Exact TMF lifecycle state filter. */
+                lifecycleStatus?: components["schemas"]["TMFLifecycleStatus"];
+                /** @description Exact display-name match. */
+                name?: string;
+                /** @description Only offerings for this product specification. */
+                productSpecificationId?: string;
+                /** @description Number of records to skip (default 0). */
+                offset?: number;
+                /** @description Page size (default 100, maximum 1000). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resources ordered by creation time; the total count is in X-Total-Count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOffering"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            500: components["responses"]["TMFInternalError"];
+            502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_createTMFProductOffering: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFProductOfferingCreate"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay of an identical request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOffering"];
+                };
+            };
+            /** @description Created ProductOffering */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOffering"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+            502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_getTMFProductOffering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reads one product offering with its productSpecification reference. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOffering"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+            502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_patchTMFProductOffering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFProductOfferingPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProductOffering"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+            502: components["responses"]["TMFDependencyError"];
         };
     };
 }

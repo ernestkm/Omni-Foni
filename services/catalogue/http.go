@@ -89,52 +89,64 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("GET /trouble-tickets/{id}", a.getTroubleTicket)
 	mux.HandleFunc("PATCH /trouble-tickets/{id}", a.patchTroubleTicket)
 	mux.HandleFunc("GET /trouble-tickets/{id}/events", a.listTroubleTicketEvents)
+	// TMF-aligned product catalog (Phase 3 slice two).
+	mux.HandleFunc("POST /tmf-api/productCatalogManagement/v4/productSpecification", a.CreateTMFProductSpecification)
+	mux.HandleFunc("GET /tmf-api/productCatalogManagement/v4/productSpecification", a.ListTMFProductSpecifications)
+	mux.HandleFunc("GET /tmf-api/productCatalogManagement/v4/productSpecification/{id}", a.GetTMFProductSpecification)
+	mux.HandleFunc("PATCH /tmf-api/productCatalogManagement/v4/productSpecification/{id}", a.PatchTMFProductSpecification)
+	mux.HandleFunc("POST /tmf-api/productCatalogManagement/v4/productOffering", a.CreateTMFProductOffering)
+	mux.HandleFunc("GET /tmf-api/productCatalogManagement/v4/productOffering", a.ListTMFProductOfferings)
+	mux.HandleFunc("GET /tmf-api/productCatalogManagement/v4/productOffering/{id}", a.GetTMFProductOffering)
+	mux.HandleFunc("PATCH /tmf-api/productCatalogManagement/v4/productOffering/{id}", a.PatchTMFProductOffering)
 	return mux
 }
 
-// authorize resolves the bearer token to an admin identity. It writes the
-// response and returns false when the caller may not proceed.
-func (a *httpAPI) authorize(w http.ResponseWriter, r *http.Request) bool {
+// verifyAdmin resolves the bearer token to an admin identity. A non-zero status
+// and its message are returned on failure so legacy and TMF routes can each
+// choose their own error shape.
+func (a *httpAPI) verifyAdmin(r *http.Request) (identityMe, int, string) {
 	h := r.Header.Get("Authorization")
 	const prefix = "Bearer "
 	if !strings.HasPrefix(h, prefix) {
-		writeErr(w, http.StatusUnauthorized, "unauthorized")
-		return false
+		return identityMe{}, http.StatusUnauthorized, "unauthorized"
 	}
 	token := strings.TrimSpace(strings.TrimPrefix(h, prefix))
 	if token == "" {
-		writeErr(w, http.StatusUnauthorized, "unauthorized")
-		return false
+		return identityMe{}, http.StatusUnauthorized, "unauthorized"
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.identityBase+"/me", nil)
 	if err != nil {
-		writeErr(w, http.StatusBadGateway, "identity unavailable")
-		return false
+		return identityMe{}, http.StatusBadGateway, "identity unavailable"
 	}
 	req.Header.Set("Authorization", prefix+token)
 	resp, err := a.client.Do(req)
 	if err != nil {
-		writeErr(w, http.StatusBadGateway, "identity unavailable")
-		return false
+		return identityMe{}, http.StatusBadGateway, "identity unavailable"
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusUnauthorized {
-		writeErr(w, http.StatusUnauthorized, "unauthorized")
-		return false
+		return identityMe{}, http.StatusUnauthorized, "unauthorized"
 	}
 	if resp.StatusCode != http.StatusOK {
-		writeErr(w, http.StatusBadGateway, "identity unavailable")
-		return false
+		return identityMe{}, http.StatusBadGateway, "identity unavailable"
 	}
 	var me identityMe
 	if err := json.NewDecoder(resp.Body).Decode(&me); err != nil {
-		writeErr(w, http.StatusBadGateway, "identity unavailable")
-		return false
+		return identityMe{}, http.StatusBadGateway, "identity unavailable"
 	}
 	if me.Role != "admin" {
-		writeErr(w, http.StatusForbidden, "admin role required")
+		return identityMe{}, http.StatusForbidden, "admin role required"
+	}
+	return me, 0, ""
+}
+
+// authorize resolves the bearer token to an admin identity. It writes the
+// response and returns false when the caller may not proceed.
+func (a *httpAPI) authorize(w http.ResponseWriter, r *http.Request) bool {
+	if _, status, message := a.verifyAdmin(r); status != 0 {
+		writeErr(w, status, message)
 		return false
 	}
 	return true

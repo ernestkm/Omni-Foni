@@ -15,8 +15,10 @@ parser dependency). Each document declares `x-omnifoni-service` naming the
 `services/<service>` directory whose registered routes it describes.
 
 `api/openapi/identity.json` also carries the TMF-aligned party and customer
-routes (tag `tmf`). Their semantics, storage mapping, and scoping are described
-in [`tmf.md`](tmf.md). That slice is TMF-aligned, not certified-conformant.
+routes (tag `tmf`), and `api/openapi/catalogue.json` carries the TMF-aligned
+product catalog routes (tag `tmf`). Their semantics, storage mapping, and
+scoping are described in [`tmf.md`](tmf.md). Those slices are TMF-aligned, not
+certified-conformant.
 
 ## What is frozen by the contract
 
