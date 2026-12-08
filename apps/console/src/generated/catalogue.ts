@@ -461,6 +461,192 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/alarms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List alarms */
+        get: operations["catalogue_listAlarms"];
+        put?: never;
+        /** Ingest an idempotent correlated alarm */
+        post: operations["catalogue_createAlarm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alarms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get an alarm */
+        get: operations["catalogue_getAlarm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alarms/{id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear an alarm and resolve its group when all alarms are clear */
+        post: operations["catalogue_clearAlarm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alarm-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List correlated alarm groups */
+        get: operations["catalogue_listAlarmGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alarm-groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get an alarm group and its alarms */
+        get: operations["catalogue_getAlarmGroup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sla-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List SLA policies */
+        get: operations["catalogue_listSLAPolicies"];
+        put?: never;
+        /** Create an SLA response and resolution policy */
+        post: operations["catalogue_createSLAPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sla-policies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get an SLA policy */
+        get: operations["catalogue_getSLAPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trouble-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List trouble tickets and current SLA status */
+        get: operations["catalogue_listTroubleTickets"];
+        put?: never;
+        /** Create one trouble ticket for an alarm group */
+        post: operations["catalogue_createTroubleTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trouble-tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get a trouble ticket and current SLA status */
+        get: operations["catalogue_getTroubleTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update trouble-ticket lifecycle or owner */
+        patch: operations["catalogue_patchTroubleTicket"];
+        trace?: never;
+    };
+    "/trouble-tickets/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** List append-only trouble-ticket events */
+        get: operations["catalogue_listTroubleTicketEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -744,6 +930,148 @@ export interface components {
             /** @enum {string|null} */
             from_state: "acknowledged" | "in_progress" | "completed" | "failed" | "cancelled" | null;
             to_state: components["schemas"]["CustomerOrderState"];
+            reason: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @enum {string} */
+        Severity: "info" | "minor" | "major" | "critical";
+        /** @enum {string} */
+        AlarmState: "raised" | "cleared";
+        /** @enum {string} */
+        AlarmGroupState: "active" | "resolved";
+        /** @enum {string} */
+        TroubleTicketState: "new" | "acknowledged" | "in_progress" | "resolved" | "closed";
+        /** @enum {string} */
+        SLAStatus: "on_track" | "response_breached" | "resolution_breached" | "met";
+        AlarmCreate: {
+            source: string;
+            external_event_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            correlation_key: string;
+            /** Format: uuid */
+            service_id?: string;
+            /** Format: uuid */
+            resource_id?: string;
+            severity: components["schemas"]["Severity"];
+            message: string;
+            /** Format: date-time */
+            raised_at?: string;
+        };
+        Alarm: {
+            /** Format: uuid */
+            alarm_id: string;
+            /** Format: uuid */
+            alarm_group_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            correlation_key: string;
+            source: string;
+            external_event_id: string;
+            /** Format: uuid */
+            service_id: string | null;
+            /** Format: uuid */
+            resource_id: string | null;
+            severity: components["schemas"]["Severity"];
+            message: string;
+            state: components["schemas"]["AlarmState"];
+            /** Format: date-time */
+            raised_at: string;
+            /** Format: date-time */
+            cleared_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AlarmGroup: {
+            /** Format: uuid */
+            alarm_group_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            correlation_key: string;
+            state: components["schemas"]["AlarmGroupState"];
+            highest_severity: components["schemas"]["Severity"];
+            alarm_count: number;
+            /** Format: date-time */
+            first_raised_at: string;
+            /** Format: date-time */
+            last_raised_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            alarms: components["schemas"]["Alarm"][];
+        };
+        SLAPolicyCreate: {
+            name: string;
+            /** Format: int64 */
+            response_seconds: number;
+            /** Format: int64 */
+            resolution_seconds: number;
+        };
+        SLAPolicy: {
+            /** Format: uuid */
+            sla_policy_id: string;
+            name: string;
+            /** Format: int64 */
+            response_seconds: number;
+            /** Format: int64 */
+            resolution_seconds: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TroubleTicketCreate: {
+            /** Format: uuid */
+            alarm_group_id: string;
+            /** Format: uuid */
+            sla_policy_id: string;
+            title: string;
+            description?: string;
+            owner?: string;
+        };
+        /** @description At least one field is required; closed tickets are terminal. */
+        TroubleTicketPatch: {
+            state?: components["schemas"]["TroubleTicketState"];
+            owner?: string;
+        };
+        TroubleTicket: {
+            /** Format: uuid */
+            trouble_ticket_id: string;
+            /** Format: uuid */
+            alarm_group_id: string;
+            /** Format: uuid */
+            sla_policy_id: string;
+            title: string;
+            description: string;
+            owner: string;
+            severity: components["schemas"]["Severity"];
+            state: components["schemas"]["TroubleTicketState"];
+            /** Format: date-time */
+            response_due_at: string;
+            /** Format: date-time */
+            resolution_due_at: string;
+            /** Format: date-time */
+            response_at: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            sla_status: components["schemas"]["SLAStatus"];
+            response_breached: boolean;
+            resolution_breached: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TroubleTicketEvent: {
+            /** Format: int64 */
+            trouble_ticket_event_id: number;
+            /** Format: uuid */
+            trouble_ticket_id: string;
+            /** @enum {string|null} */
+            from_state: "new" | "acknowledged" | "in_progress" | "resolved" | "closed" | null;
+            to_state: components["schemas"]["TroubleTicketState"];
             reason: string | null;
             /** Format: date-time */
             created_at: string;
@@ -1925,6 +2253,433 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listAlarms: {
+        parameters: {
+            query?: {
+                alarm_group_id?: string;
+                service_id?: string;
+                resource_id?: string;
+                tenant_id?: string;
+                state?: components["schemas"]["AlarmState"];
+                severity?: components["schemas"]["Severity"];
+                correlation_key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alarms ordered by raise time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alarm"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createAlarm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlarmCreate"];
+            };
+        };
+        responses: {
+            /** @description Identical alarm replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alarm"];
+                };
+            };
+            /** @description Alarm created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alarm"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getAlarm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alarm */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alarm"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_clearAlarm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared alarm */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alarm"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listAlarmGroups: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                correlation_key?: string;
+                state?: components["schemas"]["AlarmGroupState"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alarm groups with member alarms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlarmGroup"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getAlarmGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alarm group */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlarmGroup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listSLAPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Policies ordered by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SLAPolicy"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createSLAPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SLAPolicyCreate"];
+            };
+        };
+        responses: {
+            /** @description SLA policy created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SLAPolicy"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getSLAPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SLA policy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SLAPolicy"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listTroubleTickets: {
+        parameters: {
+            query?: {
+                alarm_group_id?: string;
+                sla_policy_id?: string;
+                state?: components["schemas"]["TroubleTicketState"];
+                owner?: string;
+                sla_status?: components["schemas"]["SLAStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trouble tickets ordered by creation time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TroubleTicket"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createTroubleTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TroubleTicketCreate"];
+            };
+        };
+        responses: {
+            /** @description Identical ticket replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TroubleTicket"];
+                };
+            };
+            /** @description Trouble ticket created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TroubleTicket"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getTroubleTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trouble ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TroubleTicket"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchTroubleTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TroubleTicketPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated trouble ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TroubleTicket"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listTroubleTicketEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ticket events in transition order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TroubleTicketEvent"][];
                 };
             };
             400: components["responses"]["BadRequest"];

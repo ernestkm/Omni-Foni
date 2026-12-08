@@ -725,7 +725,7 @@
     },
     {
       "id": "configuration_catalogue_routing",
-      "purpose": "Maintain rates, SID product/service/resource catalogue, inventory, and order orchestration, dial plans, LCR routes, trunks, and SBC policy configuration.",
+      "purpose": "Maintain rates, SID product/service/resource catalogue, inventory, order orchestration, and assurance, dial plans, LCR routes, trunks, and SBC policy configuration.",
       "lawful_basis": "POPIA s11(1)(f) legitimate interest",
       "personal_data": [
         {
@@ -752,6 +752,16 @@
           "field": "account_id",
           "classification": "identifier",
           "purpose": "Associate service inventory with a charging account when supplied."
+        },
+        {
+          "field": "correlation_key",
+          "classification": "network",
+          "purpose": "Correlated service or resource fault events into one assurance group."
+        },
+        {
+          "field": "owner",
+          "classification": "contact",
+          "purpose": "Assign trouble-ticket ownership for incident response."
         }
       ],
       "storage": [
@@ -856,11 +866,41 @@
           "database": "catalogue",
           "table": "order_events",
           "columns": ["order_event_id", "customer_order_id", "from_state", "to_state", "reason"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "alarm_groups",
+          "columns": ["alarm_group_id", "tenant_id", "correlation_key", "state", "highest_severity", "alarm_count", "first_raised_at", "last_raised_at", "resolved_at"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "alarms",
+          "columns": ["alarm_id", "alarm_group_id", "source", "external_event_id", "service_id", "resource_id", "severity", "message", "state", "raised_at", "cleared_at"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "sla_policies",
+          "columns": ["sla_policy_id", "name", "response_seconds", "resolution_seconds"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "trouble_tickets",
+          "columns": ["trouble_ticket_id", "alarm_group_id", "sla_policy_id", "title", "owner", "severity", "state", "response_due_at", "resolution_due_at", "response_at", "resolved_at", "closed_at"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "trouble_ticket_events",
+          "columns": ["trouble_ticket_event_id", "trouble_ticket_id", "from_state", "to_state", "reason"]
         }
       ],
       "retention": {
         "kind": "until_deleted",
-        "evidence": ["services/catalogue/migrations/0001_init.sql", "services/routing/migrations/0001_init.sql", "services/sbc/migrations/0001_init.sql", "services/catalogue/migrations/0002_sid_inventory.sql", "services/catalogue/inventory.go", "services/catalogue/migrations/0003_order_orchestration.sql", "services/catalogue/orders.go"],
+        "evidence": ["services/catalogue/migrations/0001_init.sql", "services/routing/migrations/0001_init.sql", "services/sbc/migrations/0001_init.sql", "services/catalogue/migrations/0002_sid_inventory.sql", "services/catalogue/inventory.go", "services/catalogue/migrations/0003_order_orchestration.sql", "services/catalogue/orders.go", "services/catalogue/migrations/0004_assurance.sql", "services/catalogue/assurance.go", "services/catalogue/tickets.go"],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."
       },
