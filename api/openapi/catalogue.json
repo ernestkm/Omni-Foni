@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni catalogue facade",
-    "version": "1.0.0",
-    "description": "Admin-only rate management served by services/catalogue. Rates are global (not tenant scoped) and rate_per_sec is numeric minor units per second as text to preserve scale."
+    "version": "1.1.0",
+    "description": "Admin-only rate management and SID catalogue/inventory served by services/catalogue. Rates are global and rate_per_sec is numeric minor units per second as text. Inventory uses effective-dated lifecycle state machines; tenant_id and account_id are cross-context identifiers."
   },
   "x-omnifoni-service": "catalogue",
   "x-omnifoni-upstream": "catalogue:50065",
@@ -13,8 +13,16 @@
       "description": "Operator console edge prefix (Vite dev proxy and Caddy prod rewrite)"
     }
   ],
-  "security": [{ "bearerAuth": [] }],
-  "tags": [{ "name": "catalogue" }],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "catalogue"
+    }
+  ],
   "paths": {
     "/healthz": {
       "get": {
@@ -23,7 +31,9 @@
         "summary": "Liveness probe",
         "security": [],
         "responses": {
-          "200": { "description": "Service is up (empty body)" }
+          "200": {
+            "description": "Service is up (empty body)"
+          }
         }
       }
     },
@@ -38,13 +48,20 @@
             "in": "query",
             "required": false,
             "description": "Return rates whose prefix starts with this string",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           },
           {
             "name": "limit",
             "in": "query",
             "required": false,
-            "schema": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 200 }
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 200
+            }
           }
         ],
         "responses": {
@@ -52,14 +69,24 @@
             "description": "Rates ordered by prefix",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/RateList" }
+                "schema": {
+                  "$ref": "#/components/schemas/RateList"
+                }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "500": { "$ref": "#/components/responses/InternalError" },
-          "502": { "$ref": "#/components/responses/DependencyError" }
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
         }
       },
       "post": {
@@ -70,7 +97,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/Rate" }
+              "schema": {
+                "$ref": "#/components/schemas/Rate"
+              }
             }
           }
         },
@@ -79,15 +108,27 @@
             "description": "Rate stored",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Rate" }
+                "schema": {
+                  "$ref": "#/components/schemas/Rate"
+                }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "500": { "$ref": "#/components/responses/InternalError" },
-          "502": { "$ref": "#/components/responses/DependencyError" }
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
         }
       }
     },
@@ -101,17 +142,1370 @@
             "name": "prefix",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "pattern": "^\\+?\\d{1,20}$" }
+            "schema": {
+              "type": "string",
+              "pattern": "^\\+?\\d{1,20}$"
+            }
           }
         ],
         "responses": {
-          "204": { "description": "Rate deleted" },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "500": { "$ref": "#/components/responses/InternalError" },
-          "502": { "$ref": "#/components/responses/DependencyError" }
+          "204": {
+            "description": "Rate deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/product-specifications": {
+      "post": {
+        "operationId": "catalogue_createProductSpecification",
+        "tags": ["catalogue"],
+        "summary": "Create product specification",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductSpecificationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ProductSpecification created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listProductSpecifications",
+        "tags": ["catalogue"],
+        "summary": "List productspecification inventory",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SpecificationState"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory ordered by creation time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductSpecification"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/product-specifications/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getProductSpecification",
+        "tags": ["catalogue"],
+        "summary": "Get productspecification by ID",
+        "responses": {
+          "200": {
+            "description": "ProductSpecification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchProductSpecification",
+        "tags": ["catalogue"],
+        "summary": "Update productspecification lifecycle or effective window",
+        "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductSpecificationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated productspecification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/product-offerings": {
+      "post": {
+        "operationId": "catalogue_createProductOffering",
+        "tags": ["catalogue"],
+        "summary": "Create product offering",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductOfferingCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ProductOffering created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOffering"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listProductOfferings",
+        "tags": ["catalogue"],
+        "summary": "List productoffering inventory",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SpecificationState"
+            }
+          },
+          {
+            "name": "product_specification_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory ordered by creation time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOffering"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/product-offerings/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getProductOffering",
+        "tags": ["catalogue"],
+        "summary": "Get productoffering by ID",
+        "responses": {
+          "200": {
+            "description": "ProductOffering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOffering"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchProductOffering",
+        "tags": ["catalogue"],
+        "summary": "Update productoffering lifecycle or effective window",
+        "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductOfferingPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated productoffering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOffering"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/service-specifications": {
+      "post": {
+        "operationId": "catalogue_createServiceSpecification",
+        "tags": ["catalogue"],
+        "summary": "Create service specification",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceSpecificationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ServiceSpecification created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listServiceSpecifications",
+        "tags": ["catalogue"],
+        "summary": "List servicespecification inventory",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SpecificationState"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory ordered by creation time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceSpecification"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/service-specifications/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getServiceSpecification",
+        "tags": ["catalogue"],
+        "summary": "Get servicespecification by ID",
+        "responses": {
+          "200": {
+            "description": "ServiceSpecification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchServiceSpecification",
+        "tags": ["catalogue"],
+        "summary": "Update servicespecification lifecycle or effective window",
+        "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceSpecificationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated servicespecification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/resource-specifications": {
+      "post": {
+        "operationId": "catalogue_createResourceSpecification",
+        "tags": ["catalogue"],
+        "summary": "Create resource specification",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourceSpecificationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ResourceSpecification created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listResourceSpecifications",
+        "tags": ["catalogue"],
+        "summary": "List resourcespecification inventory",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SpecificationState"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory ordered by creation time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResourceSpecification"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/resource-specifications/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getResourceSpecification",
+        "tags": ["catalogue"],
+        "summary": "Get resourcespecification by ID",
+        "responses": {
+          "200": {
+            "description": "ResourceSpecification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchResourceSpecification",
+        "tags": ["catalogue"],
+        "summary": "Update resourcespecification lifecycle or effective window",
+        "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourceSpecificationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated resourcespecification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceSpecification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/services": {
+      "post": {
+        "operationId": "catalogue_createService",
+        "tags": ["catalogue"],
+        "summary": "Create service",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Service created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Service"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listServices",
+        "tags": ["catalogue"],
+        "summary": "List service inventory",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ServiceState"
+            }
+          },
+          {
+            "name": "service_specification_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "product_offering_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory ordered by creation time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Service"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/services/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getService",
+        "tags": ["catalogue"],
+        "summary": "Get service by ID",
+        "responses": {
+          "200": {
+            "description": "Service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Service"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchService",
+        "tags": ["catalogue"],
+        "summary": "Update service lifecycle or effective window",
+        "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Service"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/resources": {
+      "post": {
+        "operationId": "catalogue_createResource",
+        "tags": ["catalogue"],
+        "summary": "Create resource",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resource created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listResources",
+        "tags": ["catalogue"],
+        "summary": "List resource inventory",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ResourceState"
+            }
+          },
+          {
+            "name": "resource_specification_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory ordered by creation time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Resource"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/resources/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getResource",
+        "tags": ["catalogue"],
+        "summary": "Get resource by ID",
+        "responses": {
+          "200": {
+            "description": "Resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchResource",
+        "tags": ["catalogue"],
+        "summary": "Update resource lifecycle or effective window",
+        "description": "Only state and effective_to are mutable. Terminal states reject every later patch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourcePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/services/{service_id}/resources": {
+      "parameters": [
+        {
+          "name": "service_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_listServiceResources",
+        "tags": ["catalogue"],
+        "summary": "List resources linked to a service",
+        "responses": {
+          "200": {
+            "description": "Links ordered by resource ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceResource"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "catalogue_putServiceResource",
+        "tags": ["catalogue"],
+        "summary": "Link a resource to a service or update its relationship role",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceResourceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Service-resource link stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/services/{service_id}/resources/{resource_id}": {
+      "parameters": [
+        {
+          "name": "service_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "resource_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "catalogue_deleteServiceResource",
+        "tags": ["catalogue"],
+        "summary": "Remove a service-resource link",
+        "responses": {
+          "204": {
+            "description": "Link removed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
         }
       }
     }
@@ -126,39 +1520,73 @@
     },
     "responses": {
       "BadRequest": {
-        "description": "Invalid prefix, rate or JSON body",
+        "description": "Invalid identifier, filter, lifecycle field or JSON body",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
         }
       },
       "Unauthorized": {
         "description": "Missing or invalid session token",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
         }
       },
       "Forbidden": {
         "description": "Role is not admin",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
         }
       },
       "NotFound": {
-        "description": "No rate with that exact prefix",
+        "description": "The requested catalogue or inventory resource does not exist",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
         }
       },
       "InternalError": {
         "description": "Database failure",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
         }
       },
       "DependencyError": {
         "description": "Identity could not be reached",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Lifecycle transition or reference-state conflict",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
         }
       }
     },
@@ -167,7 +1595,9 @@
         "type": "object",
         "required": ["error"],
         "properties": {
-          "error": { "type": "string" }
+          "error": {
+            "type": "string"
+          }
         }
       },
       "Rate": {
@@ -190,8 +1620,501 @@
         "type": "object",
         "required": ["rates", "count"],
         "properties": {
-          "rates": { "type": "array", "items": { "$ref": "#/components/schemas/Rate" } },
-          "count": { "type": "integer" }
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rate"
+            }
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "SpecificationState": {
+        "type": "string",
+        "enum": ["draft", "active", "retired"]
+      },
+      "ServiceState": {
+        "type": "string",
+        "enum": ["pending", "active", "suspended", "terminated"]
+      },
+      "ResourceState": {
+        "type": "string",
+        "enum": ["available", "reserved", "active", "retired"]
+      },
+      "RelationshipRole": {
+        "type": "string",
+        "enum": ["primary", "supporting"]
+      },
+      "ProductSpecificationCreate": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "ProductSpecificationPatch": {
+        "type": "object",
+        "description": "At least one field is required; all other inventory fields are immutable.",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/SpecificationState"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "ProductSpecification": {
+        "type": "object",
+        "required": ["product_specification_id", "name", "description", "state", "effective_from", "effective_to", "created_at"],
+        "properties": {
+          "product_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SpecificationState"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProductOfferingCreate": {
+        "type": "object",
+        "required": ["name", "product_specification_id"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "product_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ProductOfferingPatch": {
+        "type": "object",
+        "description": "At least one field is required; all other inventory fields are immutable.",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/SpecificationState"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "ProductOffering": {
+        "type": "object",
+        "required": ["product_offering_id", "name", "description", "state", "effective_from", "effective_to", "created_at", "product_specification_id"],
+        "properties": {
+          "product_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SpecificationState"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "product_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ServiceSpecificationCreate": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "ServiceSpecificationPatch": {
+        "type": "object",
+        "description": "At least one field is required; all other inventory fields are immutable.",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/SpecificationState"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "ServiceSpecification": {
+        "type": "object",
+        "required": ["service_specification_id", "name", "description", "state", "effective_from", "effective_to", "created_at"],
+        "properties": {
+          "service_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SpecificationState"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResourceSpecificationCreate": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "ResourceSpecificationPatch": {
+        "type": "object",
+        "description": "At least one field is required; all other inventory fields are immutable.",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/SpecificationState"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "ResourceSpecification": {
+        "type": "object",
+        "required": ["resource_specification_id", "name", "description", "state", "effective_from", "effective_to", "created_at"],
+        "properties": {
+          "resource_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SpecificationState"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ServiceCreate": {
+        "type": "object",
+        "required": ["name", "service_specification_id", "tenant_id"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "service_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ServicePatch": {
+        "type": "object",
+        "description": "At least one field is required; all other inventory fields are immutable.",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ServiceState"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "Service": {
+        "type": "object",
+        "required": ["service_id", "name", "description", "state", "effective_from", "effective_to", "created_at", "service_specification_id", "product_offering_id", "tenant_id", "account_id"],
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ServiceState"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "product_offering_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_id": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ResourceCreate": {
+        "type": "object",
+        "required": ["name", "resource_specification_id"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "resource_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ResourcePatch": {
+        "type": "object",
+        "description": "At least one field is required; all other inventory fields are immutable.",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ResourceState"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "Resource": {
+        "type": "object",
+        "required": ["resource_id", "name", "description", "state", "effective_from", "effective_to", "created_at", "resource_specification_id"],
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ResourceState"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resource_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ServiceResourceCreate": {
+        "type": "object",
+        "required": ["resource_id", "relationship_role"],
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship_role": {
+            "$ref": "#/components/schemas/RelationshipRole"
+          }
+        }
+      },
+      "ServiceResource": {
+        "type": "object",
+        "required": ["service_id", "resource_id", "relationship_role", "created_at"],
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship_role": {
+            "$ref": "#/components/schemas/RelationshipRole"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       }
     }

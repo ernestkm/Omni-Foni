@@ -2,23 +2,28 @@ package main
 
 import (
 	"context"
+	"io/fs"
 	"testing"
 )
 
-// TestMigrationsAreLedgered pins the dbmigrate wiring: the embedded bootstrap
-// migration is recorded once and a second boot applies nothing.
+// TestMigrationsAreLedgered pins the dbmigrate wiring: every embedded migration
+// is recorded once and a second boot applies nothing.
 func TestMigrationsAreLedgered(t *testing.T) {
 	ctx := context.Background()
+	files, err := fs.Glob(migrationsFS, "migrations/*.sql")
+	if err != nil {
+		t.Fatalf("list migrations: %v", err)
+	}
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	if got := ledgerCount(t, ctx); got != 1 {
-		t.Fatalf("schema_migrations rows = %d, want 1", got)
+	if got := ledgerCount(t, ctx); got != len(files) {
+		t.Fatalf("schema_migrations rows = %d, want %d", got, len(files))
 	}
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatalf("second migrate: %v", err)
 	}
-	if got := ledgerCount(t, ctx); got != 1 {
+	if got := ledgerCount(t, ctx); got != len(files) {
 		t.Fatalf("second boot re-applied migrations: rows = %d", got)
 	}
 }

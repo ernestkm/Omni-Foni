@@ -725,7 +725,7 @@
     },
     {
       "id": "configuration_catalogue_routing",
-      "purpose": "Maintain rates, dial plans, LCR routes, trunks, and SBC policy configuration.",
+      "purpose": "Maintain rates, SID product/service/resource catalogue and inventory, dial plans, LCR routes, trunks, and SBC policy configuration.",
       "lawful_basis": "POPIA s11(1)(f) legitimate interest",
       "personal_data": [
         {
@@ -742,6 +742,16 @@
           "field": "rate_per_sec",
           "classification": "financial",
           "purpose": "Price calls in minor units per second."
+        },
+        {
+          "field": "tenant_id",
+          "classification": "identifier",
+          "purpose": "Associate service inventory with the owning tenant."
+        },
+        {
+          "field": "account_id",
+          "classification": "identifier",
+          "purpose": "Associate service inventory with a charging account when supplied."
         }
       ],
       "storage": [
@@ -780,11 +790,53 @@
           "database": "sbc",
           "table": "trunk_limits",
           "columns": ["trunk_id", "max_calls"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "product_specifications",
+          "columns": ["product_specification_id", "name", "state", "effective_from", "effective_to"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "product_offerings",
+          "columns": ["product_offering_id", "product_specification_id", "name", "state", "effective_from", "effective_to"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "service_specifications",
+          "columns": ["service_specification_id", "name", "state", "effective_from", "effective_to"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "services",
+          "columns": ["service_id", "service_specification_id", "product_offering_id", "tenant_id", "account_id", "name", "state", "effective_from", "effective_to"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "resource_specifications",
+          "columns": ["resource_specification_id", "name", "state", "effective_from", "effective_to"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "resources",
+          "columns": ["resource_id", "resource_specification_id", "name", "state", "effective_from", "effective_to"]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "service_resources",
+          "columns": ["service_id", "resource_id", "relationship_role"]
         }
       ],
       "retention": {
         "kind": "until_deleted",
-        "evidence": ["services/catalogue/migrations/0001_init.sql", "services/routing/migrations/0001_init.sql", "services/sbc/migrations/0001_init.sql"],
+        "evidence": ["services/catalogue/migrations/0001_init.sql", "services/routing/migrations/0001_init.sql", "services/sbc/migrations/0001_init.sql", "services/catalogue/migrations/0002_sid_inventory.sql", "services/catalogue/inventory.go"],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."
       },

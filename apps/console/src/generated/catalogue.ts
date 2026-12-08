@@ -56,6 +56,292 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/product-specifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List productspecification inventory */
+        get: operations["catalogue_listProductSpecifications"];
+        put?: never;
+        /** Create product specification */
+        post: operations["catalogue_createProductSpecification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product-specifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get productspecification by ID */
+        get: operations["catalogue_getProductSpecification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update productspecification lifecycle or effective window
+         * @description Only state and effective_to are mutable. Terminal states reject every later patch.
+         */
+        patch: operations["catalogue_patchProductSpecification"];
+        trace?: never;
+    };
+    "/product-offerings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List productoffering inventory */
+        get: operations["catalogue_listProductOfferings"];
+        put?: never;
+        /** Create product offering */
+        post: operations["catalogue_createProductOffering"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product-offerings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get productoffering by ID */
+        get: operations["catalogue_getProductOffering"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update productoffering lifecycle or effective window
+         * @description Only state and effective_to are mutable. Terminal states reject every later patch.
+         */
+        patch: operations["catalogue_patchProductOffering"];
+        trace?: never;
+    };
+    "/service-specifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List servicespecification inventory */
+        get: operations["catalogue_listServiceSpecifications"];
+        put?: never;
+        /** Create service specification */
+        post: operations["catalogue_createServiceSpecification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-specifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get servicespecification by ID */
+        get: operations["catalogue_getServiceSpecification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update servicespecification lifecycle or effective window
+         * @description Only state and effective_to are mutable. Terminal states reject every later patch.
+         */
+        patch: operations["catalogue_patchServiceSpecification"];
+        trace?: never;
+    };
+    "/resource-specifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List resourcespecification inventory */
+        get: operations["catalogue_listResourceSpecifications"];
+        put?: never;
+        /** Create resource specification */
+        post: operations["catalogue_createResourceSpecification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resource-specifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get resourcespecification by ID */
+        get: operations["catalogue_getResourceSpecification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update resourcespecification lifecycle or effective window
+         * @description Only state and effective_to are mutable. Terminal states reject every later patch.
+         */
+        patch: operations["catalogue_patchResourceSpecification"];
+        trace?: never;
+    };
+    "/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List service inventory */
+        get: operations["catalogue_listServices"];
+        put?: never;
+        /** Create service */
+        post: operations["catalogue_createService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get service by ID */
+        get: operations["catalogue_getService"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update service lifecycle or effective window
+         * @description Only state and effective_to are mutable. Terminal states reject every later patch.
+         */
+        patch: operations["catalogue_patchService"];
+        trace?: never;
+    };
+    "/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List resource inventory */
+        get: operations["catalogue_listResources"];
+        put?: never;
+        /** Create resource */
+        post: operations["catalogue_createResource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get resource by ID */
+        get: operations["catalogue_getResource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update resource lifecycle or effective window
+         * @description Only state and effective_to are mutable. Terminal states reject every later patch.
+         */
+        patch: operations["catalogue_patchResource"];
+        trace?: never;
+    };
+    "/services/{service_id}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        /** List resources linked to a service */
+        get: operations["catalogue_listServiceResources"];
+        put?: never;
+        /** Link a resource to a service or update its relationship role */
+        post: operations["catalogue_putServiceResource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{service_id}/resources/{resource_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a service-resource link */
+        delete: operations["catalogue_deleteServiceResource"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -73,9 +359,215 @@ export interface components {
             rates: components["schemas"]["Rate"][];
             count: number;
         };
+        /** @enum {string} */
+        SpecificationState: "draft" | "active" | "retired";
+        /** @enum {string} */
+        ServiceState: "pending" | "active" | "suspended" | "terminated";
+        /** @enum {string} */
+        ResourceState: "available" | "reserved" | "active" | "retired";
+        /** @enum {string} */
+        RelationshipRole: "primary" | "supporting";
+        ProductSpecificationCreate: {
+            name: string;
+            description?: string;
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        /** @description At least one field is required; all other inventory fields are immutable. */
+        ProductSpecificationPatch: {
+            state?: components["schemas"]["SpecificationState"];
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        ProductSpecification: {
+            /** Format: uuid */
+            product_specification_id: string;
+            name: string;
+            description: string;
+            state: components["schemas"]["SpecificationState"];
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ProductOfferingCreate: {
+            name: string;
+            description?: string;
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+            /** Format: uuid */
+            product_specification_id: string;
+        };
+        /** @description At least one field is required; all other inventory fields are immutable. */
+        ProductOfferingPatch: {
+            state?: components["schemas"]["SpecificationState"];
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        ProductOffering: {
+            /** Format: uuid */
+            product_offering_id: string;
+            name: string;
+            description: string;
+            state: components["schemas"]["SpecificationState"];
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            product_specification_id: string;
+        };
+        ServiceSpecificationCreate: {
+            name: string;
+            description?: string;
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        /** @description At least one field is required; all other inventory fields are immutable. */
+        ServiceSpecificationPatch: {
+            state?: components["schemas"]["SpecificationState"];
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        ServiceSpecification: {
+            /** Format: uuid */
+            service_specification_id: string;
+            name: string;
+            description: string;
+            state: components["schemas"]["SpecificationState"];
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ResourceSpecificationCreate: {
+            name: string;
+            description?: string;
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        /** @description At least one field is required; all other inventory fields are immutable. */
+        ResourceSpecificationPatch: {
+            state?: components["schemas"]["SpecificationState"];
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        ResourceSpecification: {
+            /** Format: uuid */
+            resource_specification_id: string;
+            name: string;
+            description: string;
+            state: components["schemas"]["SpecificationState"];
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ServiceCreate: {
+            name: string;
+            description?: string;
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+            /** Format: uuid */
+            service_specification_id: string;
+            /** Format: uuid */
+            product_offering_id?: string;
+            /** Format: uuid */
+            tenant_id: string;
+            account_id?: string;
+        };
+        /** @description At least one field is required; all other inventory fields are immutable. */
+        ServicePatch: {
+            state?: components["schemas"]["ServiceState"];
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        Service: {
+            /** Format: uuid */
+            service_id: string;
+            name: string;
+            description: string;
+            state: components["schemas"]["ServiceState"];
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            service_specification_id: string;
+            /** Format: uuid */
+            product_offering_id: string | null;
+            /** Format: uuid */
+            tenant_id: string;
+            account_id: string | null;
+        };
+        ResourceCreate: {
+            name: string;
+            description?: string;
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: date-time */
+            effective_to?: string | null;
+            /** Format: uuid */
+            resource_specification_id: string;
+        };
+        /** @description At least one field is required; all other inventory fields are immutable. */
+        ResourcePatch: {
+            state?: components["schemas"]["ResourceState"];
+            /** Format: date-time */
+            effective_to?: string | null;
+        };
+        Resource: {
+            /** Format: uuid */
+            resource_id: string;
+            name: string;
+            description: string;
+            state: components["schemas"]["ResourceState"];
+            /** Format: date-time */
+            effective_from: string;
+            /** Format: date-time */
+            effective_to: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            resource_specification_id: string;
+        };
+        ServiceResourceCreate: {
+            /** Format: uuid */
+            resource_id: string;
+            relationship_role: components["schemas"]["RelationshipRole"];
+        };
+        ServiceResource: {
+            /** Format: uuid */
+            service_id: string;
+            /** Format: uuid */
+            resource_id: string;
+            relationship_role: components["schemas"]["RelationshipRole"];
+            /** Format: date-time */
+            created_at: string;
+        };
     };
     responses: {
-        /** @description Invalid prefix, rate or JSON body */
+        /** @description Invalid identifier, filter, lifecycle field or JSON body */
         BadRequest: {
             headers: {
                 [name: string]: unknown;
@@ -102,7 +594,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description No rate with that exact prefix */
+        /** @description The requested catalogue or inventory resource does not exist */
         NotFound: {
             headers: {
                 [name: string]: unknown;
@@ -122,6 +614,15 @@ export interface components {
         };
         /** @description Identity could not be reached */
         DependencyError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Lifecycle transition or reference-state conflict */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -224,6 +725,808 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Rate deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listProductSpecifications: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["SpecificationState"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inventory ordered by creation time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductSpecification"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createProductSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductSpecificationCreate"];
+            };
+        };
+        responses: {
+            /** @description ProductSpecification created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductSpecification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getProductSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ProductSpecification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductSpecification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchProductSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductSpecificationPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated productspecification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductSpecification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listProductOfferings: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["SpecificationState"];
+                product_specification_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inventory ordered by creation time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOffering"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createProductOffering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductOfferingCreate"];
+            };
+        };
+        responses: {
+            /** @description ProductOffering created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOffering"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getProductOffering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ProductOffering */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOffering"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchProductOffering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductOfferingPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated productoffering */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOffering"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listServiceSpecifications: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["SpecificationState"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inventory ordered by creation time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSpecification"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createServiceSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceSpecificationCreate"];
+            };
+        };
+        responses: {
+            /** @description ServiceSpecification created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSpecification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getServiceSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ServiceSpecification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSpecification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchServiceSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceSpecificationPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated servicespecification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSpecification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listResourceSpecifications: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["SpecificationState"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inventory ordered by creation time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceSpecification"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createResourceSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceSpecificationCreate"];
+            };
+        };
+        responses: {
+            /** @description ResourceSpecification created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceSpecification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getResourceSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ResourceSpecification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceSpecification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchResourceSpecification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceSpecificationPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated resourcespecification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceSpecification"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listServices: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["ServiceState"];
+                service_specification_id?: string;
+                product_offering_id?: string;
+                tenant_id?: string;
+                account_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inventory ordered by creation time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceCreate"];
+            };
+        };
+        responses: {
+            /** @description Service created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Service */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServicePatch"];
+            };
+        };
+        responses: {
+            /** @description Updated service */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listResources: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["ResourceState"];
+                resource_specification_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inventory ordered by creation time */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resource"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceCreate"];
+            };
+        };
+        responses: {
+            /** @description Resource created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resource"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resource"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourcePatch"];
+            };
+        };
+        responses: {
+            /** @description Updated resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resource"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listServiceResources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Links ordered by resource ID */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceResource"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_putServiceResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceResourceCreate"];
+            };
+        };
+        responses: {
+            /** @description Service-resource link stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceResource"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_deleteServiceResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Link removed */
             204: {
                 headers: {
                     [name: string]: unknown;
