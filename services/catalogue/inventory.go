@@ -102,7 +102,7 @@ func scanInventoryRecord(row pgx.Row) (inventoryRecord, error) {
 
 func (a *httpAPI) fetchInventory(ctx context.Context, kind inventoryKind, id string, forUpdate bool) (inventoryRecord, error) {
 	cfg := inventoryConfigs[kind]
-	query := `SELECT row_to_json(t) FROM ` + string(kind) + ` t WHERE t.` + cfg.idColumn + ` = $1::uuid`
+	query := `SELECT to_jsonb(t) - 'idempotency_key' - 'request_hash' FROM ` + string(kind) + ` t WHERE t.` + cfg.idColumn + ` = $1::uuid`
 	if forUpdate {
 		query += ` FOR UPDATE`
 	}
@@ -213,7 +213,8 @@ func (a *httpAPI) createInventory(w http.ResponseWriter, r *http.Request, kind i
 		placeholders[i] = "$" + strconv.Itoa(i+1)
 	}
 	query := `INSERT INTO ` + string(kind) + ` AS t (` + strings.Join(columns, ", ") + `)
-		VALUES (` + strings.Join(placeholders, ", ") + `) RETURNING row_to_json(t)`
+		VALUES (` + strings.Join(placeholders, ", ") + `)
+		RETURNING to_jsonb(t) - 'idempotency_key' - 'request_hash'`
 	record, err := scanInventoryRecord(a.pool.QueryRow(r.Context(), query, args...))
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "create inventory failed")
@@ -247,7 +248,7 @@ func (a *httpAPI) listInventory(w http.ResponseWriter, r *http.Request, kind inv
 		return
 	}
 	cfg := inventoryConfigs[kind]
-	query := `SELECT row_to_json(t) FROM ` + string(kind) + ` t`
+	query := `SELECT to_jsonb(t) - 'idempotency_key' - 'request_hash' FROM ` + string(kind) + ` t`
 	clauses := []string{}
 	args := []any{}
 	if state := r.URL.Query().Get("state"); state != "" {
@@ -381,7 +382,7 @@ func (a *httpAPI) patchInventory(w http.ResponseWriter, r *http.Request, kind in
 	defer func() { _ = tx.Rollback(context.Background()) }()
 	cfg = inventoryConfigs[kind]
 	record, err := scanInventoryRecord(tx.QueryRow(r.Context(),
-		`SELECT row_to_json(t) FROM `+string(kind)+` t WHERE t.`+cfg.idColumn+` = $1::uuid FOR UPDATE`, id))
+		`SELECT to_jsonb(t) - 'idempotency_key' - 'request_hash' FROM `+string(kind)+` t WHERE t.`+cfg.idColumn+` = $1::uuid FOR UPDATE`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeErr(w, http.StatusNotFound, "inventory not found")
 		return

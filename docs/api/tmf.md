@@ -4,7 +4,8 @@
 Organization) and **TMF629 Customer** resources alongside the legacy SID and
 admin routes (`api/openapi/identity.json`, tag `tmf`).
 `services/catalogue` exposes TMF-aligned **TMF620 Product Catalog**
-specifications and offerings (`api/openapi/catalogue.json`, tag `tmf`).
+specifications and offerings, plus **TMF638 Service Inventory** and
+**TMF639 Resource Inventory** (`api/openapi/catalogue.json`, tag `tmf`).
 
 This is an alignment slice, not a conformance claim. It covers the resource
 shapes and lifecycle the console needs, not the complete TM Forum schema,
@@ -198,3 +199,109 @@ null and are unaffected.
 Catalog containers, pricing (`productOfferingPrice`), product-level pricing
 relationships, and TMF620 events remain out of scope. `rates` is a dial-prefix
 call-tariff table, not product pricing.
+
+## TMF-aligned service and resource inventory (TMF638/TMF639)
+
+`services/catalogue` exposes Service and Resource inventory on the same
+admin-only HTTP facade (`:50065`). Base paths:
+`/tmf-api/serviceInventoryManagement/v4` and
+`/tmf-api/resourceInventoryManagement/v4`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/service` | Create a service (starts `designed`) |
+| `GET` | `/service` | List services |
+| `GET` | `/service/{id}` | Read a service and its supporting resources |
+| `PATCH` | `/service/{id}` | Rename, re-describe, move state, or re-date |
+| `POST` | `/resource` | Create a resource (starts `available`) |
+| `GET` | `/resource` | List resources |
+| `GET` | `/resource/{id}` | Read a resource |
+| `PATCH` | `/resource/{id}` | Rename, re-describe, move status, or re-date |
+
+`/service` and `/resource` are relative to their base path above.
+
+### Storage mapping and lifecycle
+
+| TMF resource | SID storage |
+| --- | --- |
+| Service | `catalogue.services` (FK to the service specification; optional product offering) |
+| Resource | `catalogue.resources` (FK to the resource specification) |
+| `supportingResource` | `catalogue.service_resources` rows linked through the existing SID route |
+
+A service carries `relatedParty` entries: exactly one `tenant` role (the
+`services.tenant_id` owner) and an optional `customer` role that becomes
+`account_id`. Resources have no tenant column, so TMF639 responses carry no
+tenant.
+
+TMF638 `state` values are mapped onto the existing SID service machine:
+
+| TMF638 | SID state |
+| --- | --- |
+| `designed` | `pending` |
+| `active` | `active` |
+| `inactive` | `suspended` |
+| `terminated` | `terminated` |
+
+Creation always starts `designed`. Allowed moves are `designed → active`,
+`designed → terminated`, `active ↔ inactive`, and any non-`terminated` state →
+`terminated`; `terminated` is terminal and immutable. TMF638 states the model
+does not carry (`feasibilityChecked`, `reserved`, `rejected`) are rejected
+rather than guessed.
+
+TMF639 `resourceStatus` values map directly except `terminated`:
+
+| TMF639 | SID state |
+| --- | --- |
+| `available` | `available` |
+| `reserved` | `reserved` |
+| `active` | `active` |
+| `terminated` | `retired` |
+
+Creation always starts `available`. Allowed moves are `available → reserved`,
+`available → terminated`, `reserved ↔ available`, `reserved → active`, and any
+non-`terminated` state → `terminated`; `terminated` is terminal and immutable.
+TMF639 statuses the model does not carry (`standby`, `suspended`, `alarmed`,
+`unknown`) are rejected.
+
+The TMF639 `Resource` type in this slice is the SID resource row; there is no
+separate `PhysicalResource`/`LogicalResource` split yet.
+
+### Windows, references and idempotency
+
+`startDate`/`endDate` map to `effective_from`/`effective_to` with the same
+whole-window replacement rules as `validFor` in TMF620: an omitted `startDate`
+keeps the stored start, an omitted `endDate` clears the end, and an end at or
+before the start is a `400`. Terminal transitions without an explicit window
+close the record at the transition time.
+
+A service is created only against an existing, non-retired service
+specification; an optional product offering reference is resolved and echoed.
+A resource is created only against an existing, non-retired resource
+specification. A terminal reference is a `409`; a missing one is a `400`.
+
+Every `POST` requires `Idempotency-Key` (maximum 200 characters). Service keys
+are unique per `(tenant_id, idempotency_key)`; resource keys are unique per
+table because resources carry no tenant. An identical replay returns `200`
+with the existing resource, a changed payload `409`, and concurrent identical
+requests are arbitrated by the partial unique indexes
+(`services(tenant_id, idempotency_key)` and `resources(idempotency_key)`). The
+fingerprint covers operation, name, description, the requested window, the
+specification id, and for services the offering id, tenant id and account id.
+
+Lists accept `offset` (default 0) and `limit` (default 100, maximum 1000),
+return `X-Total-Count`, and are ordered by creation time. Filters: `state`,
+exact `name`, `serviceSpecificationId`, `productOfferingId`, `tenantId` and
+`accountId` on services; `resourceStatus`, exact `name` and
+`resourceSpecificationId` on resources.
+
+All TMF638/TMF639 routes are admin-only; resellers and role `user` get `403`.
+Errors use the TMF-shaped JSON envelope. Legacy `/services` and `/resources`
+routes keep their snake_case payloads, do not require `Idempotency-Key`, and
+never expose the internal `idempotency_key`/`request_hash` columns.
+
+`services/catalogue/migrations/0006_tmf_inventory_api.sql` adds those nullable
+columns and partial unique indexes to `services` and `resources`. Legacy SID
+writes leave them null and are unaffected.
+
+Service/resource topology beyond `service_resources` links, TMF638/639 events,
+and CTK conformance remain out of scope.

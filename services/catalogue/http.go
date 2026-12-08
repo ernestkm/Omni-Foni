@@ -98,6 +98,15 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("GET /tmf-api/productCatalogManagement/v4/productOffering", a.ListTMFProductOfferings)
 	mux.HandleFunc("GET /tmf-api/productCatalogManagement/v4/productOffering/{id}", a.GetTMFProductOffering)
 	mux.HandleFunc("PATCH /tmf-api/productCatalogManagement/v4/productOffering/{id}", a.PatchTMFProductOffering)
+	// TMF-aligned service and resource inventory (Phase 3 slice three).
+	mux.HandleFunc("POST /tmf-api/serviceInventoryManagement/v4/service", a.CreateTMFService)
+	mux.HandleFunc("GET /tmf-api/serviceInventoryManagement/v4/service", a.ListTMFServices)
+	mux.HandleFunc("GET /tmf-api/serviceInventoryManagement/v4/service/{id}", a.GetTMFService)
+	mux.HandleFunc("PATCH /tmf-api/serviceInventoryManagement/v4/service/{id}", a.PatchTMFService)
+	mux.HandleFunc("POST /tmf-api/resourceInventoryManagement/v4/resource", a.CreateTMFResource)
+	mux.HandleFunc("GET /tmf-api/resourceInventoryManagement/v4/resource", a.ListTMFResources)
+	mux.HandleFunc("GET /tmf-api/resourceInventoryManagement/v4/resource/{id}", a.GetTMFResource)
+	mux.HandleFunc("PATCH /tmf-api/resourceInventoryManagement/v4/resource/{id}", a.PatchTMFResource)
 	return mux
 }
 

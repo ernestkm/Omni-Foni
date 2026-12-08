@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni catalogue facade",
-    "version": "1.4.0",
-    "description": "Admin-only rate management and SID catalogue/inventory served by services/catalogue. Rates are global and rate_per_sec is numeric minor units per second as text. Inventory uses effective-dated lifecycle state machines; tenant_id and account_id are cross-context identifiers. Customer and service orders provide idempotent, synchronous, atomic inventory provisioning. Assurance adds idempotent correlated alarms, SLA policies, and trouble tickets."
+    "version": "1.5.0",
+    "description": "Admin-only rate management and SID catalogue/inventory served by services/catalogue. Rates are global and rate_per_sec is numeric minor units per second as text. Inventory uses effective-dated lifecycle state machines; tenant_id and account_id are cross-context identifiers. Customer and service orders provide idempotent, synchronous, atomic inventory provisioning. Assurance adds idempotent correlated alarms, SLA policies, and trouble tickets. TMF638/TMF639 expose the SID service and resource inventory through TMF-aligned routes; services carry their tenant/customer relatedParty and supportingResource links, resources have no tenant column, and both keep the SID effective-dated lifecycle."
   },
   "x-omnifoni-service": "catalogue",
   "x-omnifoni-upstream": "catalogue:50065",
@@ -24,7 +24,7 @@
     },
     {
       "name": "tmf",
-      "description": "TMF620-aligned product catalog resources (alignment, not certified conformance)"
+      "description": "TMF-aligned product catalog (TMF620), service inventory (TMF638) and resource inventory (TMF639) resources (alignment, not certified conformance)"
     }
   ],
   "paths": {
@@ -3310,6 +3310,585 @@
           }
         }
       }
+    },
+    "/tmf-api/serviceInventoryManagement/v4/service": {
+      "post": {
+        "operationId": "catalogue_createTMFService",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Create a TMF638 Service",
+        "description": "Creates a service in designed state against an existing non-retired service specification and an explicit tenant relatedParty. An optional customer relatedParty becomes the account identifier; an optional productOffering reference is resolved and echoed. startDate/endDate map to the effective window and default to now with no end. Idempotency keys are scoped per tenant.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409. Service keys are scoped per tenant.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFServiceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created TMFService",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFService"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay of an identical request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFService"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listTMFServices",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "List TMF638 Services",
+        "description": "Paginated service inventory ordered by creation time.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "TMF service state filter.",
+            "schema": {
+              "$ref": "#/components/schemas/TMFServiceState"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "Exact display-name match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceSpecificationId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by service specification UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productOfferingId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by product offering UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by owning tenant UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "Exact account identifier filter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Number of records to skip (default 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (default 100, maximum 1000).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resources ordered by creation time; the total count is in X-Total-Count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFService"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/serviceInventoryManagement/v4/service/{id}": {
+      "get": {
+        "operationId": "catalogue_getTMFService",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Get a TMF638 Service",
+        "description": "Reads one service including its supportingResource links.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reads one inventory resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFService"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchTMFService",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Update a TMF638 Service",
+        "description": "Updates name, description, state, startDate and endDate. State moves follow designed\u2192active\u2192inactive\u2192active and any non-terminal state\u2192terminated; terminated is terminal and immutable. A startDate/endDate pair replaces the whole window, an omitted endDate clears it and an omitted startDate keeps the stored start.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFServicePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFService"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          }
+        }
+      }
+    },
+    "/tmf-api/resourceInventoryManagement/v4/resource": {
+      "post": {
+        "operationId": "catalogue_createTMFResource",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Create a TMF639 Resource",
+        "description": "Creates a resource in available state against an existing non-retired resource specification. Resources have no tenant column. startDate/endDate map to the effective window and default to now with no end.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409. Service keys are scoped per tenant.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFResourceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created TMFResource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFResource"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay of an identical request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listTMFResources",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "List TMF639 Resources",
+        "description": "Paginated resource inventory ordered by creation time.",
+        "parameters": [
+          {
+            "name": "resourceStatus",
+            "in": "query",
+            "required": false,
+            "description": "TMF resource status filter.",
+            "schema": {
+              "$ref": "#/components/schemas/TMFResourceStatus"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "Exact display-name match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resourceSpecificationId",
+            "in": "query",
+            "required": false,
+            "description": "Filter by resource specification UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Number of records to skip (default 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (default 100, maximum 1000).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resources ordered by creation time; the total count is in X-Total-Count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFResource"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/resourceInventoryManagement/v4/resource/{id}": {
+      "get": {
+        "operationId": "catalogue_getTMFResource",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Get a TMF639 Resource",
+        "description": "Reads one resource.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reads one inventory resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchTMFResource",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Update a TMF639 Resource",
+        "description": "Updates name, description, resourceStatus, startDate and endDate. Status moves follow available\u2192reserved\u2192active and any non-retired state\u2192terminated; terminated is terminal and immutable. A startDate/endDate pair replaces the whole window, an omitted endDate clears it and an omitted startDate keeps the stored start.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFResourcePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/TMFDependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5128,6 +5707,393 @@
           }
         },
         "additionalProperties": false
+      },
+      "TMFServiceState": {
+        "type": "string",
+        "description": "TMF638 service state mapped onto the SID state machine: designed=pending, active=active, inactive=suspended, terminated=terminated. Other TMF states are rejected.",
+        "enum": [
+          "designed",
+          "active",
+          "inactive",
+          "terminated"
+        ]
+      },
+      "TMFResourceStatus": {
+        "type": "string",
+        "description": "TMF639 resource status mapped onto the SID state machine: available, reserved and active are direct; terminated=retired. Other TMF statuses are rejected.",
+        "enum": [
+          "available",
+          "reserved",
+          "active",
+          "terminated"
+        ]
+      },
+      "TMFServiceSpecificationRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "@type": {
+            "type": "string",
+            "const": "ServiceSpecificationRef"
+          }
+        }
+      },
+      "TMFProductOfferingRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "@type": {
+            "type": "string",
+            "const": "ProductOfferingRef"
+          }
+        }
+      },
+      "TMFResourceSpecificationRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "@type": {
+            "type": "string",
+            "const": "ResourceSpecificationRef"
+          }
+        }
+      },
+      "TMFResourceRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "@type": {
+            "type": "string",
+            "const": "ResourceRef"
+          }
+        }
+      },
+      "TMFRelatedPartyRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Tenant UUID (tenant role) or account identifier (customer role)."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "customer"
+            ]
+          },
+          "@type": {
+            "type": "string",
+            "const": "RelatedParty"
+          }
+        }
+      },
+      "TMFServiceCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "serviceSpecification",
+          "relatedParty"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "designed"
+            ],
+            "description": "Optional on create; new services always start designed."
+          },
+          "serviceSpecification": {
+            "$ref": "#/components/schemas/TMFServiceSpecificationRef"
+          },
+          "productOffering": {
+            "$ref": "#/components/schemas/TMFProductOfferingRef"
+          },
+          "relatedParty": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/TMFRelatedPartyRef"
+            },
+            "description": "Must contain exactly one tenant role; an optional customer role sets the account identifier."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TMFServicePatch": {
+        "type": "object",
+        "minProperties": 1,
+        "description": "Only the supplied fields change. State follows the SID transition table; terminated services are immutable. Supplying startDate and/or endDate replaces the whole window: an omitted startDate keeps the stored start and an omitted endDate clears it.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TMFServiceState"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TMFService": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "description",
+          "state",
+          "serviceSpecification",
+          "relatedParty",
+          "supportingResource",
+          "startDate",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TMFServiceState"
+          },
+          "serviceSpecification": {
+            "$ref": "#/components/schemas/TMFServiceSpecificationRef"
+          },
+          "productOffering": {
+            "$ref": "#/components/schemas/TMFProductOfferingRef"
+          },
+          "relatedParty": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TMFRelatedPartyRef"
+            }
+          },
+          "supportingResource": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TMFResourceRef"
+            }
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "@type": {
+            "type": "string",
+            "const": "Service"
+          }
+        }
+      },
+      "TMFResourceCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "resourceSpecification"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "resourceStatus": {
+            "type": "string",
+            "enum": [
+              "available"
+            ],
+            "description": "Optional on create; new resources always start available."
+          },
+          "resourceSpecification": {
+            "$ref": "#/components/schemas/TMFResourceSpecificationRef"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TMFResourcePatch": {
+        "type": "object",
+        "minProperties": 1,
+        "description": "Only the supplied fields change. Status follows the SID transition table; terminated resources are immutable. Supplying startDate and/or endDate replaces the whole window: an omitted startDate keeps the stored start and an omitted endDate clears it.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "resourceStatus": {
+            "$ref": "#/components/schemas/TMFResourceStatus"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TMFResource": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "description",
+          "resourceStatus",
+          "resourceSpecification",
+          "startDate",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "resourceStatus": {
+            "$ref": "#/components/schemas/TMFResourceStatus"
+          },
+          "resourceSpecification": {
+            "$ref": "#/components/schemas/TMFResourceSpecificationRef"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "@type": {
+            "type": "string",
+            "const": "Resource"
+          }
+        }
       }
     }
   }

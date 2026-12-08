@@ -1071,7 +1071,7 @@
         {
           "field": "idempotency_key",
           "classification": "security",
-          "purpose": "Deduplicate TMF620 product catalog create requests; the catalogue is global, so keys are unique per table. Request payloads are never stored."
+          "purpose": "Deduplicate TMF620 product catalog and TMF638/TMF639 inventory create requests; product catalog keys are unique per table, service inventory keys per tenant, and resource inventory keys per table. Request payloads are never stored."
         }
       ],
       "storage": [
@@ -1186,7 +1186,9 @@
             "name",
             "state",
             "effective_from",
-            "effective_to"
+            "effective_to",
+            "idempotency_key",
+            "request_hash"
           ]
         },
         {
@@ -1211,7 +1213,9 @@
             "name",
             "state",
             "effective_from",
-            "effective_to"
+            "effective_to",
+            "idempotency_key",
+            "request_hash"
           ]
         },
         {
