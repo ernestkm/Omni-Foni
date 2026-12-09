@@ -6,6 +6,7 @@ COPY catalogue/ ./catalogue/
 COPY mediation/ ./mediation/
 COPY payments/ ./payments/
 COPY charging/ ./charging/
+COPY billing/ ./billing/
 COPY switching/ ./switching/
 COPY routing/ ./routing/
 COPY sbc/ ./sbc/

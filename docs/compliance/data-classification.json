@@ -285,7 +285,8 @@
         "days": 2555,
         "evidence": [
           "services/charging/migrations/0001_init.sql",
-          "services/charging/main.go"
+          "services/charging/main.go",
+          "services/reports/tmf_money.go"
         ],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."
@@ -386,7 +387,8 @@
         "days": 2555,
         "evidence": [
           "services/billing/migrations/0001_init.sql",
-          "services/billing/biller.go"
+          "services/billing/biller.go",
+          "services/reports/tmf_money.go"
         ],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."

@@ -133,10 +133,11 @@ func (a *Authenticator) getMe(ctx context.Context, token string) (meResponse, in
 }
 
 type httpServer struct {
-	api    API
-	auth   *Authenticator
-	sched  *Scheduler
-	signer *ArtifactSigner
+	api     API
+	auth    *Authenticator
+	sched   *Scheduler
+	signer  *ArtifactSigner
+	billing BillingSource
 }
 
 func bearer(r *http.Request) (string, bool) {

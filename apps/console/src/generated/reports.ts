@@ -217,6 +217,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tmf-api/balanceManagement/v4/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF654 balances
+         * @description Read-only balance page from Charging. Omitting thresholdMinor returns every in-scope account. nextCursor and limit are forwarded to the existing low-balance source.
+         */
+        get: operations["reports_listTMFBalances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/balanceManagement/v4/balance/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a TMF654 balance */
+        get: operations["reports_getTMFBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/customerBillManagement/v5/customerBill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF678 customer bills
+         * @description Read-only per-account invoice totals for one UTC period from Billing. Bills with no invoice lines are omitted.
+         */
+        get: operations["reports_listTMFCustomerBills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/customerBillManagement/v5/customerBill/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a TMF678 customer bill */
+        get: operations["reports_getTMFCustomerBill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -405,6 +479,74 @@ export interface components {
             /** Format: uuid */
             artifact_id: string;
         };
+        /** @description TMF-shaped error returned only by /tmf-api routes; legacy reports routes keep the Error envelope. */
+        TMFError: {
+            /** @description HTTP status code as a string. */
+            code: string;
+            message: string;
+            reason: string;
+            /** @constant */
+            "@type": "Error";
+        };
+        TMFMoneyAccountRef: {
+            id: string;
+            /** @constant */
+            "@type": "AccountRef";
+        };
+        TMFBalance: {
+            id: string;
+            href: string;
+            account: components["schemas"]["TMFMoneyAccountRef"];
+            /** @enum {string} */
+            balanceType: "prepaid" | "postpaid";
+            /**
+             * Format: int64
+             * @description Integer minor units; 1/10000 currency.
+             */
+            amountMinor: number;
+            /** Format: int64 */
+            creditLimitMinor: number;
+            currency: string;
+            /** @constant */
+            "@type": "Balance";
+        };
+        TMFBalanceList: {
+            balances: components["schemas"]["TMFBalance"][];
+            nextCursor: string;
+        };
+        TMFTimePeriod: {
+            /** Format: date-time */
+            startDateTime: string;
+            /** Format: date-time */
+            endDateTime: string;
+        };
+        TMFBillItem: {
+            callId: string;
+            /** Format: int64 */
+            chargedSeconds: number;
+            /** Format: int64 */
+            amountMinor: number;
+            ratePerSec: string;
+            /** @constant */
+            "@type": "BillItem";
+        };
+        TMFCustomerBill: {
+            /** @description Opaque base64url of account_id|period; no persistent invoice ID is invented. */
+            id: string;
+            href: string;
+            /** Format: date-time */
+            billDate: string;
+            billingPeriod: components["schemas"]["TMFTimePeriod"];
+            /** Format: int64 */
+            totalMinor: number;
+            /** Format: int64 */
+            lineCount: number;
+            account: components["schemas"]["TMFMoneyAccountRef"];
+            /** @description Present on bill detail reads. */
+            billItem?: components["schemas"]["TMFBillItem"][];
+            /** @constant */
+            "@type": "CustomerBill";
+        };
     };
     responses: {
         /** @description Invalid query, body or format */
@@ -468,6 +610,51 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Invalid request. */
+        TMFBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Missing bearer token. */
+        TMFUnauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Caller role may not read this surface. */
+        TMFForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description No in-scope resource for this id. */
+        TMFNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description Charging or Billing source is unavailable. */
+        TMFSourceUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TMFError"];
             };
         };
     };
@@ -978,6 +1165,129 @@ export interface operations {
             404: components["responses"]["NotFound"];
             502: components["responses"]["DependencyError"];
             503: components["responses"]["ScheduleUnavailable"];
+        };
+    };
+    reports_listTMFBalances: {
+        parameters: {
+            query?: {
+                /** @description Admins must pass it; resellers are forced to their own tenant; role user is forbidden */
+                tenant_id?: components["parameters"]["TenantID"];
+                /** @description Restrict to one or more accounts. Repeat the parameter for each account; values are intersected with the caller's tenant scope. */
+                account_id?: components["parameters"]["AccountID"];
+                /** @description Integer minor units; returns balances <= threshold. */
+                thresholdMinor?: number;
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Balances ordered as Charging returns them. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFBalanceList"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            503: components["responses"]["TMFSourceUnavailable"];
+        };
+    };
+    reports_getTMFBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Charging account identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One in-scope balance. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFBalance"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            503: components["responses"]["TMFSourceUnavailable"];
+        };
+    };
+    reports_listTMFCustomerBills: {
+        parameters: {
+            query: {
+                /** @description Admins must pass it; resellers are forced to their own tenant; role user is forbidden */
+                tenant_id?: components["parameters"]["TenantID"];
+                /** @description UTC billing period, YYYY-MM. */
+                period: string;
+                /** @description Restrict to one or more accounts. Repeat the parameter for each account; values are intersected with the caller's tenant scope. */
+                account_id?: components["parameters"]["AccountID"];
+                /** @description Number of bills to skip (default 0). */
+                offset?: number;
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bills ordered by account id; total count is in X-Total-Count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFCustomerBill"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            503: components["responses"]["TMFSourceUnavailable"];
+        };
+    };
+    reports_getTMFCustomerBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque base64url bill identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One bill including its call-level billItem values. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFCustomerBill"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            503: components["responses"]["TMFSourceUnavailable"];
         };
     };
 }

@@ -332,6 +332,7 @@ services:
       REPORTS_IDENTITY_ADDR: http://identity:50056
       REPORTS_PAYMENTS_ADDR: payments:50060
       REPORTS_CHARGING_ADDR: charging:50051
+      REPORTS_BILLING_ADDR: billing:50054
       REPORTS_SWITCHING_ADDR: switching:50052
       REPORTS_SCHED_DSN: postgres://postgres:dev-only@postgres:5432/reports_sched
       REPORTS_SCHED_TOPIC: report.ready
@@ -360,6 +361,8 @@ services:
       payments:
         condition: service_started
       charging:
+        condition: service_started
+      billing:
         condition: service_started
       switching:
         condition: service_started

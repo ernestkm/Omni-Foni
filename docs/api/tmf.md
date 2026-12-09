@@ -5,9 +5,11 @@ Organization) and **TMF629 Customer** resources alongside the legacy SID and
 admin routes (`api/openapi/identity.json`, tag `tmf`).
 `services/catalogue` exposes TMF-aligned **TMF620 Product Catalog**
 specifications and offerings, **TMF638 Service Inventory** and **TMF639 Resource
-Inventory**, **TMF622 Product Ordering** and **TMF641 Service Ordering**, plus
+Inventory**, **TMF622 Product Ordering** and **TMF641 Service Ordering**,
 **TMF621 Trouble Ticket** and **TMF688 Event** resources
-(`api/openapi/catalogue.json`, tag `tmf`).
+(`api/openapi/catalogue.json`, tag `tmf`), and `services/reports` exposes
+TMF-aligned **TMF654 Balance** and **TMF678 Customer Bill** read views
+(`api/openapi/reports.json`, tag `tmf`).
 
 This is an alignment slice, not a conformance claim. It covers the resource
 shapes and lifecycle the console needs, not the complete TM Forum schema,
@@ -481,3 +483,67 @@ All TMF621/TMF688 routes are admin-only and return the TMF JSON error envelope.
 Legacy assurance routes and their snake_case payloads are unchanged. Alarm or
 SLA-policy TMF resources, event subscriptions, outbound notifications, and CTK
 conformance remain out of scope.
+
+## TMF-aligned balances and customer bills (TMF654/TMF678)
+
+`services/reports` exposes read-only Balance and CustomerBill views on its HTTP
+facade (`:50062`). Base paths:
+`/tmf-api/balanceManagement/v4/balance` and
+`/tmf-api/customerBillManagement/v5/customerBill`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/balance` | List account balances |
+| `GET` | `/balance/{id}` | Read one account balance |
+| `GET` | `/customerBill` | List per-account invoice totals for one period |
+| `GET` | `/customerBill/{id}` | Read one bill and its call-level items |
+
+No mutation, adjustment, top-up, bill generation, payment posting, notification,
+listener, or bill-document storage is exposed. No migration or proto change was
+made; the views mirror the existing Charging and Billing owners.
+
+### Balance mapping
+
+| TMF654 field | Source |
+| --- | --- |
+| `id`, `account.id`, `account.@type` | Charging `account_id` |
+| `balanceType` | Charging account `kind` (`prepaid` or `postpaid`) |
+| `amountMinor` | Charging account `balance` in integer minor units (1/10000 currency) |
+| `creditLimitMinor` | Charging account `credit_limit` |
+| `currency` | Charging account `currency` |
+
+The list accepts `thresholdMinor` (returns balances at or below the threshold),
+repeated `account_id`, `limit`, and `cursor`. Omitting `thresholdMinor` uses the
+maximum integer threshold, so the existing low-balance read returns every
+in-scope account without a charging contract change. The read is ordered by
+`balance ASC, account_id ASC` and returns `nextCursor` when more rows exist.
+Direct reads use the path account ID and return `404` outside the caller's
+scope or when Charging has no row.
+
+### Customer-bill mapping
+
+| TMF678 field | Source |
+| --- | --- |
+| `id`, `href` | Opaque base64url of `account_id|period`; no invoice ID is invented |
+| `billDate` | First instant of the UTC period |
+| `billingPeriod` | `startDateTime` at the period start and `endDateTime` at the next month start |
+| `totalMinor`, `lineCount` | Billing invoice totals |
+| `billItem` | Billing invoice lines on detail reads |
+| `account.id`, `account.@type` | Billing `account_id` |
+
+List requires `period=YYYY-MM` in UTC, accepts repeated `account_id`, `offset`
+(default 0), and `limit` (default 100, maximum 1000), returns `X-Total-Count`,
+and is ordered by account ID. Accounts with no invoice lines are omitted. A
+detail read decodes its opaque bill ID, validates the period, and maps Billing's
+lines to `callId`, `chargedSeconds`, `amountMinor`, and `ratePerSec` in
+`billItem[]`. Billing does not store currency, so bills deliberately expose
+integer minor units without inventing a currency value.
+
+Scoping matches the existing reports facades: `tenant_id` is required for
+admins, resellers are forced to their own tenant, role `user` receives `403`,
+and requested `account_id` values are intersected with the caller's accounts.
+Charging or Billing invalid-argument failures map to `400`; all other source
+failures map to `503`. Every TMF response uses the TMF JSON error envelope while
+existing `/reports/*` routes keep their current payloads. Balance adjustments,
+transfers, reservations, bill documents, payments, and CTK conformance remain
+out of scope.

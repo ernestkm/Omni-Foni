@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/reflection"
 
+	billingpb "omnifoni/billing/gen/billingpb"
 	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 	chargingpb "omnifoni/charging/gen/chargingpb"
 	"omnifoni/observability"
@@ -43,6 +44,7 @@ func main() {
 	payAddr := env("REPORTS_PAYMENTS_ADDR", "payments:50060")
 	chgAddr := env("REPORTS_CHARGING_ADDR", "charging:50051")
 	swAddr := env("REPORTS_SWITCHING_ADDR", "switching:50052")
+	billAddr := env("REPORTS_BILLING_ADDR", "billing:50054")
 	schedDSN := os.Getenv("REPORTS_SCHED_DSN")
 	retentionDays := 90
 	if v := os.Getenv("REPORTS_SCHED_RETENTION_DAYS"); v != "" {
@@ -94,6 +96,13 @@ func main() {
 	}, observability.ClientOptions()...)...)
 	if err != nil {
 		slog.Error("charging client", "err", err)
+		os.Exit(1)
+	}
+	billConn, err := grpc.NewClient(billAddr, append([]grpc.DialOption{
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	}, observability.ClientOptions()...)...)
+	if err != nil {
+		slog.Error("billing client", "err", err)
 		os.Exit(1)
 	}
 	swConn, err := grpc.NewClient(swAddr, append([]grpc.DialOption{
@@ -205,13 +214,19 @@ func main() {
 	slog.Info("reports gRPC up", "addr", addr, "brokers", brokers, "topic", topic, "group", group)
 
 	mux := http.NewServeMux()
-	h := &httpServer{api: api, auth: NewAuthenticator(identity), sched: sched, signer: signer}
+	h := &httpServer{api: api, auth: NewAuthenticator(identity), sched: sched, signer: signer,
+		billing: billingpb.NewBillingClient(billConn)}
 	mux.HandleFunc("GET /reports/cdrs", h.ListCdrs)
 	mux.HandleFunc("GET /reports/summary", h.Summarize)
 	mux.HandleFunc("GET /reports/payments", h.Payments)
 	mux.HandleFunc("GET /reports/charges", h.Charges)
 	mux.HandleFunc("GET /reports/low-balance", h.LowBalance)
 	mux.HandleFunc("GET /reports/live-calls", h.LiveCalls)
+	// TMF-aligned balances and customer bills (Phase 3 slice six).
+	mux.HandleFunc("GET /tmf-api/balanceManagement/v4/balance", h.ListTMFBalances)
+	mux.HandleFunc("GET /tmf-api/balanceManagement/v4/balance/{id}", h.GetTMFBalance)
+	mux.HandleFunc("GET /tmf-api/customerBillManagement/v5/customerBill", h.ListTMFCustomerBills)
+	mux.HandleFunc("GET /tmf-api/customerBillManagement/v5/customerBill/{id}", h.GetTMFCustomerBill)
 	mux.HandleFunc("POST /scheduled-reports", h.CreateSchedule)
 	mux.HandleFunc("GET /scheduled-reports", h.ListSchedules)
 	mux.HandleFunc("GET /scheduled-reports/{id}", h.GetSchedule)
@@ -232,7 +247,7 @@ func main() {
 		_ = srv.Shutdown(shutdownCtx)
 	}()
 	slog.Info("reports HTTP up", "addr", httpAddr, "identity", identity,
-		"payments", payAddr, "charging", chgAddr, "switching", swAddr)
+		"payments", payAddr, "charging", chgAddr, "switching", swAddr, "billing", billAddr)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		slog.Error("http serve failed", "err", err)
 		os.Exit(1)

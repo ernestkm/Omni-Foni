@@ -12,6 +12,8 @@ replace omnifoni/charging => ../charging
 
 replace omnifoni/payments => ../payments
 
+replace omnifoni/billing => ../billing
+
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.51.0
 	github.com/google/uuid v1.6.0
@@ -20,8 +22,10 @@ require (
 	go.opentelemetry.io/otel v1.47.0
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
+	omnifoni/billing v0.0.0-00010101000000-000000000000
 	omnifoni/catalogue v0.0.0-00010101000000-000000000000
 	omnifoni/charging v0.0.0-00010101000000-000000000000
+	omnifoni/dbmigrate v0.0.0-00010101000000-000000000000
 	omnifoni/mediation v0.0.0-00010101000000-000000000000
 	omnifoni/observability v0.0.0-00010101000000-000000000000
 	omnifoni/payments v0.0.0-00010101000000-000000000000
@@ -64,7 +68,6 @@ require (
 	golang.org/x/text v0.43.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20260928230214-8a89bd6388cc // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc // indirect
-	omnifoni/dbmigrate v0.0.0-00010101000000-000000000000
 )
 
 replace omnifoni/switching => ../switching
