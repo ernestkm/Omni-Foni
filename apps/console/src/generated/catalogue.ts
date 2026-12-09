@@ -1040,6 +1040,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/configuration-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List configuration items */
+        get: operations["catalogue_listConfigurationItems"];
+        put?: never;
+        /** Create a configuration item */
+        post: operations["catalogue_createConfigurationItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/configuration-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get a configuration item */
+        get: operations["catalogue_getConfigurationItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a configuration item */
+        patch: operations["catalogue_patchConfigurationItem"];
+        trace?: never;
+    };
+    "/configuration-items/{id}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** List configuration items impacted by this one */
+        get: operations["catalogue_configurationItemImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ci-relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List configuration item relationships */
+        get: operations["catalogue_listCIRelationships"];
+        put?: never;
+        /** Create a configuration item relationship */
+        post: operations["catalogue_createCIRelationship"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ci-relationships/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a configuration item relationship */
+        delete: operations["catalogue_deleteCIRelationship"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List incidents */
+        get: operations["catalogue_listIncidents"];
+        put?: never;
+        /** Open an incident with optional affected configuration items */
+        post: operations["catalogue_createIncident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get an incident */
+        get: operations["catalogue_getIncident"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update incident lifecycle, fields or affected configuration items */
+        patch: operations["catalogue_patchIncident"];
+        trace?: never;
+    };
+    "/incidents/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** List append-only incident transitions */
+        get: operations["catalogue_listIncidentEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List problems */
+        get: operations["catalogue_listProblems"];
+        put?: never;
+        /** Open a problem linked to incidents */
+        post: operations["catalogue_createProblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/problems/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Get a problem */
+        get: operations["catalogue_getProblem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update problem lifecycle, owner, root cause or workaround */
+        patch: operations["catalogue_patchProblem"];
+        trace?: never;
+    };
+    "/problems/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** List append-only problem transitions */
+        get: operations["catalogue_listProblemEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1944,6 +2152,216 @@ export interface components {
             changes: components["schemas"]["ChangeEvent"][];
             /** @description Total matching events before offset/limit */
             count: number;
+        };
+        /** @enum {string} */
+        CIType: "service" | "resource" | "network" | "application" | "hardware" | "other";
+        /** @enum {string} */
+        CIStatus: "active" | "maintenance" | "retired";
+        /** @enum {string} */
+        CIRelationshipType: "depends_on" | "part_of" | "connected_to";
+        /** @enum {string} */
+        IncidentState: "new" | "acknowledged" | "in_progress" | "resolved" | "closed";
+        /** @enum {string} */
+        ProblemState: "new" | "investigating" | "known_error" | "resolved" | "closed";
+        ConfigurationItem: {
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            description: string;
+            ci_type: components["schemas"]["CIType"];
+            status: components["schemas"]["CIStatus"];
+            service_id: null | string;
+            resource_id: null | string;
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ConfigurationItemCreate: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            description?: string;
+            ci_type: components["schemas"]["CIType"];
+            /** Format: uuid */
+            service_id?: string;
+            /** Format: uuid */
+            resource_id?: string;
+            attributes?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description At least one field is required; retired items are immutable. */
+        ConfigurationItemPatch: {
+            name?: string;
+            description?: string;
+            status?: components["schemas"]["CIStatus"];
+            attributes?: {
+                [key: string]: unknown;
+            };
+        };
+        CIRelationship: {
+            /** Format: uuid */
+            relationship_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            from_ci_id: string;
+            /** Format: uuid */
+            to_ci_id: string;
+            relationship_type: components["schemas"]["CIRelationshipType"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        CIRelationshipCreate: {
+            /** Format: uuid */
+            from_ci_id: string;
+            /** Format: uuid */
+            to_ci_id: string;
+            relationship_type: components["schemas"]["CIRelationshipType"];
+        };
+        ImpactedConfigurationItem: components["schemas"]["ConfigurationItem"] & {
+            depth: number;
+        };
+        ConfigurationItemImpact: {
+            /** Format: uuid */
+            ci_id: string;
+            impacted: components["schemas"]["ImpactedConfigurationItem"][];
+            count: number;
+        };
+        IncidentCI: {
+            /** Format: uuid */
+            ci_id: string;
+            name: string;
+            ci_type: components["schemas"]["CIType"];
+            /** @enum {string} */
+            impact: "primary" | "affected";
+        };
+        Incident: {
+            /** Format: uuid */
+            incident_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            title: string;
+            description: string;
+            severity: components["schemas"]["Severity"];
+            state: components["schemas"]["IncidentState"];
+            owner: string;
+            /** @enum {string} */
+            origin: "manual" | "alarm" | "monitoring";
+            idempotency_key: null | string;
+            acknowledged_at: null | string;
+            resolved_at: null | string;
+            closed_at: null | string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            cis: components["schemas"]["IncidentCI"][];
+        };
+        IncidentCreate: {
+            /** Format: uuid */
+            tenant_id: string;
+            title: string;
+            description?: string;
+            severity: components["schemas"]["Severity"];
+            owner?: string;
+            idempotency_key: string;
+            cis?: components["schemas"]["IncidentCIInput"][];
+        };
+        IncidentCIInput: {
+            /** Format: uuid */
+            ci_id: string;
+            /**
+             * @default affected
+             * @enum {string}
+             */
+            impact?: "primary" | "affected";
+        };
+        /** @description At least one field is required; closed incidents are terminal. */
+        IncidentPatch: {
+            state?: components["schemas"]["IncidentState"];
+            owner?: string;
+            title?: string;
+            description?: string;
+            severity?: components["schemas"]["Severity"];
+            cis?: components["schemas"]["IncidentCIInput"][];
+        };
+        IncidentEvent: {
+            /** Format: int64 */
+            incident_event_id: number;
+            /** Format: uuid */
+            incident_id: string;
+            /** @enum {string|null} */
+            from_state: "new" | "acknowledged" | "in_progress" | "resolved" | "closed" | null;
+            to_state: components["schemas"]["IncidentState"];
+            reason: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ProblemIncident: {
+            /** Format: uuid */
+            incident_id: string;
+            title: string;
+            state: components["schemas"]["IncidentState"];
+            severity: components["schemas"]["Severity"];
+        };
+        Problem: {
+            /** Format: uuid */
+            problem_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            title: string;
+            description: string;
+            severity: components["schemas"]["Severity"];
+            state: components["schemas"]["ProblemState"];
+            owner: string;
+            root_cause: string;
+            workaround: string;
+            idempotency_key: null | string;
+            resolved_at: null | string;
+            closed_at: null | string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            incidents: components["schemas"]["ProblemIncident"][];
+        };
+        ProblemCreate: {
+            /** Format: uuid */
+            tenant_id: string;
+            title: string;
+            description?: string;
+            severity: components["schemas"]["Severity"];
+            owner?: string;
+            root_cause?: string;
+            workaround?: string;
+            idempotency_key: string;
+            incident_ids?: string[];
+        };
+        /** @description At least one field is required; closed problems are terminal. */
+        ProblemPatch: {
+            state?: components["schemas"]["ProblemState"];
+            owner?: string;
+            root_cause?: string;
+            workaround?: string;
+        };
+        ProblemEvent: {
+            /** Format: int64 */
+            problem_event_id: number;
+            /** Format: uuid */
+            problem_id: string;
+            /** @enum {string|null} */
+            from_state: "new" | "investigating" | "known_error" | "resolved" | "closed" | null;
+            to_state: components["schemas"]["ProblemState"];
+            reason: string | null;
+            /** Format: date-time */
+            created_at: string;
         };
     };
     responses: {
@@ -4631,6 +5049,564 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listConfigurationItems: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                status?: components["schemas"]["CIStatus"];
+                ci_type?: components["schemas"]["CIType"];
+                service_id?: string;
+                resource_id?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuration items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationItem"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createConfigurationItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigurationItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Configuration item created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getConfigurationItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuration item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchConfigurationItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigurationItemPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated configuration item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_configurationItemImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transitive impact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationItemImpact"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listCIRelationships: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                from_ci_id?: string;
+                to_ci_id?: string;
+                relationship_type?: components["schemas"]["CIRelationshipType"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Relationships */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CIRelationship"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createCIRelationship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CIRelationshipCreate"];
+            };
+        };
+        responses: {
+            /** @description Relationship created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CIRelationship"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_deleteCIRelationship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Relationship deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listIncidents: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                state?: components["schemas"]["IncidentState"];
+                severity?: components["schemas"]["Severity"];
+                owner?: string;
+                ci_id?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Incidents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentCreate"];
+            };
+        };
+        responses: {
+            /** @description Identical incident replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Incident created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listIncidentEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events in transition order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentEvent"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listProblems: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                state?: components["schemas"]["ProblemState"];
+                severity?: components["schemas"]["Severity"];
+                owner?: string;
+                incident_id?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Problems */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_createProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemCreate"];
+            };
+        };
+        responses: {
+            /** @description Identical problem replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_getProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Problem */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_patchProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated problem */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listProblemEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events in transition order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemEvent"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             502: components["responses"]["DependencyError"];
         };

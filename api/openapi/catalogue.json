@@ -5311,6 +5311,612 @@
           }
         }
       }
+    },
+    "/incidents": {
+      "post": {
+        "operationId": "catalogue_createIncident",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Open an incident with optional affected configuration items",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Incident created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Identical incident replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listIncidents",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "List incidents",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/IncidentState"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Severity"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ci_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Incidents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Incident"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/incidents/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getIncident",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Get an incident",
+        "responses": {
+          "200": {
+            "description": "Incident",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchIncident",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Update incident lifecycle, fields or affected configuration items",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated incident",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/incidents/{id}/events": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_listIncidentEvents",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "List append-only incident transitions",
+        "responses": {
+          "200": {
+            "description": "Events in transition order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IncidentEvent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/problems": {
+      "post": {
+        "operationId": "catalogue_createProblem",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Open a problem linked to incidents",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Problem created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Identical problem replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listProblems",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "List problems",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProblemState"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Severity"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "incident_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Problems",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Problem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          }
+        }
+      }
+    },
+    "/problems/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_getProblem",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Get a problem",
+        "responses": {
+          "200": {
+            "description": "Problem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchProblem",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Update problem lifecycle, owner, root cause or workaround",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated problem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/problems/{id}/events": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "catalogue_listProblemEvents",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "List append-only problem transitions",
+        "responses": {
+          "200": {
+            "description": "Events in transition order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProblemEvent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8388,6 +8994,26 @@
           "connected_to"
         ]
       },
+      "IncidentState": {
+        "type": "string",
+        "enum": [
+          "new",
+          "acknowledged",
+          "in_progress",
+          "resolved",
+          "closed"
+        ]
+      },
+      "ProblemState": {
+        "type": "string",
+        "enum": [
+          "new",
+          "investigating",
+          "known_error",
+          "resolved",
+          "closed"
+        ]
+      },
       "ConfigurationItem": {
         "type": "object",
         "required": [
@@ -8612,6 +9238,510 @@
           },
           "count": {
             "type": "integer"
+          }
+        }
+      },
+      "IncidentCI": {
+        "type": "object",
+        "required": [
+          "ci_id",
+          "name",
+          "ci_type",
+          "impact"
+        ],
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ci_type": {
+            "$ref": "#/components/schemas/CIType"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "affected"
+            ]
+          }
+        }
+      },
+      "Incident": {
+        "type": "object",
+        "required": [
+          "incident_id",
+          "tenant_id",
+          "title",
+          "description",
+          "severity",
+          "state",
+          "owner",
+          "origin",
+          "idempotency_key",
+          "acknowledged_at",
+          "resolved_at",
+          "closed_at",
+          "created_at",
+          "updated_at",
+          "cis"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "state": {
+            "$ref": "#/components/schemas/IncidentState"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "alarm",
+              "monitoring"
+            ]
+          },
+          "idempotency_key": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "acknowledged_at": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "resolved_at": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "closed_at": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentCI"
+            }
+          }
+        }
+      },
+      "IncidentCreate": {
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "title",
+          "severity",
+          "idempotency_key"
+        ],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentCIInput"
+            }
+          }
+        }
+      },
+      "IncidentCIInput": {
+        "type": "object",
+        "required": [
+          "ci_id"
+        ],
+        "properties": {
+          "ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "affected"
+            ],
+            "default": "affected"
+          }
+        }
+      },
+      "IncidentPatch": {
+        "type": "object",
+        "description": "At least one field is required; closed incidents are terminal.",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/IncidentState"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "cis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentCIInput"
+            }
+          }
+        }
+      },
+      "IncidentEvent": {
+        "type": "object",
+        "required": [
+          "incident_event_id",
+          "incident_id",
+          "from_state",
+          "to_state",
+          "reason",
+          "created_at"
+        ],
+        "properties": {
+          "incident_event_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "incident_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "new",
+              "acknowledged",
+              "in_progress",
+              "resolved",
+              "closed",
+              null
+            ]
+          },
+          "to_state": {
+            "$ref": "#/components/schemas/IncidentState"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProblemIncident": {
+        "type": "object",
+        "required": [
+          "incident_id",
+          "title",
+          "state",
+          "severity"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/IncidentState"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "problem_id",
+          "tenant_id",
+          "title",
+          "description",
+          "severity",
+          "state",
+          "owner",
+          "root_cause",
+          "workaround",
+          "idempotency_key",
+          "resolved_at",
+          "closed_at",
+          "created_at",
+          "updated_at",
+          "incidents"
+        ],
+        "properties": {
+          "problem_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProblemState"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "root_cause": {
+            "type": "string"
+          },
+          "workaround": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "resolved_at": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "closed_at": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "format": "date-time"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "incidents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemIncident"
+            }
+          }
+        }
+      },
+      "ProblemCreate": {
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "title",
+          "severity",
+          "idempotency_key"
+        ],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "root_cause": {
+            "type": "string"
+          },
+          "workaround": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "incident_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ProblemPatch": {
+        "type": "object",
+        "description": "At least one field is required; closed problems are terminal.",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ProblemState"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "root_cause": {
+            "type": "string"
+          },
+          "workaround": {
+            "type": "string"
+          }
+        }
+      },
+      "ProblemEvent": {
+        "type": "object",
+        "required": [
+          "problem_event_id",
+          "problem_id",
+          "from_state",
+          "to_state",
+          "reason",
+          "created_at"
+        ],
+        "properties": {
+          "problem_event_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "problem_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "new",
+              "investigating",
+              "known_error",
+              "resolved",
+              "closed",
+              null
+            ]
+          },
+          "to_state": {
+            "$ref": "#/components/schemas/ProblemState"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

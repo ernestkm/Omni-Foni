@@ -307,6 +307,100 @@ export const catalogue = {
     }),
 };
 
+// ------------------------------------------------------------------- ITIL
+// Configuration management plus incident and problem management live on the
+// catalogue facade; the contract is api/openapi/catalogue.json.
+
+export type ConfigurationItem = Catalogue["ConfigurationItem"];
+export type CIRelationship = Catalogue["CIRelationship"];
+export type CIImpact = Catalogue["ConfigurationItemImpact"];
+export type Incident = Catalogue["Incident"];
+export type IncidentEvent = Catalogue["IncidentEvent"];
+export type Problem = Catalogue["Problem"];
+export type ProblemEvent = Catalogue["ProblemEvent"];
+
+export type IncidentDraft = {
+  title: string;
+  description: string;
+  severity: "info" | "minor" | "major" | "critical";
+  owner: string;
+  cis: { ci_id: string; impact: "primary" | "affected" }[];
+};
+
+export type ProblemDraft = {
+  title: string;
+  description: string;
+  severity: "info" | "minor" | "major" | "critical";
+  owner: string;
+  incident_ids: string[];
+};
+
+export type ConfigurationItemDraft = {
+  name: string;
+  description: string;
+  ci_type: "service" | "resource" | "network" | "application" | "hardware" | "other";
+};
+
+// The catalogue create routes are idempotent on (tenant, idempotency_key).
+function idempotencyKey(): string {
+  return crypto.randomUUID();
+}
+
+export const itil = {
+  incidents: (tenantId: string) =>
+    call<Incident[]>(`${CATALOGUE}/incidents${qs({ tenant_id: tenantId })}`),
+  createIncident: (tenantId: string, draft: IncidentDraft) =>
+    post<Incident>(`${CATALOGUE}/incidents`, {
+      tenant_id: tenantId,
+      idempotency_key: idempotencyKey(),
+      ...draft,
+    }),
+  patchIncident: (id: string, body: Partial<{ state: string; owner: string; severity: string; cis: IncidentDraft["cis"] }>) =>
+    patch<Incident>(`${CATALOGUE}/incidents/${id}`, body),
+  incidentEvents: (id: string) =>
+    call<IncidentEvent[]>(`${CATALOGUE}/incidents/${id}/events`),
+
+  problems: (tenantId: string) =>
+    call<Problem[]>(`${CATALOGUE}/problems${qs({ tenant_id: tenantId })}`),
+  createProblem: (tenantId: string, draft: ProblemDraft) =>
+    post<Problem>(`${CATALOGUE}/problems`, {
+      tenant_id: tenantId,
+      idempotency_key: idempotencyKey(),
+      ...draft,
+    }),
+  patchProblem: (id: string, body: Partial<{ state: string; owner: string; root_cause: string; workaround: string }>) =>
+    patch<Problem>(`${CATALOGUE}/problems/${id}`, body),
+  problemEvents: (id: string) =>
+    call<ProblemEvent[]>(`${CATALOGUE}/problems/${id}/events`),
+
+  configurationItems: (tenantId: string) =>
+    call<ConfigurationItem[]>(`${CATALOGUE}/configuration-items${qs({ tenant_id: tenantId })}`),
+  createConfigurationItem: (tenantId: string, draft: ConfigurationItemDraft) =>
+    post<ConfigurationItem>(`${CATALOGUE}/configuration-items`, {
+      tenant_id: tenantId,
+      ...draft,
+    }),
+  patchConfigurationItem: (id: string, body: Partial<{ name: string; description: string; status: string }>) =>
+    patch<ConfigurationItem>(`${CATALOGUE}/configuration-items/${id}`, body),
+  ciImpact: (id: string) =>
+    call<CIImpact>(`${CATALOGUE}/configuration-items/${id}/impact`),
+
+  relationships: (tenantId: string) =>
+    call<CIRelationship[]>(`${CATALOGUE}/ci-relationships${qs({ tenant_id: tenantId })}`),
+  createRelationship: (
+    fromCiId: string,
+    toCiId: string,
+    relationshipType: "depends_on" | "part_of" | "connected_to",
+  ) =>
+    post<CIRelationship>(`${CATALOGUE}/ci-relationships`, {
+      from_ci_id: fromCiId,
+      to_ci_id: toCiId,
+      relationship_type: relationshipType,
+    }),
+  deleteRelationship: (id: string) =>
+    call<void>(`${CATALOGUE}/ci-relationships/${id}`, { method: "DELETE" }),
+};
+
 // ----------------------------------------------------------------- routing
 
 export type RouteRule = Routing["Route"];

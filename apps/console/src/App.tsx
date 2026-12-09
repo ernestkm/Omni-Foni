@@ -14,6 +14,7 @@ import { Directory } from "./pages/Directory";
 import { Rates } from "./pages/Rates";
 import { Routes } from "./pages/Routes";
 import { SbcPolicy } from "./pages/SbcPolicy";
+import { Operations } from "./pages/Operations";
 
 interface Route {
   id: string;
@@ -36,6 +37,7 @@ const ROUTES: Route[] = [
   { id: "rates", label: "Rates", icon: "tag", needsReport: false, adminOnly: true, render: () => <Rates /> },
   { id: "routes", label: "Routes", icon: "route", needsReport: false, adminOnly: true, render: () => <Routes /> },
   { id: "sbc", label: "SBC policy", icon: "shield", needsReport: false, adminOnly: true, render: () => <SbcPolicy /> },
+  { id: "operations", label: "Operations", icon: "wrench", needsReport: false, adminOnly: true, render: () => <Operations /> },
   { id: "directory", label: "Directory", icon: "users", needsReport: false, render: () => <Directory /> },
 ];
 
@@ -176,6 +178,26 @@ export function App() {
               <p className="rail-label">Network</p>
               {visible
                 .filter((r) => ["rates", "routes", "sbc"].includes(r.id))
+                .map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`rail-link ${item.id === active.id ? "is-on" : ""}`}
+                    aria-current={item.id === active.id ? "page" : undefined}
+                    onClick={() => navigate(item.id)}
+                  >
+                    <Icon name={item.icon} />
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+            </>
+          ) : null}
+
+          {visible.some((r) => ["operations"].includes(r.id)) ? (
+            <>
+              <p className="rail-label">Assurance</p>
+              {visible
+                .filter((r) => ["operations"].includes(r.id))
                 .map((item) => (
                   <button
                     key={item.id}

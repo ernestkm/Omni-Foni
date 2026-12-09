@@ -1,7 +1,8 @@
 # Change-control audit trail
 
-Status: implemented for catalogue rates, routing dial plan / LCR / trunks, and
-SBC barring rules / trunk limits.
+Status: implemented for catalogue rates and CMDB configuration items /
+relationships, routing dial plan / LCR / trunks, and SBC barring rules / trunk
+limits.
 
 Catalogue, routing and SBC record every configuration mutation as an append-only
 row in their own Postgres database's `change_events` table. The event is written
@@ -28,7 +29,7 @@ closure that performs the mutation inside the supplied `pgx.Tx`.
 | `actor_email` | Identity email for user actors, empty for system actors |
 | `source` | `http` or `grpc` |
 | `action` | `create`, `update`, or `delete` |
-| `entity_type` | `rate` (catalogue); `route`, `lcr_route`, `trunk` (routing); `barring_rule`, `trunk_limit` (SBC) |
+| `entity_type` | `rate`, `configuration_item`, `ci_relationship` (catalogue); `route`, `lcr_route`, `trunk` (routing); `barring_rule`, `trunk_limit` (SBC) |
 | `entity_key` | Primary key; composite LCR key is `prefix|trunk_id`, barring key is `<match_type>:<prefix>` |
 | `before` | Stored value before the change, `null` on create |
 | `after` | Stored value after the change, `null` on delete |
@@ -52,6 +53,10 @@ trail is a log of changes, not a diff-compressed history.
   invents a human operator for an automated write.
 - SBC policy has no gRPC mutation path, so its events always come from the HTTP
   facade and record the admin identity.
+- Catalogue CMDB writes (`configuration-items`, `ci-relationships`) follow the
+  same HTTP rule. Incidents and problems are operational records and are *not*
+  change-audited; their own `incident_events`/`problem_events` logs carry
+  history (`docs/api/itil.md`).
 
 ## Reading the trail
 
@@ -64,7 +69,7 @@ Query parameters:
 
 | Parameter | Meaning |
 | --- | --- |
-| `entity_type` | Exact entity type (`rate`, `route`, `lcr_route`, `trunk`, `barring_rule`, `trunk_limit`) |
+| `entity_type` | Exact entity type (`rate`, `configuration_item`, `ci_relationship`, `route`, `lcr_route`, `trunk`, `barring_rule`, `trunk_limit`) |
 | `action` | `create`, `update`, or `delete` |
 | `actor_id` | Exact actor id (`user_id` or `grpc`) |
 | `offset` | Zero-based offset, default `0` |
@@ -115,6 +120,8 @@ Each context owns its table (`services/catalogue/migrations/0008_change_audit.sq
 The data classification is
 `configuration_catalogue_routing`; the retention target is the configuration
 retention target (`until_deleted`), with no runtime prune job in this slice.
+CMDB rows themselves are classed `itil_service_operations`, but their
+before/after copies live in this event table and are covered by this class.
 `actor_email` is personal contact data and is covered by the same class. A
 retention/deletion job for the audit trail is a later Phase 4 slice; until then
 the runbook `docs/compliance/runbooks/change-control.md` documents the manual

@@ -23,6 +23,10 @@ TMF-aligned balance and customer-bill reads (tag `tmf`). Their
 semantics, storage mapping, and scoping are described in [`tmf.md`](tmf.md).
 Those slices are TMF-aligned, not certified-conformant.
 
+Catalogue also carries the ITIL-aligned CMDB, incident and problem resources;
+their storage mapping, lifecycles and idempotency are described in
+[`itil.md`](itil.md).
+
 Catalogue, routing and SBC also expose an admin-only `GET /changes`
 change-control trail. Its transaction boundary, actor attribution, filters,
 and retention semantics are documented in [`change-audit.md`](change-audit.md).

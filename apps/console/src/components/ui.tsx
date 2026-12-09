@@ -19,7 +19,8 @@ export type IconName =
   | "refresh"
   | "tag"
   | "route"
-  | "shield";
+  | "shield"
+  | "wrench";
 
 const PATHS: Record<IconName, ReactNode> = {
   pulse: <path d="M3 12h4l3-7 4 14 3-7h4" />,
@@ -98,6 +99,9 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 3 4.5 6v5.5c0 4.4 3 7.8 7.5 9.5 4.5-1.7 7.5-5.1 7.5-9.5V6L12 3Z" />
       <path d="m9 11.5 2 2 4-4" />
     </>
+  ),
+  wrench: (
+    <path d="M14.5 3a5 5 0 0 0-4.6 7l-6.4 6.4a2 2 0 0 0 2.8 2.8L12.7 13a5 5 0 0 0 6-6.6l-2.9 2.9-2.2-2.2L16.5 4A5 5 0 0 0 14.5 3Z" />
   ),
 };
 
