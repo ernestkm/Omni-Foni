@@ -222,3 +222,51 @@ func (s *reportsServer) Summarize(ctx context.Context, req *pb.SummarizeRequest)
 	span.SetAttributes(attribute.Int("rows", len(resp.Rows)))
 	return resp, nil
 }
+
+func qualityProto(r QualityRow) *pb.CallQualityRow {
+	return &pb.CallQualityRow{
+		Key:             r.Key,
+		Attempts:        r.Attempts,
+		AnsweredCalls:   r.AnsweredCalls,
+		UnansweredCalls: r.UnansweredCalls,
+		UnknownCalls:    r.UnknownCalls,
+		KnownAttempts:   r.KnownAttempts,
+		Asr:             r.ASR,
+		AcdSeconds:      r.ACDSeconds,
+		PddAvgMs:        r.PDDAvgMS,
+		PddP95Ms:        r.PDDP95MS,
+	}
+}
+
+func (s *reportsServer) GetCallQuality(ctx context.Context, req *pb.GetCallQualityRequest) (*pb.GetCallQualityResponse, error) {
+	f, err := parseFilter(req.GetFilter())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	group, err := parseGroup(req.GetGroupBy())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	prefixLen, err := parsePrefixLen(group, req.GetPrefixLen())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	ctx, span := otel.Tracer("reports").Start(ctx, "reports.get_call_quality")
+	span.SetAttributes(attribute.String("group_by", string(group)),
+		attribute.String("from", f.From.Format(time.RFC3339)),
+		attribute.String("to", f.To.Format(time.RFC3339)),
+		attribute.Int("prefix_len", prefixLen))
+	defer span.End()
+
+	rows, totals, err := s.store.CallQuality(ctx, f, group, prefixLen)
+	if err != nil {
+		return nil, status.Error(codes.Unavailable, "store unavailable")
+	}
+	resp := &pb.GetCallQualityResponse{Totals: qualityProto(totals)}
+	for _, r := range rows {
+		resp.Rows = append(resp.Rows, qualityProto(r))
+	}
+	span.SetAttributes(attribute.Int("rows", len(resp.Rows)))
+	return resp, nil
+}

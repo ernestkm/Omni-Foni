@@ -31,6 +31,11 @@ Catalogue, routing and SBC also expose an admin-only `GET /changes`
 change-control trail. Its transaction boundary, actor attribution, filters,
 and retention semantics are documented in [`change-audit.md`](change-audit.md).
 
+Reports also exposes the call-quality (QoS) report `GET /reports/qos` with
+optional SLO evaluation. Its exact ASR/ACD/PDD formulas, unknown-outcome
+behaviour, SLO states, and JSON/CSV null semantics are documented in
+[`call-quality.md`](call-quality.md).
+
 ## What is frozen by the contract
 
 - Path templates and their `in: path` parameters.

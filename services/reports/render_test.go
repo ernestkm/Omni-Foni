@@ -19,6 +19,14 @@ type renderAPI struct {
 	payments []*pb.Payment
 	charges  []*pb.Charge
 	balances []*pb.BalanceRow
+	quality  *pb.GetCallQualityResponse
+
+	qualityReq *pb.GetCallQualityRequest
+}
+
+func (a *renderAPI) GetCallQuality(_ context.Context, req *pb.GetCallQualityRequest) (*pb.GetCallQualityResponse, error) {
+	a.qualityReq = req
+	return a.quality, nil
 }
 
 func (a *renderAPI) ListCdrs(context.Context, *pb.ListCdrsRequest) (*pb.ListCdrsResponse, error) {
@@ -74,6 +82,10 @@ func (a *countingFailAPI) ListLowBalance(context.Context, *pb.LowBalanceRequest)
 	return nil, a.fail("ListLowBalance")
 }
 
+func (a *countingFailAPI) GetCallQuality(context.Context, *pb.GetCallQualityRequest) (*pb.GetCallQualityResponse, error) {
+	return nil, a.fail("GetCallQuality")
+}
+
 func TestRenderReportCSVEmptyAccountScopeFailsClosed(t *testing.T) {
 	cases := []struct {
 		kind   string
@@ -84,12 +96,13 @@ func TestRenderReportCSVEmptyAccountScopeFailsClosed(t *testing.T) {
 		{"payments", paymentCSVHeader},
 		{"charges", chargeCSVHeader},
 		{"low_balance", balanceCSVHeader},
+		{"qos", qualityCSVHeader},
 	}
 	for _, tc := range cases {
 		t.Run(tc.kind, func(t *testing.T) {
 			api := &countingFailAPI{}
 			body, rows, err := renderReportCSV(context.Background(), api,
-				Schedule{ReportKind: tc.kind}, time.Time{}, time.Time{})
+				Schedule{ReportKind: tc.kind}, time.Time{}, time.Time{}, SLOConfig{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -115,7 +128,7 @@ func TestRenderReportCSVSummaryAppendsTotal(t *testing.T) {
 		Totals: &pb.SummaryRow{Calls: 2, Seconds: 90, AmountMinor: 15},
 	}}
 	body, rows, err := renderReportCSV(context.Background(), api,
-		Schedule{ReportKind: "summary", GroupBy: "prefix", PrefixLen: 3, AccountIDs: []string{"a1"}}, time.Time{}, time.Time{})
+		Schedule{ReportKind: "summary", GroupBy: "prefix", PrefixLen: 3, AccountIDs: []string{"a1"}}, time.Time{}, time.Time{}, SLOConfig{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +164,7 @@ func TestRenderReportCSVSummaryTotalSurvivesRowCap(t *testing.T) {
 		Totals: &pb.SummaryRow{Calls: calls, Seconds: seconds, AmountMinor: amount},
 	}}
 	body, n, err := renderReportCSV(context.Background(), api,
-		Schedule{ReportKind: "summary", GroupBy: "prefix", PrefixLen: 3, AccountIDs: []string{"a1"}}, time.Time{}, time.Time{})
+		Schedule{ReportKind: "summary", GroupBy: "prefix", PrefixLen: 3, AccountIDs: []string{"a1"}}, time.Time{}, time.Time{}, SLOConfig{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +205,7 @@ func TestRenderReportCSVHeadersAndEmptyResults(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			body, rows, err := renderReportCSV(context.Background(), tc.api, tc.sch, time.Time{}, time.Time{})
+			body, rows, err := renderReportCSV(context.Background(), tc.api, tc.sch, time.Time{}, time.Time{}, SLOConfig{})
 			if err != nil {
 				t.Fatal(err)
 			}

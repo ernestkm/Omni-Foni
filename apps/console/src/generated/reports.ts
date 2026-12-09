@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/qos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aggregate call quality (ASR/ACD/PDD) with SLO evaluation */
+        get: operations["reports_getCallQuality"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/payments": {
         parameters: {
             query?: never;
@@ -351,6 +368,63 @@ export interface components {
             rows: components["schemas"]["SummaryRow"][];
             totals: components["schemas"]["SummaryRow"];
         };
+        /** @description Configured QoS targets; null means that target is not configured */
+        SloTargets: {
+            /** @description Minimum acceptable answer-seizure ratio */
+            asr: number | null;
+            /**
+             * Format: int64
+             * @description Minimum acceptable mean answered-call duration in seconds
+             */
+            acd_min_seconds: number | null;
+            /**
+             * Format: int64
+             * @description Maximum acceptable exact p95 post-dial delay in milliseconds
+             */
+            pdd_p95_max_ms: number | null;
+        };
+        SloEvaluation: {
+            targets: components["schemas"]["SloTargets"];
+            /** @enum {string} */
+            status: "met" | "breached" | "insufficient_data" | "not_configured";
+            /** @description Stable metric tokens that failed a configured target, in asr, acd, pdd_p95 order */
+            breaches: ("asr" | "acd" | "pdd_p95")[];
+            /** @description Stable metric tokens whose configured target could not be evaluated because the metric is null, in asr, acd, pdd_p95 order */
+            insufficient: ("asr" | "acd" | "pdd_p95")[];
+        };
+        QualityRow: {
+            /** @description Group key; empty on the JSON totals, TOTAL in the CSV totals row */
+            key: string;
+            /** Format: int64 */
+            attempts: number;
+            /** Format: int64 */
+            answered_calls: number;
+            /** Format: int64 */
+            unanswered_calls: number;
+            /** Format: int64 */
+            unknown_calls: number;
+            /**
+             * Format: int64
+             * @description answered + unanswered; the ASR denominator
+             */
+            known_attempts: number;
+            /** @description Answer-seizure ratio in [0,1]; null only when known_attempts is zero */
+            asr: number | null;
+            /** @description Mean answered-call duration; null when no answered call exists */
+            acd_seconds: number | null;
+            /** @description Mean post-dial delay; null when no answered call exists */
+            pdd_avg_ms: number | null;
+            /**
+             * Format: int64
+             * @description Exact p95 post-dial delay; null when no answered call exists
+             */
+            pdd_p95_ms: number | null;
+            slo: components["schemas"]["SloEvaluation"];
+        };
+        QualityReport: {
+            rows: components["schemas"]["QualityRow"][];
+            totals: components["schemas"]["QualityRow"];
+        };
         Payment: {
             /** Format: int64 */
             payment_id: number;
@@ -417,14 +491,15 @@ export interface components {
         };
         ScheduleInput: {
             /** @enum {string} */
-            report_kind: "cdrs" | "summary" | "payments" | "charges" | "low_balance";
+            report_kind: "cdrs" | "summary" | "payments" | "charges" | "low_balance" | "qos";
             /** @enum {string} */
             window_kind: "last_day" | "last_week" | "last_month" | "previous_month";
             /**
+             * @description QoS schedules require one of day/destination/account/trunk/prefix; summary schedules accept none or prefix.
              * @default none
              * @enum {string}
              */
-            group_by?: "none" | "prefix";
+            group_by?: "none" | "prefix" | "day" | "destination" | "account" | "trunk";
             /** @default 3 */
             prefix_len?: number;
             /** @enum {string} */
@@ -449,11 +524,11 @@ export interface components {
             tenant_id: string;
             account_ids: string[];
             /** @enum {string} */
-            report_kind: "cdrs" | "summary" | "payments" | "charges" | "low_balance";
+            report_kind: "cdrs" | "summary" | "payments" | "charges" | "low_balance" | "qos";
             /** @enum {string} */
             window_kind: "last_day" | "last_week" | "last_month" | "previous_month";
             /** @enum {string} */
-            group_by: "none" | "prefix";
+            group_by: "none" | "prefix" | "day" | "destination" | "account" | "trunk";
             prefix_len: number;
             /** @enum {string} */
             frequency: "daily" | "weekly" | "monthly";
@@ -786,6 +861,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Summary"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            502: components["responses"]["DependencyError"];
+            503: components["responses"]["SourceUnavailable"];
+        };
+    };
+    reports_getCallQuality: {
+        parameters: {
+            query: {
+                /** @description Admins must pass it; resellers are forced to their own tenant; role user is forbidden */
+                tenant_id?: components["parameters"]["TenantID"];
+                /** @description Window start, inclusive. Date-only values are UTC midnight; RFC3339 is also accepted. */
+                from: components["parameters"]["From"];
+                /** @description Window end. Date-only values mean the whole UTC day (exclusive next midnight); RFC3339 is also accepted. */
+                to: components["parameters"]["To"];
+                /** @description Restrict to one or more accounts. Repeat the parameter for each account; values are intersected with the caller's tenant scope. */
+                account_id?: components["parameters"]["AccountID"];
+                destination_prefix?: string;
+                trunk_id?: string;
+                end_reason?: string;
+                group_by: "day" | "destination" | "account" | "trunk" | "prefix";
+                /** @description Destination prefix length used when group_by=prefix */
+                prefix_len?: number;
+                format?: components["parameters"]["Format"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Grouped QoS rows and totals with SLO evaluation, or a CSV export with a TOTAL row when format=csv */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityReport"];
                     "text/csv": string;
                 };
             };

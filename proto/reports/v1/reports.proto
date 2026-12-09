@@ -15,6 +15,7 @@ service Reports {
   rpc ListCharges(ListChargesRequest) returns (ListChargesResponse);
   rpc ListLowBalance(LowBalanceRequest) returns (LowBalanceResponse);
   rpc ListLiveCalls(LiveCallsRequest) returns (LiveCallsResponse);
+  rpc GetCallQuality(GetCallQualityRequest) returns (GetCallQualityResponse);
 }
 
 message CdrFilter {
@@ -81,6 +82,36 @@ message SummaryRow {
 message SummarizeResponse {
   repeated SummaryRow rows = 1;
   SummaryRow totals = 2;
+}
+
+message GetCallQualityRequest {
+  CdrFilter filter = 1;
+  GroupBy group_by = 2;
+  int32 prefix_len = 3; // only for PREFIX; 0 = default 3, valid 1..15
+}
+
+// CallQualityRow carries attempt/outcome counts plus nullable QoS metrics.
+// asr is a ratio in [0,1]; it is absent only when no call has a known outcome
+// (an unanswered-only group has asr 0, not absent).
+// acd_seconds and pdd_avg_ms are floating-point means over answered calls;
+// pdd_p95_ms is the exact p95 rounded to integer milliseconds. Those three are
+// absent when no answered call exists.
+message CallQualityRow {
+  string key = 1;
+  int64 attempts = 2;
+  int64 answered_calls = 3;
+  int64 unanswered_calls = 4;
+  int64 unknown_calls = 5;
+  int64 known_attempts = 6;
+  optional double asr = 7;
+  optional double acd_seconds = 8;
+  optional double pdd_avg_ms = 9;
+  optional int64 pdd_p95_ms = 10;
+}
+
+message GetCallQualityResponse {
+  repeated CallQualityRow rows = 1;
+  CallQualityRow totals = 2;
 }
 
 message MoneyFilter {

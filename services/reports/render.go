@@ -23,13 +23,15 @@ func reportCSVHeader(kind string) ([]string, error) {
 		return chargeCSVHeader, nil
 	case "low_balance":
 		return balanceCSVHeader, nil
+	case "qos":
+		return qualityCSVHeader, nil
 	}
 	return nil, fmt.Errorf("unknown report_kind %q", kind)
 }
 
 // collectReportRows pages the API exactly like the HTTP CSV handlers do and
 // stops at csvMaxRows data rows.
-func collectReportRows(ctx context.Context, api API, sch Schedule, from, to time.Time) ([][]string, func() []string, error) {
+func collectReportRows(ctx context.Context, api API, sch Schedule, from, to time.Time, slo SLOConfig) ([][]string, func() []string, error) {
 	var rows [][]string
 	var tail func() []string
 	switch sch.ReportKind {
@@ -159,12 +161,45 @@ func collectReportRows(ctx context.Context, api API, sch Schedule, from, to time
 				return rows, tail, nil
 			}
 		}
+	case "qos":
+		group, ok := groupFromString(sch.GroupBy)
+		if !ok {
+			return nil, nil, fmt.Errorf("invalid group_by %q", sch.GroupBy)
+		}
+		req := &pb.GetCallQualityRequest{
+			Filter: &pb.CdrFilter{
+				AccountIds: sch.AccountIDs,
+				From:       from.Format(time.RFC3339),
+				To:         to.Format(time.RFC3339),
+			},
+			GroupBy: group,
+		}
+		if group == pb.GroupBy_PREFIX {
+			req.PrefixLen = int32(sch.PrefixLen)
+		}
+		resp, err := api.GetCallQuality(ctx, req)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, row := range resp.GetRows() {
+			if len(rows) >= csvMaxRows {
+				break
+			}
+			qr := qualityRowFromProto(row)
+			rows = append(rows, qualityCSVRow(qr, evaluateSLO(slo, qr)))
+		}
+		if len(resp.GetRows()) > 0 {
+			totals := qualityRowFromProto(resp.GetTotals())
+			tail = func() []string {
+				return qualityTotalCSVRow(totals, evaluateSLO(slo, totals))
+			}
+		}
 	}
 	return rows, tail, nil
 }
 
 // renderReportCSV returns the full CSV text and the data-row count.
-func renderReportCSV(ctx context.Context, api API, sch Schedule, from, to time.Time) (string, int64, error) {
+func renderReportCSV(ctx context.Context, api API, sch Schedule, from, to time.Time, slo SLOConfig) (string, int64, error) {
 	header, err := reportCSVHeader(sch.ReportKind)
 	if err != nil {
 		return "", 0, err
@@ -174,7 +209,7 @@ func renderReportCSV(ctx context.Context, api API, sch Schedule, from, to time.T
 	if len(sch.AccountIDs) == 0 {
 		return strings.Join(header, ",") + "\n", 0, nil
 	}
-	rows, tail, err := collectReportRows(ctx, api, sch, from, to)
+	rows, tail, err := collectReportRows(ctx, api, sch, from, to, slo)
 	if err != nil {
 		return "", 0, err
 	}

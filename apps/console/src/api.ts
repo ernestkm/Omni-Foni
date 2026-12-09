@@ -152,6 +152,10 @@ export type ChargePage = Reports["ChargePage"];
 export type Balance = Reports["Balance"];
 export type LowBalancePage = Reports["BalancePage"];
 export type LiveCall = Reports["LiveCall"];
+export type QualityRow = Reports["QualityRow"];
+export type QualityReport = Reports["QualityReport"];
+export type SloEvaluation = Reports["SloEvaluation"];
+export type SloTargets = Reports["SloTargets"];
 export type Schedule = Reports["Schedule"];
 export type Artifact = Reports["Artifact"];
 export type ScheduleBody = Reports["ScheduleInput"];
@@ -159,6 +163,11 @@ export type ScheduleBody = Reports["ScheduleInput"];
 // The summary grouping enum lives on the query parameter, not a schema.
 export type SummaryGroup = NonNullable<
   ReportsPaths["/reports/summary"]["get"]["parameters"]["query"]
+>["group_by"];
+
+// QoS grouping is also a query-parameter enum (day/destination/account/trunk/prefix).
+export type QualityGroup = NonNullable<
+  ReportsPaths["/reports/qos"]["get"]["parameters"]["query"]
 >["group_by"];
 
 export interface CdrQuery {
@@ -265,6 +274,26 @@ export const reports = {
       `${REPORTS}/reports/live-calls${qs({
         tenant_id: q.tenantId,
         account_id: q.accountIds,
+      })}`,
+    ),
+  qos: (q: {
+    tenantId: string;
+    from: string;
+    to: string;
+    groupBy: QualityGroup;
+    prefixLen?: number;
+    accountIds?: string[];
+    destinationPrefix?: string;
+  }) =>
+    call<QualityReport>(
+      `${REPORTS}/reports/qos${qs({
+        tenant_id: q.tenantId,
+        from: q.from,
+        to: q.to,
+        group_by: q.groupBy,
+        prefix_len: q.groupBy === "prefix" ? q.prefixLen : undefined,
+        account_id: q.accountIds,
+        destination_prefix: q.destinationPrefix,
       })}`,
     ),
   schedules: (q: { tenantId: string }) =>

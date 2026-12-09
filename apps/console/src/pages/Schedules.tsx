@@ -29,6 +29,20 @@ const REPORT_KINDS: ReadonlyArray<{
   { value: "payments", label: "Payments" },
   { value: "charges", label: "OCS charges" },
   { value: "low_balance", label: "Low balance" },
+  { value: "qos", label: "Call quality" },
+];
+
+// QoS schedules require a group; prefix is shared with summary but the other
+// four are QoS-only (matching the server's scheduler validation).
+const QOS_GROUPS: ReadonlyArray<{
+  value: NonNullable<ScheduleBody["group_by"]>;
+  label: string;
+}> = [
+  { value: "day", label: "By day" },
+  { value: "destination", label: "By destination" },
+  { value: "account", label: "By account" },
+  { value: "trunk", label: "By trunk" },
+  { value: "prefix", label: "By dial prefix" },
 ];
 
 const WINDOWS: ReadonlyArray<{
@@ -94,6 +108,23 @@ export function Schedules() {
   const list = useAsync(() => reports.schedules({ tenantId }), [tenantId]);
 
   const update = (patch: Partial<ScheduleBody>) => setForm((f) => ({ ...f, ...patch }));
+
+  // Keep group_by valid for the selected kind: QoS needs one of its five
+  // groups, summary only understands none/prefix, and the others take none.
+  function changeKind(kind: ScheduleBody["report_kind"]) {
+    setForm((f) => {
+      const group = f.group_by ?? "none";
+      let next: NonNullable<ScheduleBody["group_by"]>;
+      if (kind === "qos") {
+        next = group === "none" ? "day" : group;
+      } else if (kind === "summary") {
+        next = group === "prefix" ? "prefix" : "none";
+      } else {
+        next = "none";
+      }
+      return { ...f, report_kind: kind, group_by: next };
+    });
+  }
 
   async function create() {
     setBusy(true);
@@ -176,9 +207,7 @@ export function Schedules() {
                 className="input"
                 value={form.report_kind}
                 onChange={(e) =>
-                  update({
-                    report_kind: e.target.value as ScheduleBody["report_kind"],
-                  })
+                  changeKind(e.target.value as ScheduleBody["report_kind"])
                 }
               >
                 {REPORT_KINDS.map((kind) => (
@@ -315,6 +344,47 @@ export function Schedules() {
                 ) : null}
               </>
             ) : null}
+
+            {form.report_kind === "qos" ? (
+              <>
+                <Field label="Quality grouping" htmlFor="sched-qos-group">
+                  <select
+                    id="sched-qos-group"
+                    className="input"
+                    value={form.group_by ?? "none"}
+                    onChange={(e) =>
+                      update({
+                        group_by: e.target.value as NonNullable<
+                          ScheduleBody["group_by"]
+                        >,
+                      })
+                    }
+                  >
+                    <option value="none" disabled>
+                      Select a grouping
+                    </option>
+                    {QOS_GROUPS.map((group) => (
+                      <option key={group.value} value={group.value}>
+                        {group.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {form.group_by === "prefix" ? (
+                  <Field label="Prefix length" htmlFor="sched-qos-prefix">
+                    <input
+                      id="sched-qos-prefix"
+                      className="input"
+                      type="number"
+                      min={1}
+                      max={15}
+                      value={form.prefix_len ?? 3}
+                      onChange={(e) => update({ prefix_len: Number(e.target.value) || 3 })}
+                    />
+                  </Field>
+                ) : null}
+              </>
+            ) : null}
           </div>
 
           <p className="form-note">
@@ -371,6 +441,13 @@ export function Schedules() {
                       {schedule.report_kind === "summary" && schedule.group_by === "prefix" ? (
                         <span className="muted"> · prefix {schedule.prefix_len}</span>
                       ) : null}
+                      {schedule.report_kind === "qos" ? (
+                        <span className="muted">
+                          {" "}
+                          · {schedule.group_by}
+                          {schedule.group_by === "prefix" ? ` ${schedule.prefix_len}` : ""}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="mono muted">{schedule.window_kind}</td>
                     <td>{cadence(schedule)}</td>
@@ -405,7 +482,7 @@ export function Schedules() {
         ) : (
           <Empty
             title="No schedules yet"
-            hint="Create a recurring CSV render for CDRs, summaries, payments or balances."
+            hint="Create a recurring CSV render for CDRs, summaries, payments, balances or call quality."
           />
         )}
       </Panel>

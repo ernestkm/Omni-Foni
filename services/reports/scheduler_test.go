@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -91,7 +92,7 @@ func TestRunDueSchedulesCreatesOneArtifact(t *testing.T) {
 	seed(t, testRow("r1", "a1", "27820001", "trunk-1", "normal", start, 60, 10))
 	pub := &fakePublisher{}
 	signer := NewArtifactSigner("test-secret", "http://reports.test", time.Hour)
-	s := NewScheduler(schedDB, &reportsServer{store: store}, pub, signer)
+	s := NewScheduler(schedDB, &reportsServer{store: store}, pub, signer, SLOConfig{})
 	if err := s.RunDueSchedules(ctx, now); err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +134,7 @@ func TestRunScheduleNowUsesManualSlot(t *testing.T) {
 	now := time.Now().UTC()
 	seed(t, testRow("r1", "a1", "27820001", "trunk-1", "normal", now.Add(-time.Minute), 60, 10))
 	signer := NewArtifactSigner("test-secret", "http://reports.test", time.Hour)
-	s := NewScheduler(schedDB, &reportsServer{store: store}, &fakePublisher{}, signer)
+	s := NewScheduler(schedDB, &reportsServer{store: store}, &fakePublisher{}, signer, SLOConfig{})
 	a, err := s.RunScheduleNow(ctx, sch)
 	if err != nil {
 		t.Fatal(err)
@@ -167,7 +168,7 @@ func TestRunOnePublishesRecipientAndSignedURL(t *testing.T) {
 	seed(t, testRow("r1", "a1", "27820001", "trunk-1", "normal", time.Now().UTC().Add(-time.Minute), 60, 10))
 	pub := &fakePublisher{}
 	signer := NewArtifactSigner("test-secret", "http://reports.test", time.Hour)
-	s := NewScheduler(schedDB, &reportsServer{store: store}, pub, signer)
+	s := NewScheduler(schedDB, &reportsServer{store: store}, pub, signer, SLOConfig{})
 	a, err := s.RunScheduleNow(ctx, sch)
 	if err != nil {
 		t.Fatal(err)
@@ -185,5 +186,44 @@ func TestRunOnePublishesRecipientAndSignedURL(t *testing.T) {
 	sid, aid, ok := signer.ValidDownloadURL(ev.GetArtifactUrl(), time.Now())
 	if !ok || sid != sch.ScheduleID || aid != a.ArtifactID {
 		t.Fatalf("artifact url = %q", ev.GetArtifactUrl())
+	}
+}
+
+func TestRunScheduleNowQoSEvaluatesSLO(t *testing.T) {
+	schedReset(t)
+	reset(t)
+	ctx := context.Background()
+	sch, err := schedDB.CreateSchedule(ctx, Schedule{
+		TenantID: "t1", AccountIDs: []string{"a1"}, ReportKind: "qos",
+		WindowKind: "last_day", GroupBy: "account", PrefixLen: 3,
+		Frequency: "daily", AtHour: 0, AtMinute: 0, Enabled: true, CreatedBy: "tester",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	seed(t,
+		qualityCdr("qs1", "a1", "27820001", "trunk-1", answerAnswered, now.Add(-3*time.Minute), time.Second, time.Minute),
+		qualityCdr("qs2", "a1", "27820002", "trunk-1", answerUnanswered, now.Add(-2*time.Minute), 0, time.Minute),
+	)
+	s := NewScheduler(schedDB, &reportsServer{store: store}, &fakePublisher{}, nil,
+		SLOConfig{ASRTarget: floatPtr(1)})
+	a, err := s.RunScheduleNow(ctx, sch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, body, err := schedDB.GetArtifact(ctx, sch.ScheduleID, a.ArtifactID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(body), "\n")
+	if len(lines) != 3 { // header + account row + TOTAL
+		t.Fatalf("lines = %q", lines)
+	}
+	if !strings.Contains(lines[1], ",breached,asr,") {
+		t.Fatalf("row slo = %q, want breached asr", lines[1])
+	}
+	if !strings.HasPrefix(lines[2], "TOTAL,") || !strings.Contains(lines[2], ",breached,asr,") {
+		t.Fatalf("total slo = %q", lines[2])
 	}
 }

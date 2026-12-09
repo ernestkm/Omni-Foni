@@ -71,7 +71,7 @@ func artifactJSON(a Artifact) map[string]any {
 	}
 }
 
-var scheduleKinds = map[string]bool{"cdrs": true, "summary": true, "payments": true, "charges": true, "low_balance": true}
+var scheduleKinds = map[string]bool{"cdrs": true, "summary": true, "payments": true, "charges": true, "low_balance": true, "qos": true}
 var windowKinds = map[string]bool{"last_day": true, "last_week": true, "last_month": true, "previous_month": true}
 var frequencies = map[string]bool{"daily": true, "weekly": true, "monthly": true}
 
@@ -109,12 +109,19 @@ func validateSchedule(in Schedule, allowed []string) (Schedule, error) {
 	}
 	switch in.GroupBy {
 	case "none":
+		if in.ReportKind == "qos" {
+			return in, errors.New("group_by required for qos")
+		}
 	case "prefix":
-		if in.ReportKind != "summary" {
-			return in, errors.New("group_by prefix only for summary")
+		if in.ReportKind != "summary" && in.ReportKind != "qos" {
+			return in, errors.New("group_by prefix only for summary or qos")
 		}
 		if in.PrefixLen < 1 || in.PrefixLen > maxPrefixLen {
 			return in, errors.New("prefix_len must be 1..15")
+		}
+	case "day", "destination", "account", "trunk":
+		if in.ReportKind != "qos" {
+			return in, fmt.Errorf("group_by %q only for qos", in.GroupBy)
 		}
 	default:
 		return in, fmt.Errorf("invalid group_by %q", in.GroupBy)

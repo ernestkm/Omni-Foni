@@ -243,6 +243,115 @@
         }
       }
     },
+    "/reports/qos": {
+      "get": {
+        "operationId": "reports_getCallQuality",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Aggregate call quality (ASR/ACD/PDD) with SLO evaluation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TenantID"
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/AccountID"
+          },
+          {
+            "name": "destination_prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "end_reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "destination",
+                "account",
+                "trunk",
+                "prefix"
+              ]
+            }
+          },
+          {
+            "name": "prefix_len",
+            "in": "query",
+            "required": false,
+            "description": "Destination prefix length used when group_by=prefix",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15,
+              "default": 3
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Format"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grouped QoS rows and totals with SLO evaluation, or a CSV export with a TOTAL row when format=csv",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "503": {
+            "$ref": "#/components/responses/SourceUnavailable"
+          }
+        }
+      }
+    },
     "/reports/payments": {
       "get": {
         "operationId": "reports_listPayments",
@@ -1482,6 +1591,182 @@
           }
         }
       },
+      "SloTargets": {
+        "type": "object",
+        "description": "Configured QoS targets; null means that target is not configured",
+        "required": [
+          "asr",
+          "acd_min_seconds",
+          "pdd_p95_max_ms"
+        ],
+        "properties": {
+          "asr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "description": "Minimum acceptable answer-seizure ratio"
+          },
+          "acd_min_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Minimum acceptable mean answered-call duration in seconds"
+          },
+          "pdd_p95_max_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Maximum acceptable exact p95 post-dial delay in milliseconds"
+          }
+        }
+      },
+      "SloEvaluation": {
+        "type": "object",
+        "required": [
+          "targets",
+          "status",
+          "breaches",
+          "insufficient"
+        ],
+        "properties": {
+          "targets": {
+            "$ref": "#/components/schemas/SloTargets"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "met",
+              "breached",
+              "insufficient_data",
+              "not_configured"
+            ]
+          },
+          "breaches": {
+            "type": "array",
+            "description": "Stable metric tokens that failed a configured target, in asr, acd, pdd_p95 order",
+            "items": {
+              "type": "string",
+              "enum": [
+                "asr",
+                "acd",
+                "pdd_p95"
+              ]
+            }
+          },
+          "insufficient": {
+            "type": "array",
+            "description": "Stable metric tokens whose configured target could not be evaluated because the metric is null, in asr, acd, pdd_p95 order",
+            "items": {
+              "type": "string",
+              "enum": [
+                "asr",
+                "acd",
+                "pdd_p95"
+              ]
+            }
+          }
+        }
+      },
+      "QualityRow": {
+        "type": "object",
+        "required": [
+          "key",
+          "attempts",
+          "answered_calls",
+          "unanswered_calls",
+          "unknown_calls",
+          "known_attempts",
+          "asr",
+          "acd_seconds",
+          "pdd_avg_ms",
+          "pdd_p95_ms",
+          "slo"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Group key; empty on the JSON totals, TOTAL in the CSV totals row"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "answered_calls": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unanswered_calls": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unknown_calls": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "known_attempts": {
+            "type": "integer",
+            "format": "int64",
+            "description": "answered + unanswered; the ASR denominator"
+          },
+          "asr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Answer-seizure ratio in [0,1]; null only when known_attempts is zero"
+          },
+          "acd_seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Mean answered-call duration; null when no answered call exists"
+          },
+          "pdd_avg_ms": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Mean post-dial delay; null when no answered call exists"
+          },
+          "pdd_p95_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Exact p95 post-dial delay; null when no answered call exists"
+          },
+          "slo": {
+            "$ref": "#/components/schemas/SloEvaluation"
+          }
+        }
+      },
+      "QualityReport": {
+        "type": "object",
+        "required": [
+          "rows",
+          "totals"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualityRow"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/QualityRow"
+          }
+        }
+      },
       "Payment": {
         "type": "object",
         "required": [
@@ -1718,7 +2003,8 @@
               "summary",
               "payments",
               "charges",
-              "low_balance"
+              "low_balance",
+              "qos"
             ]
           },
           "window_kind": {
@@ -1732,9 +2018,14 @@
           },
           "group_by": {
             "type": "string",
+            "description": "QoS schedules require one of day/destination/account/trunk/prefix; summary schedules accept none or prefix.",
             "enum": [
               "none",
-              "prefix"
+              "prefix",
+              "day",
+              "destination",
+              "account",
+              "trunk"
             ],
             "default": "none"
           },
@@ -1839,7 +2130,8 @@
               "summary",
               "payments",
               "charges",
-              "low_balance"
+              "low_balance",
+              "qos"
             ]
           },
           "window_kind": {
@@ -1855,7 +2147,11 @@
             "type": "string",
             "enum": [
               "none",
-              "prefix"
+              "prefix",
+              "day",
+              "destination",
+              "account",
+              "trunk"
             ]
           },
           "prefix_len": {

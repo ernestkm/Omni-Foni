@@ -181,6 +181,10 @@ services:
       REPORTS_SCHED_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/reports_sched
       REPORTS_ARTIFACT_SIGNING_SECRET: ${REPORTS_ARTIFACT_SIGNING_SECRET:?set REPORTS_ARTIFACT_SIGNING_SECRET in deploy/.env.production}
       REPORTS_PUBLIC_BASE_URL: ${CONSOLE_PUBLIC_URL:?set CONSOLE_PUBLIC_URL in deploy/.env.production}
+      # Optional QoS SLO targets; an explicit empty value means unconfigured.
+      REPORTS_QOS_ASR_TARGET: ${REPORTS_QOS_ASR_TARGET:-}
+      REPORTS_QOS_ACD_MIN_SECONDS: ${REPORTS_QOS_ACD_MIN_SECONDS:-}
+      REPORTS_QOS_PDD_P95_MAX_MS: ${REPORTS_QOS_PDD_P95_MAX_MS:-}
       REPORTS_ADDR: ":50061"
       REPORTS_HTTP_ADDR: ":50062"
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}

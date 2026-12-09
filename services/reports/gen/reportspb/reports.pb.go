@@ -619,6 +619,240 @@ func (x *SummarizeResponse) GetTotals() *SummaryRow {
 	return nil
 }
 
+type GetCallQualityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Filter        *CdrFilter             `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
+	GroupBy       GroupBy                `protobuf:"varint,2,opt,name=group_by,json=groupBy,proto3,enum=reports.v1.GroupBy" json:"group_by,omitempty"`
+	PrefixLen     int32                  `protobuf:"varint,3,opt,name=prefix_len,json=prefixLen,proto3" json:"prefix_len,omitempty"` // only for PREFIX; 0 = default 3, valid 1..15
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCallQualityRequest) Reset() {
+	*x = GetCallQualityRequest{}
+	mi := &file_reports_v1_reports_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCallQualityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCallQualityRequest) ProtoMessage() {}
+
+func (x *GetCallQualityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_reports_v1_reports_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCallQualityRequest.ProtoReflect.Descriptor instead.
+func (*GetCallQualityRequest) Descriptor() ([]byte, []int) {
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetCallQualityRequest) GetFilter() *CdrFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+func (x *GetCallQualityRequest) GetGroupBy() GroupBy {
+	if x != nil {
+		return x.GroupBy
+	}
+	return GroupBy_GROUP_BY_UNSPECIFIED
+}
+
+func (x *GetCallQualityRequest) GetPrefixLen() int32 {
+	if x != nil {
+		return x.PrefixLen
+	}
+	return 0
+}
+
+// CallQualityRow carries attempt/outcome counts plus nullable QoS metrics.
+// asr is a ratio in [0,1]; it is absent only when no call has a known outcome
+// (an unanswered-only group has asr 0, not absent).
+// acd_seconds and pdd_avg_ms are floating-point means over answered calls;
+// pdd_p95_ms is the exact p95 rounded to integer milliseconds. Those three are
+// absent when no answered call exists.
+type CallQualityRow struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Key             string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Attempts        int64                  `protobuf:"varint,2,opt,name=attempts,proto3" json:"attempts,omitempty"`
+	AnsweredCalls   int64                  `protobuf:"varint,3,opt,name=answered_calls,json=answeredCalls,proto3" json:"answered_calls,omitempty"`
+	UnansweredCalls int64                  `protobuf:"varint,4,opt,name=unanswered_calls,json=unansweredCalls,proto3" json:"unanswered_calls,omitempty"`
+	UnknownCalls    int64                  `protobuf:"varint,5,opt,name=unknown_calls,json=unknownCalls,proto3" json:"unknown_calls,omitempty"`
+	KnownAttempts   int64                  `protobuf:"varint,6,opt,name=known_attempts,json=knownAttempts,proto3" json:"known_attempts,omitempty"`
+	Asr             *float64               `protobuf:"fixed64,7,opt,name=asr,proto3,oneof" json:"asr,omitempty"`
+	AcdSeconds      *float64               `protobuf:"fixed64,8,opt,name=acd_seconds,json=acdSeconds,proto3,oneof" json:"acd_seconds,omitempty"`
+	PddAvgMs        *float64               `protobuf:"fixed64,9,opt,name=pdd_avg_ms,json=pddAvgMs,proto3,oneof" json:"pdd_avg_ms,omitempty"`
+	PddP95Ms        *int64                 `protobuf:"varint,10,opt,name=pdd_p95_ms,json=pddP95Ms,proto3,oneof" json:"pdd_p95_ms,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CallQualityRow) Reset() {
+	*x = CallQualityRow{}
+	mi := &file_reports_v1_reports_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CallQualityRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CallQualityRow) ProtoMessage() {}
+
+func (x *CallQualityRow) ProtoReflect() protoreflect.Message {
+	mi := &file_reports_v1_reports_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CallQualityRow.ProtoReflect.Descriptor instead.
+func (*CallQualityRow) Descriptor() ([]byte, []int) {
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CallQualityRow) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *CallQualityRow) GetAttempts() int64 {
+	if x != nil {
+		return x.Attempts
+	}
+	return 0
+}
+
+func (x *CallQualityRow) GetAnsweredCalls() int64 {
+	if x != nil {
+		return x.AnsweredCalls
+	}
+	return 0
+}
+
+func (x *CallQualityRow) GetUnansweredCalls() int64 {
+	if x != nil {
+		return x.UnansweredCalls
+	}
+	return 0
+}
+
+func (x *CallQualityRow) GetUnknownCalls() int64 {
+	if x != nil {
+		return x.UnknownCalls
+	}
+	return 0
+}
+
+func (x *CallQualityRow) GetKnownAttempts() int64 {
+	if x != nil {
+		return x.KnownAttempts
+	}
+	return 0
+}
+
+func (x *CallQualityRow) GetAsr() float64 {
+	if x != nil && x.Asr != nil {
+		return *x.Asr
+	}
+	return 0
+}
+
+func (x *CallQualityRow) GetAcdSeconds() float64 {
+	if x != nil && x.AcdSeconds != nil {
+		return *x.AcdSeconds
+	}
+	return 0
+}
+
+func (x *CallQualityRow) GetPddAvgMs() float64 {
+	if x != nil && x.PddAvgMs != nil {
+		return *x.PddAvgMs
+	}
+	return 0
+}
+
+func (x *CallQualityRow) GetPddP95Ms() int64 {
+	if x != nil && x.PddP95Ms != nil {
+		return *x.PddP95Ms
+	}
+	return 0
+}
+
+type GetCallQualityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rows          []*CallQualityRow      `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	Totals        *CallQualityRow        `protobuf:"bytes,2,opt,name=totals,proto3" json:"totals,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCallQualityResponse) Reset() {
+	*x = GetCallQualityResponse{}
+	mi := &file_reports_v1_reports_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCallQualityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCallQualityResponse) ProtoMessage() {}
+
+func (x *GetCallQualityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_reports_v1_reports_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCallQualityResponse.ProtoReflect.Descriptor instead.
+func (*GetCallQualityResponse) Descriptor() ([]byte, []int) {
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetCallQualityResponse) GetRows() []*CallQualityRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *GetCallQualityResponse) GetTotals() *CallQualityRow {
+	if x != nil {
+		return x.Totals
+	}
+	return nil
+}
+
 type MoneyFilter struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccountIds    []string               `protobuf:"bytes,1,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`
@@ -630,7 +864,7 @@ type MoneyFilter struct {
 
 func (x *MoneyFilter) Reset() {
 	*x = MoneyFilter{}
-	mi := &file_reports_v1_reports_proto_msgTypes[7]
+	mi := &file_reports_v1_reports_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -642,7 +876,7 @@ func (x *MoneyFilter) String() string {
 func (*MoneyFilter) ProtoMessage() {}
 
 func (x *MoneyFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[7]
+	mi := &file_reports_v1_reports_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -655,7 +889,7 @@ func (x *MoneyFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoneyFilter.ProtoReflect.Descriptor instead.
 func (*MoneyFilter) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{7}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *MoneyFilter) GetAccountIds() []string {
@@ -691,7 +925,7 @@ type ListPaymentsRequest struct {
 
 func (x *ListPaymentsRequest) Reset() {
 	*x = ListPaymentsRequest{}
-	mi := &file_reports_v1_reports_proto_msgTypes[8]
+	mi := &file_reports_v1_reports_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -703,7 +937,7 @@ func (x *ListPaymentsRequest) String() string {
 func (*ListPaymentsRequest) ProtoMessage() {}
 
 func (x *ListPaymentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[8]
+	mi := &file_reports_v1_reports_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -716,7 +950,7 @@ func (x *ListPaymentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPaymentsRequest.ProtoReflect.Descriptor instead.
 func (*ListPaymentsRequest) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{8}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListPaymentsRequest) GetFilter() *MoneyFilter {
@@ -762,7 +996,7 @@ type Payment struct {
 
 func (x *Payment) Reset() {
 	*x = Payment{}
-	mi := &file_reports_v1_reports_proto_msgTypes[9]
+	mi := &file_reports_v1_reports_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -774,7 +1008,7 @@ func (x *Payment) String() string {
 func (*Payment) ProtoMessage() {}
 
 func (x *Payment) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[9]
+	mi := &file_reports_v1_reports_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -787,7 +1021,7 @@ func (x *Payment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Payment.ProtoReflect.Descriptor instead.
 func (*Payment) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{9}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Payment) GetPaymentId() int64 {
@@ -849,7 +1083,7 @@ type ListPaymentsResponse struct {
 
 func (x *ListPaymentsResponse) Reset() {
 	*x = ListPaymentsResponse{}
-	mi := &file_reports_v1_reports_proto_msgTypes[10]
+	mi := &file_reports_v1_reports_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -861,7 +1095,7 @@ func (x *ListPaymentsResponse) String() string {
 func (*ListPaymentsResponse) ProtoMessage() {}
 
 func (x *ListPaymentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[10]
+	mi := &file_reports_v1_reports_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -874,7 +1108,7 @@ func (x *ListPaymentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPaymentsResponse.ProtoReflect.Descriptor instead.
 func (*ListPaymentsResponse) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{10}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListPaymentsResponse) GetPayments() []*Payment {
@@ -902,7 +1136,7 @@ type ListChargesRequest struct {
 
 func (x *ListChargesRequest) Reset() {
 	*x = ListChargesRequest{}
-	mi := &file_reports_v1_reports_proto_msgTypes[11]
+	mi := &file_reports_v1_reports_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -914,7 +1148,7 @@ func (x *ListChargesRequest) String() string {
 func (*ListChargesRequest) ProtoMessage() {}
 
 func (x *ListChargesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[11]
+	mi := &file_reports_v1_reports_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -927,7 +1161,7 @@ func (x *ListChargesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChargesRequest.ProtoReflect.Descriptor instead.
 func (*ListChargesRequest) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{11}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListChargesRequest) GetFilter() *MoneyFilter {
@@ -965,7 +1199,7 @@ type Charge struct {
 
 func (x *Charge) Reset() {
 	*x = Charge{}
-	mi := &file_reports_v1_reports_proto_msgTypes[12]
+	mi := &file_reports_v1_reports_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -977,7 +1211,7 @@ func (x *Charge) String() string {
 func (*Charge) ProtoMessage() {}
 
 func (x *Charge) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[12]
+	mi := &file_reports_v1_reports_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -990,7 +1224,7 @@ func (x *Charge) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Charge.ProtoReflect.Descriptor instead.
 func (*Charge) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{12}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Charge) GetSessionId() string {
@@ -1045,7 +1279,7 @@ type ListChargesResponse struct {
 
 func (x *ListChargesResponse) Reset() {
 	*x = ListChargesResponse{}
-	mi := &file_reports_v1_reports_proto_msgTypes[13]
+	mi := &file_reports_v1_reports_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1057,7 +1291,7 @@ func (x *ListChargesResponse) String() string {
 func (*ListChargesResponse) ProtoMessage() {}
 
 func (x *ListChargesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[13]
+	mi := &file_reports_v1_reports_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1070,7 +1304,7 @@ func (x *ListChargesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChargesResponse.ProtoReflect.Descriptor instead.
 func (*ListChargesResponse) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{13}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListChargesResponse) GetCharges() []*Charge {
@@ -1099,7 +1333,7 @@ type LowBalanceRequest struct {
 
 func (x *LowBalanceRequest) Reset() {
 	*x = LowBalanceRequest{}
-	mi := &file_reports_v1_reports_proto_msgTypes[14]
+	mi := &file_reports_v1_reports_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1111,7 +1345,7 @@ func (x *LowBalanceRequest) String() string {
 func (*LowBalanceRequest) ProtoMessage() {}
 
 func (x *LowBalanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[14]
+	mi := &file_reports_v1_reports_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1124,7 +1358,7 @@ func (x *LowBalanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LowBalanceRequest.ProtoReflect.Descriptor instead.
 func (*LowBalanceRequest) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{14}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *LowBalanceRequest) GetAccountIds() []string {
@@ -1168,7 +1402,7 @@ type BalanceRow struct {
 
 func (x *BalanceRow) Reset() {
 	*x = BalanceRow{}
-	mi := &file_reports_v1_reports_proto_msgTypes[15]
+	mi := &file_reports_v1_reports_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1180,7 +1414,7 @@ func (x *BalanceRow) String() string {
 func (*BalanceRow) ProtoMessage() {}
 
 func (x *BalanceRow) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[15]
+	mi := &file_reports_v1_reports_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1193,7 +1427,7 @@ func (x *BalanceRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BalanceRow.ProtoReflect.Descriptor instead.
 func (*BalanceRow) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{15}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *BalanceRow) GetAccountId() string {
@@ -1241,7 +1475,7 @@ type LowBalanceResponse struct {
 
 func (x *LowBalanceResponse) Reset() {
 	*x = LowBalanceResponse{}
-	mi := &file_reports_v1_reports_proto_msgTypes[16]
+	mi := &file_reports_v1_reports_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1253,7 +1487,7 @@ func (x *LowBalanceResponse) String() string {
 func (*LowBalanceResponse) ProtoMessage() {}
 
 func (x *LowBalanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[16]
+	mi := &file_reports_v1_reports_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1266,7 +1500,7 @@ func (x *LowBalanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LowBalanceResponse.ProtoReflect.Descriptor instead.
 func (*LowBalanceResponse) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{16}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *LowBalanceResponse) GetAccounts() []*BalanceRow {
@@ -1292,7 +1526,7 @@ type LiveCallsRequest struct {
 
 func (x *LiveCallsRequest) Reset() {
 	*x = LiveCallsRequest{}
-	mi := &file_reports_v1_reports_proto_msgTypes[17]
+	mi := &file_reports_v1_reports_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1304,7 +1538,7 @@ func (x *LiveCallsRequest) String() string {
 func (*LiveCallsRequest) ProtoMessage() {}
 
 func (x *LiveCallsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[17]
+	mi := &file_reports_v1_reports_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1317,7 +1551,7 @@ func (x *LiveCallsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LiveCallsRequest.ProtoReflect.Descriptor instead.
 func (*LiveCallsRequest) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{17}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *LiveCallsRequest) GetAccountIds() []string {
@@ -1345,7 +1579,7 @@ type LiveCall struct {
 
 func (x *LiveCall) Reset() {
 	*x = LiveCall{}
-	mi := &file_reports_v1_reports_proto_msgTypes[18]
+	mi := &file_reports_v1_reports_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1357,7 +1591,7 @@ func (x *LiveCall) String() string {
 func (*LiveCall) ProtoMessage() {}
 
 func (x *LiveCall) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[18]
+	mi := &file_reports_v1_reports_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1370,7 +1604,7 @@ func (x *LiveCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LiveCall.ProtoReflect.Descriptor instead.
 func (*LiveCall) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{18}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *LiveCall) GetCallId() string {
@@ -1452,7 +1686,7 @@ type LiveCallsResponse struct {
 
 func (x *LiveCallsResponse) Reset() {
 	*x = LiveCallsResponse{}
-	mi := &file_reports_v1_reports_proto_msgTypes[19]
+	mi := &file_reports_v1_reports_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1464,7 +1698,7 @@ func (x *LiveCallsResponse) String() string {
 func (*LiveCallsResponse) ProtoMessage() {}
 
 func (x *LiveCallsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_reports_v1_reports_proto_msgTypes[19]
+	mi := &file_reports_v1_reports_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1477,7 +1711,7 @@ func (x *LiveCallsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LiveCallsResponse.ProtoReflect.Descriptor instead.
 func (*LiveCallsResponse) Descriptor() ([]byte, []int) {
-	return file_reports_v1_reports_proto_rawDescGZIP(), []int{19}
+	return file_reports_v1_reports_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *LiveCallsResponse) GetCalls() []*LiveCall {
@@ -1547,7 +1781,34 @@ const file_reports_v1_reports_proto_rawDesc = "" +
 	"\famount_minor\x18\x04 \x01(\x03R\vamountMinor\"o\n" +
 	"\x11SummarizeResponse\x12*\n" +
 	"\x04rows\x18\x01 \x03(\v2\x16.reports.v1.SummaryRowR\x04rows\x12.\n" +
-	"\x06totals\x18\x02 \x01(\v2\x16.reports.v1.SummaryRowR\x06totals\"R\n" +
+	"\x06totals\x18\x02 \x01(\v2\x16.reports.v1.SummaryRowR\x06totals\"\x95\x01\n" +
+	"\x15GetCallQualityRequest\x12-\n" +
+	"\x06filter\x18\x01 \x01(\v2\x15.reports.v1.CdrFilterR\x06filter\x12.\n" +
+	"\bgroup_by\x18\x02 \x01(\x0e2\x13.reports.v1.GroupByR\agroupBy\x12\x1d\n" +
+	"\n" +
+	"prefix_len\x18\x03 \x01(\x05R\tprefixLen\"\x95\x03\n" +
+	"\x0eCallQualityRow\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1a\n" +
+	"\battempts\x18\x02 \x01(\x03R\battempts\x12%\n" +
+	"\x0eanswered_calls\x18\x03 \x01(\x03R\ransweredCalls\x12)\n" +
+	"\x10unanswered_calls\x18\x04 \x01(\x03R\x0funansweredCalls\x12#\n" +
+	"\runknown_calls\x18\x05 \x01(\x03R\funknownCalls\x12%\n" +
+	"\x0eknown_attempts\x18\x06 \x01(\x03R\rknownAttempts\x12\x15\n" +
+	"\x03asr\x18\a \x01(\x01H\x00R\x03asr\x88\x01\x01\x12$\n" +
+	"\vacd_seconds\x18\b \x01(\x01H\x01R\n" +
+	"acdSeconds\x88\x01\x01\x12!\n" +
+	"\n" +
+	"pdd_avg_ms\x18\t \x01(\x01H\x02R\bpddAvgMs\x88\x01\x01\x12!\n" +
+	"\n" +
+	"pdd_p95_ms\x18\n" +
+	" \x01(\x03H\x03R\bpddP95Ms\x88\x01\x01B\x06\n" +
+	"\x04_asrB\x0e\n" +
+	"\f_acd_secondsB\r\n" +
+	"\v_pdd_avg_msB\r\n" +
+	"\v_pdd_p95_ms\"|\n" +
+	"\x16GetCallQualityResponse\x12.\n" +
+	"\x04rows\x18\x01 \x03(\v2\x1a.reports.v1.CallQualityRowR\x04rows\x122\n" +
+	"\x06totals\x18\x02 \x01(\v2\x1a.reports.v1.CallQualityRowR\x06totals\"R\n" +
 	"\vMoneyFilter\x12\x1f\n" +
 	"\vaccount_ids\x18\x01 \x03(\tR\n" +
 	"accountIds\x12\x12\n" +
@@ -1634,14 +1895,15 @@ const file_reports_v1_reports_proto_rawDesc = "" +
 	"\aACCOUNT\x10\x03\x12\t\n" +
 	"\x05TRUNK\x10\x04\x12\n" +
 	"\n" +
-	"\x06PREFIX\x10\x052\xdc\x03\n" +
+	"\x06PREFIX\x10\x052\xb5\x04\n" +
 	"\aReports\x12E\n" +
 	"\bListCdrs\x12\x1b.reports.v1.ListCdrsRequest\x1a\x1c.reports.v1.ListCdrsResponse\x12H\n" +
 	"\tSummarize\x12\x1c.reports.v1.SummarizeRequest\x1a\x1d.reports.v1.SummarizeResponse\x12Q\n" +
 	"\fListPayments\x12\x1f.reports.v1.ListPaymentsRequest\x1a .reports.v1.ListPaymentsResponse\x12N\n" +
 	"\vListCharges\x12\x1e.reports.v1.ListChargesRequest\x1a\x1f.reports.v1.ListChargesResponse\x12O\n" +
 	"\x0eListLowBalance\x12\x1d.reports.v1.LowBalanceRequest\x1a\x1e.reports.v1.LowBalanceResponse\x12L\n" +
-	"\rListLiveCalls\x12\x1c.reports.v1.LiveCallsRequest\x1a\x1d.reports.v1.LiveCallsResponseB Z\x1eomnifoni/reports/gen/reportspbb\x06proto3"
+	"\rListLiveCalls\x12\x1c.reports.v1.LiveCallsRequest\x1a\x1d.reports.v1.LiveCallsResponse\x12W\n" +
+	"\x0eGetCallQuality\x12!.reports.v1.GetCallQualityRequest\x1a\".reports.v1.GetCallQualityResponseB Z\x1eomnifoni/reports/gen/reportspbb\x06proto3"
 
 var (
 	file_reports_v1_reports_proto_rawDescOnce sync.Once
@@ -1656,29 +1918,32 @@ func file_reports_v1_reports_proto_rawDescGZIP() []byte {
 }
 
 var file_reports_v1_reports_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_reports_v1_reports_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_reports_v1_reports_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_reports_v1_reports_proto_goTypes = []any{
-	(GroupBy)(0),                 // 0: reports.v1.GroupBy
-	(*CdrFilter)(nil),            // 1: reports.v1.CdrFilter
-	(*ListCdrsRequest)(nil),      // 2: reports.v1.ListCdrsRequest
-	(*Cdr)(nil),                  // 3: reports.v1.Cdr
-	(*ListCdrsResponse)(nil),     // 4: reports.v1.ListCdrsResponse
-	(*SummarizeRequest)(nil),     // 5: reports.v1.SummarizeRequest
-	(*SummaryRow)(nil),           // 6: reports.v1.SummaryRow
-	(*SummarizeResponse)(nil),    // 7: reports.v1.SummarizeResponse
-	(*MoneyFilter)(nil),          // 8: reports.v1.MoneyFilter
-	(*ListPaymentsRequest)(nil),  // 9: reports.v1.ListPaymentsRequest
-	(*Payment)(nil),              // 10: reports.v1.Payment
-	(*ListPaymentsResponse)(nil), // 11: reports.v1.ListPaymentsResponse
-	(*ListChargesRequest)(nil),   // 12: reports.v1.ListChargesRequest
-	(*Charge)(nil),               // 13: reports.v1.Charge
-	(*ListChargesResponse)(nil),  // 14: reports.v1.ListChargesResponse
-	(*LowBalanceRequest)(nil),    // 15: reports.v1.LowBalanceRequest
-	(*BalanceRow)(nil),           // 16: reports.v1.BalanceRow
-	(*LowBalanceResponse)(nil),   // 17: reports.v1.LowBalanceResponse
-	(*LiveCallsRequest)(nil),     // 18: reports.v1.LiveCallsRequest
-	(*LiveCall)(nil),             // 19: reports.v1.LiveCall
-	(*LiveCallsResponse)(nil),    // 20: reports.v1.LiveCallsResponse
+	(GroupBy)(0),                   // 0: reports.v1.GroupBy
+	(*CdrFilter)(nil),              // 1: reports.v1.CdrFilter
+	(*ListCdrsRequest)(nil),        // 2: reports.v1.ListCdrsRequest
+	(*Cdr)(nil),                    // 3: reports.v1.Cdr
+	(*ListCdrsResponse)(nil),       // 4: reports.v1.ListCdrsResponse
+	(*SummarizeRequest)(nil),       // 5: reports.v1.SummarizeRequest
+	(*SummaryRow)(nil),             // 6: reports.v1.SummaryRow
+	(*SummarizeResponse)(nil),      // 7: reports.v1.SummarizeResponse
+	(*GetCallQualityRequest)(nil),  // 8: reports.v1.GetCallQualityRequest
+	(*CallQualityRow)(nil),         // 9: reports.v1.CallQualityRow
+	(*GetCallQualityResponse)(nil), // 10: reports.v1.GetCallQualityResponse
+	(*MoneyFilter)(nil),            // 11: reports.v1.MoneyFilter
+	(*ListPaymentsRequest)(nil),    // 12: reports.v1.ListPaymentsRequest
+	(*Payment)(nil),                // 13: reports.v1.Payment
+	(*ListPaymentsResponse)(nil),   // 14: reports.v1.ListPaymentsResponse
+	(*ListChargesRequest)(nil),     // 15: reports.v1.ListChargesRequest
+	(*Charge)(nil),                 // 16: reports.v1.Charge
+	(*ListChargesResponse)(nil),    // 17: reports.v1.ListChargesResponse
+	(*LowBalanceRequest)(nil),      // 18: reports.v1.LowBalanceRequest
+	(*BalanceRow)(nil),             // 19: reports.v1.BalanceRow
+	(*LowBalanceResponse)(nil),     // 20: reports.v1.LowBalanceResponse
+	(*LiveCallsRequest)(nil),       // 21: reports.v1.LiveCallsRequest
+	(*LiveCall)(nil),               // 22: reports.v1.LiveCall
+	(*LiveCallsResponse)(nil),      // 23: reports.v1.LiveCallsResponse
 }
 var file_reports_v1_reports_proto_depIdxs = []int32{
 	1,  // 0: reports.v1.ListCdrsRequest.filter:type_name -> reports.v1.CdrFilter
@@ -1687,29 +1952,35 @@ var file_reports_v1_reports_proto_depIdxs = []int32{
 	0,  // 3: reports.v1.SummarizeRequest.group_by:type_name -> reports.v1.GroupBy
 	6,  // 4: reports.v1.SummarizeResponse.rows:type_name -> reports.v1.SummaryRow
 	6,  // 5: reports.v1.SummarizeResponse.totals:type_name -> reports.v1.SummaryRow
-	8,  // 6: reports.v1.ListPaymentsRequest.filter:type_name -> reports.v1.MoneyFilter
-	10, // 7: reports.v1.ListPaymentsResponse.payments:type_name -> reports.v1.Payment
-	8,  // 8: reports.v1.ListChargesRequest.filter:type_name -> reports.v1.MoneyFilter
-	13, // 9: reports.v1.ListChargesResponse.charges:type_name -> reports.v1.Charge
-	16, // 10: reports.v1.LowBalanceResponse.accounts:type_name -> reports.v1.BalanceRow
-	19, // 11: reports.v1.LiveCallsResponse.calls:type_name -> reports.v1.LiveCall
-	2,  // 12: reports.v1.Reports.ListCdrs:input_type -> reports.v1.ListCdrsRequest
-	5,  // 13: reports.v1.Reports.Summarize:input_type -> reports.v1.SummarizeRequest
-	9,  // 14: reports.v1.Reports.ListPayments:input_type -> reports.v1.ListPaymentsRequest
-	12, // 15: reports.v1.Reports.ListCharges:input_type -> reports.v1.ListChargesRequest
-	15, // 16: reports.v1.Reports.ListLowBalance:input_type -> reports.v1.LowBalanceRequest
-	18, // 17: reports.v1.Reports.ListLiveCalls:input_type -> reports.v1.LiveCallsRequest
-	4,  // 18: reports.v1.Reports.ListCdrs:output_type -> reports.v1.ListCdrsResponse
-	7,  // 19: reports.v1.Reports.Summarize:output_type -> reports.v1.SummarizeResponse
-	11, // 20: reports.v1.Reports.ListPayments:output_type -> reports.v1.ListPaymentsResponse
-	14, // 21: reports.v1.Reports.ListCharges:output_type -> reports.v1.ListChargesResponse
-	17, // 22: reports.v1.Reports.ListLowBalance:output_type -> reports.v1.LowBalanceResponse
-	20, // 23: reports.v1.Reports.ListLiveCalls:output_type -> reports.v1.LiveCallsResponse
-	18, // [18:24] is the sub-list for method output_type
-	12, // [12:18] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	1,  // 6: reports.v1.GetCallQualityRequest.filter:type_name -> reports.v1.CdrFilter
+	0,  // 7: reports.v1.GetCallQualityRequest.group_by:type_name -> reports.v1.GroupBy
+	9,  // 8: reports.v1.GetCallQualityResponse.rows:type_name -> reports.v1.CallQualityRow
+	9,  // 9: reports.v1.GetCallQualityResponse.totals:type_name -> reports.v1.CallQualityRow
+	11, // 10: reports.v1.ListPaymentsRequest.filter:type_name -> reports.v1.MoneyFilter
+	13, // 11: reports.v1.ListPaymentsResponse.payments:type_name -> reports.v1.Payment
+	11, // 12: reports.v1.ListChargesRequest.filter:type_name -> reports.v1.MoneyFilter
+	16, // 13: reports.v1.ListChargesResponse.charges:type_name -> reports.v1.Charge
+	19, // 14: reports.v1.LowBalanceResponse.accounts:type_name -> reports.v1.BalanceRow
+	22, // 15: reports.v1.LiveCallsResponse.calls:type_name -> reports.v1.LiveCall
+	2,  // 16: reports.v1.Reports.ListCdrs:input_type -> reports.v1.ListCdrsRequest
+	5,  // 17: reports.v1.Reports.Summarize:input_type -> reports.v1.SummarizeRequest
+	12, // 18: reports.v1.Reports.ListPayments:input_type -> reports.v1.ListPaymentsRequest
+	15, // 19: reports.v1.Reports.ListCharges:input_type -> reports.v1.ListChargesRequest
+	18, // 20: reports.v1.Reports.ListLowBalance:input_type -> reports.v1.LowBalanceRequest
+	21, // 21: reports.v1.Reports.ListLiveCalls:input_type -> reports.v1.LiveCallsRequest
+	8,  // 22: reports.v1.Reports.GetCallQuality:input_type -> reports.v1.GetCallQualityRequest
+	4,  // 23: reports.v1.Reports.ListCdrs:output_type -> reports.v1.ListCdrsResponse
+	7,  // 24: reports.v1.Reports.Summarize:output_type -> reports.v1.SummarizeResponse
+	14, // 25: reports.v1.Reports.ListPayments:output_type -> reports.v1.ListPaymentsResponse
+	17, // 26: reports.v1.Reports.ListCharges:output_type -> reports.v1.ListChargesResponse
+	20, // 27: reports.v1.Reports.ListLowBalance:output_type -> reports.v1.LowBalanceResponse
+	23, // 28: reports.v1.Reports.ListLiveCalls:output_type -> reports.v1.LiveCallsResponse
+	10, // 29: reports.v1.Reports.GetCallQuality:output_type -> reports.v1.GetCallQualityResponse
+	23, // [23:30] is the sub-list for method output_type
+	16, // [16:23] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_reports_v1_reports_proto_init() }
@@ -1718,13 +1989,14 @@ func file_reports_v1_reports_proto_init() {
 		return
 	}
 	file_reports_v1_reports_proto_msgTypes[2].OneofWrappers = []any{}
+	file_reports_v1_reports_proto_msgTypes[8].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_reports_v1_reports_proto_rawDesc), len(file_reports_v1_reports_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   20,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

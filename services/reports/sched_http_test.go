@@ -23,7 +23,7 @@ func schedFacadeWithSigner(t *testing.T) (*httptest.Server, *ArtifactSigner) {
 	api := &reportsServer{store: store}
 	pub := &fakePublisher{}
 	signer := NewArtifactSigner("test-secret", "http://reports.test", time.Hour)
-	sched := NewScheduler(schedDB, api, pub, signer)
+	sched := NewScheduler(schedDB, api, pub, signer, SLOConfig{})
 	h := &httpServer{api: api, auth: NewAuthenticator(fakeIdentity(t).URL), sched: sched, signer: signer}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /scheduled-reports", h.CreateSchedule)
@@ -443,5 +443,40 @@ func TestSchedHTTPDownloadSignedLink(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("wrong artifact = %d, want 404 or 403", resp.StatusCode)
+	}
+}
+
+func TestSchedHTTPQoSGroupValidation(t *testing.T) {
+	schedReset(t)
+	srv := schedFacade(t)
+	qos := func(extra string) string {
+		return `{"report_kind":"qos","window_kind":"previous_month","frequency":"daily","at_hour":6,"at_minute":30` + extra + `}`
+	}
+
+	// QoS needs an explicit group: the "none" default is not a QoS group.
+	if code, body := doJSON(t, http.MethodPost, srv.URL+"/scheduled-reports?tenant_id=t1", "admin", qos("")); code != http.StatusBadRequest {
+		t.Fatalf("qos without group = %d %v, want 400", code, body)
+	}
+	// The five QoS groups are accepted.
+	for _, g := range []string{"day", "destination", "account", "trunk", "prefix"} {
+		if code, body := doJSON(t, http.MethodPost, srv.URL+"/scheduled-reports?tenant_id=t1", "admin",
+			qos(`,"group_by":"`+g+`"`)); code != http.StatusCreated {
+			t.Fatalf("qos group %q = %d %v, want 201", g, code, body)
+		}
+	}
+	// prefix_len keeps the 1..15 rule for QoS prefix groups.
+	if code, body := doJSON(t, http.MethodPost, srv.URL+"/scheduled-reports?tenant_id=t1", "admin",
+		qos(`,"group_by":"prefix","prefix_len":16`)); code != http.StatusBadRequest {
+		t.Fatalf("qos prefix_len 16 = %d %v, want 400", code, body)
+	}
+	// Non-QoS schedules cannot use the QoS-only groups.
+	if code, body := doJSON(t, http.MethodPost, srv.URL+"/scheduled-reports?tenant_id=t1", "admin",
+		`{"report_kind":"cdrs","window_kind":"previous_month","group_by":"day","frequency":"daily","at_hour":6,"at_minute":30}`); code != http.StatusBadRequest {
+		t.Fatalf("cdrs group day = %d %v, want 400", code, body)
+	}
+	// Summary prefix validation is unchanged.
+	if code, body := doJSON(t, http.MethodPost, srv.URL+"/scheduled-reports?tenant_id=t1", "admin",
+		`{"report_kind":"summary","window_kind":"previous_month","group_by":"prefix","prefix_len":16,"frequency":"daily","at_hour":6,"at_minute":30}`); code != http.StatusBadRequest {
+		t.Fatalf("summary prefix_len 16 = %d %v, want 400", code, body)
 	}
 }

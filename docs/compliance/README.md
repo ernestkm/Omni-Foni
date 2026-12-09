@@ -14,6 +14,8 @@ sections 0 and 8. Design controls are taken from sections 5 and 6.
   template.
 - `runbooks/retention-legal-hold.md` — retention defaults and manual legal
   holds.
+- `runbooks/call-quality-slo.md` — QoS report operation and SLO breach
+  response.
 
 Run `make compliance` from the repository root to validate the manifest and
 docs. The validator is stdlib-only Go and has no network or database access.

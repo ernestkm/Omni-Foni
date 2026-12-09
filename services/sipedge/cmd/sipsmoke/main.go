@@ -1,5 +1,5 @@
 // Command sipsmoke drives one SIP call through the edge and asserts the
-// expected outcome. Modes: answer (default), deny, exhaust.
+// expected outcome. Modes: answer (default), deny, exhaust, cancel.
 package main
 
 import (
@@ -45,8 +45,19 @@ func main() {
 		"Contact: <sip:sipsmoke@" + contact + ">\r\n" +
 		"Content-Length: 0\r\n\r\n"
 
+	cancel := "CANCEL sip:" + dest + "@edge SIP/2.0\r\n" +
+		via + "\r\n" +
+		"Max-Forwards: 70\r\n" +
+		"From: <" + fromURI(from) + ">;tag=" + tag + "\r\n" +
+		"To: <sip:" + dest + ">\r\n" +
+		"Call-ID: " + id + "\r\n" +
+		"CSeq: 1 CANCEL\r\nContent-Length: 0\r\n\r\n"
+
 	buf := make([]byte, 65535)
 	var final string
+	cancelSent := false
+	cancelAccepted := false
+	cancelAt := time.Now().Add(1 * time.Second)
 	deadline := time.Now().Add(6 * time.Second)
 	if _, err := conn.WriteToUDP([]byte(invite), raddr); err != nil {
 		fail("send invite: %v", err)
@@ -57,6 +68,13 @@ func main() {
 		n, _, err := conn.ReadFromUDP(buf)
 		if err != nil {
 			if ne, ok := err.(net.Error); ok && ne.Timeout() {
+				// Cancel only after the edge has had time to finish /invite
+				// and relay the INVITE. Cancelling earlier races the policy
+				// callback and denies the call instead of cancelling it.
+				if mode == "cancel" && !cancelSent && time.Now().After(cancelAt) {
+					_, _ = conn.WriteToUDP([]byte(cancel), raddr)
+					cancelSent = true
+				}
 				if time.Now().After(nextRetrans) {
 					_, _ = conn.WriteToUDP([]byte(invite), raddr)
 					nextRetrans = time.Now().Add(500 * time.Millisecond)
@@ -66,6 +84,16 @@ func main() {
 			fail("read: %v", err)
 		}
 		final = string(buf[:n])
+		if mode == "cancel" && !cancelSent && time.Now().After(cancelAt) && strings.HasPrefix(final, "SIP/2.0 1") {
+			_, _ = conn.WriteToUDP([]byte(cancel), raddr)
+			cancelSent = true
+		}
+		// The 200 to CANCEL is not the INVITE final; the proxy may not
+		// generate a 487 promptly, so an accepted CANCEL is enough.
+		if mode == "cancel" && strings.HasPrefix(final, "SIP/2.0 200") && strings.Contains(final, "CANCEL") {
+			cancelAccepted = true
+			break
+		}
 		if strings.HasPrefix(final, "SIP/2.0 200") || strings.HasPrefix(final, "SIP/2.0 4") || strings.HasPrefix(final, "SIP/2.0 5") || strings.HasPrefix(final, "SIP/2.0 6") {
 			break
 		}
@@ -92,6 +120,28 @@ func main() {
 			"CSeq: 1 ACK\r\nContent-Length: 0\r\n\r\n"
 		_, _ = conn.WriteToUDP([]byte(ack), raddr)
 		fmt.Println("ok: sip deny")
+		return
+	}
+
+	if mode == "cancel" {
+		if !cancelSent {
+			fail("cancel was never sent")
+		}
+		if cancelAccepted {
+			fmt.Println("ok: sip cancel")
+			return
+		}
+		if !strings.HasPrefix(final, "SIP/2.0 487") {
+			fail("want 487 after CANCEL, got: %s", firstLine(final))
+		}
+		ack := "ACK sip:" + dest + "@edge SIP/2.0\r\n" + via + "\r\n" +
+			"Max-Forwards: 70\r\n" +
+			"From: <" + fromURI(from) + ">;tag=" + tag + "\r\n" +
+			"To: " + toLine(final) + "\r\n" +
+			"Call-ID: " + id + "\r\n" +
+			"CSeq: 1 ACK\r\nContent-Length: 0\r\n\r\n"
+		_, _ = conn.WriteToUDP([]byte(ack), raddr)
+		fmt.Println("ok: sip cancel")
 		return
 	}
 

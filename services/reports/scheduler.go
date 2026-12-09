@@ -47,10 +47,11 @@ type Scheduler struct {
 	api    API
 	pub    ReportPublisher
 	signer *ArtifactSigner
+	slo    SLOConfig
 }
 
-func NewScheduler(store *SchedStore, api API, pub ReportPublisher, signer *ArtifactSigner) *Scheduler {
-	return &Scheduler{store: store, api: api, pub: pub, signer: signer}
+func NewScheduler(store *SchedStore, api API, pub ReportPublisher, signer *ArtifactSigner, slo SLOConfig) *Scheduler {
+	return &Scheduler{store: store, api: api, pub: pub, signer: signer, slo: slo}
 }
 
 // due reports whether the schedule fires at the given UTC wall-clock time.
@@ -143,7 +144,7 @@ func (s *Scheduler) runOne(ctx context.Context, sch Schedule, slot string, from,
 	ctx, span := otel.Tracer("reports").Start(ctx, "reports.scheduled_run")
 	defer span.End()
 
-	body, rows, err := renderReportCSV(ctx, s.api, sch, from, to)
+	body, rows, err := renderReportCSV(ctx, s.api, sch, from, to, s.slo)
 	if err != nil {
 		return Artifact{}, err
 	}

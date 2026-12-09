@@ -205,3 +205,100 @@ func TestSummarizePrefixLen(t *testing.T) {
 		}
 	}
 }
+
+func TestGetCallQualityValidation(t *testing.T) {
+	srv := &reportsServer{store: store}
+	ctx := context.Background()
+	good := &pb.CdrFilter{From: "2026-11-12", To: "2026-11-13"}
+
+	if _, err := srv.GetCallQuality(ctx, &pb.GetCallQualityRequest{}); status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("missing filter err = %v, want InvalidArgument", err)
+	}
+	if _, err := srv.GetCallQuality(ctx, &pb.GetCallQualityRequest{
+		Filter: &pb.CdrFilter{From: "nope", To: "2026-11-13"}}); status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("bad from err = %v, want InvalidArgument", err)
+	}
+	if _, err := srv.GetCallQuality(ctx, &pb.GetCallQualityRequest{
+		Filter: &pb.CdrFilter{From: "2026-11-13", To: "2026-11-12"}}); status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("empty range err = %v, want InvalidArgument", err)
+	}
+	if _, err := srv.GetCallQuality(ctx, &pb.GetCallQualityRequest{
+		Filter: good}); status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("unspecified group err = %v, want InvalidArgument", err)
+	}
+	for _, n := range []int32{-1, 16} {
+		if _, err := srv.GetCallQuality(ctx, &pb.GetCallQualityRequest{
+			Filter: good, GroupBy: pb.GroupBy_PREFIX, PrefixLen: n}); status.Code(err) != codes.InvalidArgument {
+			t.Fatalf("prefix_len %d err = %v, want InvalidArgument", n, err)
+		}
+	}
+	if _, err := srv.GetCallQuality(ctx, &pb.GetCallQualityRequest{
+		Filter: good, GroupBy: pb.GroupBy_PREFIX, PrefixLen: 0}); err != nil {
+		t.Fatalf("default prefix_len err = %v, want nil", err)
+	}
+}
+
+func TestGetCallQualityMapsRows(t *testing.T) {
+	reset(t)
+	day := time.Date(2026, 11, 12, 8, 0, 0, 0, time.UTC)
+	ans := qualityCdr("ans", "a1", "27820001", "trunk-1", answerAnswered, day, 2*time.Second, 62*time.Second)
+	unans := qualityCdr("unans", "a1", "27820002", "trunk-1", answerUnanswered, day.Add(time.Minute), 0, 20*time.Second)
+	unk := qualityCdr("unk", "a2", "27820003", "trunk-2", answerUnknown, day.Add(2*time.Minute), 0, 30*time.Second)
+	seed(t, ans, unans, unk)
+
+	srv := &reportsServer{store: store}
+	resp, err := srv.GetCallQuality(context.Background(), &pb.GetCallQualityRequest{
+		Filter:  &pb.CdrFilter{From: "2026-11-12", To: "2026-11-13"},
+		GroupBy: pb.GroupBy_ACCOUNT,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.GetRows()) != 2 {
+		t.Fatalf("rows = %+v, want 2", resp.GetRows())
+	}
+	a1, a2 := resp.GetRows()[0], resp.GetRows()[1]
+	if a1.GetKey() != "a1" || a1.GetAttempts() != 2 || a1.GetAnsweredCalls() != 1 ||
+		a1.GetUnansweredCalls() != 1 || a1.GetUnknownCalls() != 0 || a1.GetKnownAttempts() != 2 {
+		t.Fatalf("a1 = %+v", a1)
+	}
+	if a1.Asr == nil || *a1.Asr != 0.5 || a1.AcdSeconds == nil || *a1.AcdSeconds != 60 ||
+		a1.PddAvgMs == nil || *a1.PddAvgMs != 2000 || a1.PddP95Ms == nil || *a1.PddP95Ms != 2000 {
+		t.Fatalf("a1 metrics = %+v, want asr .5 acd 60 pdd avg 2000 p95 2000", a1)
+	}
+	if a2.GetKey() != "a2" || a2.GetAttempts() != 1 || a2.GetUnknownCalls() != 1 ||
+		a2.GetKnownAttempts() != 0 || a2.Asr != nil || a2.AcdSeconds != nil ||
+		a2.PddAvgMs != nil || a2.PddP95Ms != nil {
+		t.Fatalf("a2 = %+v, want only an unknown call and nil metrics", a2)
+	}
+
+	tot := resp.GetTotals()
+	if tot.GetAttempts() != 3 || tot.GetAnsweredCalls() != 1 || tot.GetUnansweredCalls() != 1 ||
+		tot.GetUnknownCalls() != 1 || tot.GetKnownAttempts() != 2 {
+		t.Fatalf("totals = %+v", tot)
+	}
+	if tot.Asr == nil || *tot.Asr != 0.5 || tot.AcdSeconds == nil || *tot.AcdSeconds != 60 ||
+		tot.PddAvgMs == nil || *tot.PddAvgMs != 2000 || tot.PddP95Ms == nil || *tot.PddP95Ms != 2000 {
+		t.Fatalf("totals metrics = %+v", tot)
+	}
+}
+
+func TestGetCallQualityEmptySet(t *testing.T) {
+	reset(t)
+	srv := &reportsServer{store: store}
+	resp, err := srv.GetCallQuality(context.Background(), &pb.GetCallQualityRequest{
+		Filter:  &pb.CdrFilter{From: "2026-11-12", To: "2026-11-13"},
+		GroupBy: pb.GroupBy_DAY,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.GetRows()) != 0 {
+		t.Fatalf("rows = %+v, want none", resp.GetRows())
+	}
+	tot := resp.GetTotals()
+	if tot == nil || tot.GetAttempts() != 0 || tot.Asr != nil || tot.AcdSeconds != nil ||
+		tot.PddAvgMs != nil || tot.PddP95Ms != nil {
+		t.Fatalf("totals = %+v, want zero counts and nil metrics", tot)
+	}
+}

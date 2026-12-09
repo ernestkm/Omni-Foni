@@ -337,6 +337,10 @@ services:
       REPORTS_CHARGING_ADDR: charging:50051
       REPORTS_BILLING_ADDR: billing:50054
       REPORTS_SWITCHING_ADDR: switching:50052
+      # Illustrative development SLO targets, not vendor or production claims.
+      REPORTS_QOS_ASR_TARGET: "0.8"
+      REPORTS_QOS_ACD_MIN_SECONDS: "30"
+      REPORTS_QOS_PDD_P95_MAX_MS: "2000"
       REPORTS_SCHED_DSN: postgres://postgres:dev-only@postgres:5432/reports_sched
       REPORTS_SCHED_TOPIC: report.ready
       REPORTS_ARTIFACT_SIGNING_SECRET: dev-only

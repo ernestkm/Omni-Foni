@@ -5,6 +5,7 @@ import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
 import { Cdrs } from "./pages/Cdrs";
 import { Summary } from "./pages/Summary";
+import { CallQuality } from "./pages/CallQuality";
 import { Payments } from "./pages/Payments";
 import { Charges } from "./pages/Charges";
 import { LowBalance } from "./pages/LowBalance";
@@ -30,6 +31,7 @@ const ROUTES: Route[] = [
   { id: "live", label: "Live calls", icon: "phone", needsReport: true, render: () => <LiveCalls /> },
   { id: "cdrs", label: "CDRs", icon: "rows", needsReport: true, render: () => <Cdrs /> },
   { id: "summary", label: "Rating summary", icon: "chart", needsReport: true, render: () => <Summary /> },
+  { id: "call-quality", label: "Call quality", icon: "pulse", needsReport: true, render: () => <CallQuality /> },
   { id: "payments", label: "Payments", icon: "card", needsReport: true, render: () => <Payments /> },
   { id: "charges", label: "OCS charges", icon: "bolt", needsReport: true, render: () => <Charges /> },
   { id: "low-balance", label: "Low balance", icon: "alert", needsReport: true, render: () => <LowBalance /> },
@@ -143,7 +145,7 @@ export function App() {
         <nav className="rail-nav" aria-label="Console sections">
           <p className="rail-label">Telemetry</p>
           {visible
-            .filter((r) => ["overview", "live", "cdrs", "summary"].includes(r.id))
+            .filter((r) => ["overview", "live", "cdrs", "summary", "call-quality"].includes(r.id))
             .map((item) => (
               <button
                 key={item.id}

@@ -26,6 +26,7 @@ type API interface {
 	ListCharges(context.Context, *pb.ListChargesRequest) (*pb.ListChargesResponse, error)
 	ListLowBalance(context.Context, *pb.LowBalanceRequest) (*pb.LowBalanceResponse, error)
 	ListLiveCalls(context.Context, *pb.LiveCallsRequest) (*pb.LiveCallsResponse, error)
+	GetCallQuality(context.Context, *pb.GetCallQualityRequest) (*pb.GetCallQualityResponse, error)
 }
 
 type Authenticator struct {
@@ -138,6 +139,7 @@ type httpServer struct {
 	sched   *Scheduler
 	signer  *ArtifactSigner
 	billing BillingSource
+	slo     SLOConfig
 }
 
 func bearer(r *http.Request) (string, bool) {

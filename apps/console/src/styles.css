@@ -1172,6 +1172,39 @@ select.input {
   color: var(--muted);
 }
 
+/* --------------------------------------------------------------- QoS / SLO */
+
+.slo-targets {
+  margin: 0 0 12px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.slo-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+
+.slo-detail {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.slo-detail.is-breach {
+  color: var(--alarm);
+}
+
+.slo-detail.is-insufficient {
+  color: var(--warn);
+}
+
 /* ------------------------------------------------------------------ pager */
 
 .pager {

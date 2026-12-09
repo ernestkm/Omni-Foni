@@ -56,6 +56,12 @@ func main() {
 		retentionDays = n
 	}
 
+	sloCfg, err := parseSLOConfig(os.Getenv)
+	if err != nil {
+		slog.Error("qos slo config", "err", err)
+		os.Exit(1)
+	}
+
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
@@ -167,7 +173,7 @@ func main() {
 			env("REPORTS_PUBLIC_BASE_URL", "http://localhost:50062"),
 			time.Duration(signedTTL)*time.Millisecond,
 		)
-		sched = NewScheduler(schedStore, api, newKafkaReportPublisher(prod, env("REPORTS_SCHED_TOPIC", "report.ready")), signer)
+		sched = NewScheduler(schedStore, api, newKafkaReportPublisher(prod, env("REPORTS_SCHED_TOPIC", "report.ready")), signer, sloCfg)
 		go func() {
 			t := time.NewTicker(time.Minute)
 			defer t.Stop()
@@ -215,13 +221,14 @@ func main() {
 
 	mux := http.NewServeMux()
 	h := &httpServer{api: api, auth: NewAuthenticator(identity), sched: sched, signer: signer,
-		billing: billingpb.NewBillingClient(billConn)}
+		billing: billingpb.NewBillingClient(billConn), slo: sloCfg}
 	mux.HandleFunc("GET /reports/cdrs", h.ListCdrs)
 	mux.HandleFunc("GET /reports/summary", h.Summarize)
 	mux.HandleFunc("GET /reports/payments", h.Payments)
 	mux.HandleFunc("GET /reports/charges", h.Charges)
 	mux.HandleFunc("GET /reports/low-balance", h.LowBalance)
 	mux.HandleFunc("GET /reports/live-calls", h.LiveCalls)
+	mux.HandleFunc("GET /reports/qos", h.CallQuality)
 	// TMF-aligned balances and customer bills (Phase 3 slice six).
 	mux.HandleFunc("GET /tmf-api/balanceManagement/v4/balance", h.ListTMFBalances)
 	mux.HandleFunc("GET /tmf-api/balanceManagement/v4/balance/{id}", h.GetTMFBalance)

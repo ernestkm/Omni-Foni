@@ -46,6 +46,7 @@ docker exec omni-fon-postgres-1 psql -U postgres -d sbc -qAt -c "INSERT INTO bar
 docker exec omni-fon-postgres-1 psql -U postgres -d fraud -qAt -c "INSERT INTO fraud_controls(account_id,max_calls_per_day,max_calls_per_prefix_day,enabled) VALUES ('acc-smoke-fraud',1,NULL,true) ON CONFLICT (account_id) DO UPDATE SET max_calls_per_day=EXCLUDED.max_calls_per_day, max_calls_per_prefix_day=EXCLUDED.max_calls_per_prefix_day, enabled=true" >/dev/null
 docker exec omni-fon-postgres-1 psql -U postgres -d fraud -qAt -c "INSERT INTO risk_prefixes(prefix,weight) VALUES ('900',30) ON CONFLICT (prefix) DO UPDATE SET weight=EXCLUDED.weight" >/dev/null
 docker exec omni-fon-postgres-1 psql -U postgres -d identity -qAt -c "INSERT INTO accounts(account_id,tenant_id,created_by) VALUES ('acc-smoke-live','$tid','$uid') ON CONFLICT (account_id) DO UPDATE SET tenant_id=EXCLUDED.tenant_id, created_by=EXCLUDED.created_by" >/dev/null
+docker exec omni-fon-postgres-1 psql -U postgres -d identity -qAt -c "INSERT INTO accounts(account_id,tenant_id,created_by) VALUES ('acc-sip-smoke','$tid','$uid') ON CONFLICT (account_id) DO UPDATE SET tenant_id=EXCLUDED.tenant_id, created_by=EXCLUDED.created_by" >/dev/null
 csv=$(curl -fsS -H 'Authorization: Bearer tok-smoke' "http://localhost:50062/reports/cdrs?from=2026-01-01&to=2026-01-02&tenant_id=$tid&format=csv")
 hdr=${csv%%$'\n'*}
 [ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing,answer_state,answered_at_ms,pdd_ms,acd_seconds" ] || fail "reports csv"
@@ -106,6 +107,82 @@ docker exec omni-fon-postgres-1 psql -U postgres -d charging -qAt -c "UPDATE acc
 (cd services/sipedge && SIP_SMOKE_CALL_ID="smoke-exhaust-$(date +%s%N)" SIP_SMOKE_DEST=27881110000 SIP_SMOKE_MODE=exhaust go run ./cmd/sipsmoke >/dev/null) || fail "sip exhaust probe (target $SIP_SMOKE_TARGET, contact $SIP_SMOKE_CONTACT_HOST)"
 echo "ok: sip exhaust"
 
+# Call-quality live proof: one answered CDR, one cancelled (unanswered) CDR and
+# one historical row without answer fields. The first two go through the SIP
+# edge, switching, the OCS, Kafka mediation and the reports ClickHouse store;
+# the legacy row is inserted exactly as a pre-slice row would look (defaults).
+qos_from=2019-01-01
+qos_to=2030-01-01
+ch() { docker exec omni-fon-clickhouse-1 clickhouse-client --query "$1"; }
+# wait_cdr <destination> <extra SQL predicate>: polls until the mediated CDR is
+# stored, then prints its count.
+wait_cdr() {
+  local i n
+  for i in $(seq 1 60); do
+    n=$(ch "SELECT count() FROM reports.cdrs FINAL WHERE destination='$1' AND $2")
+    if [ "${n:-0}" -gt 0 ]; then echo "$n"; return 0; fi
+    sleep 1
+  done
+  return 1
+}
+docker exec omni-fon-postgres-1 psql -U postgres -d charging -qAt -c "UPDATE accounts SET balance=100000 WHERE account_id='acc-sip-smoke'" >/dev/null
+qos_ans_dest="2782111$(date +%s%N)"
+(cd services/sipedge && SIP_SMOKE_CALL_ID="smoke-qos-answer-$(date +%s%N)" SIP_SMOKE_DEST="$qos_ans_dest" go run ./cmd/sipsmoke >/dev/null) || fail "qos answered sip probe"
+wait_cdr "$qos_ans_dest" "answer_state='answered' AND toUnixTimestamp64Milli(answered_at) > toUnixTimestamp64Milli(started_at)" >/dev/null || fail "answered CDR not mediated/stored"
+echo "ok: qos answered cdr"
+
+docker exec omni-fon-postgres-1 psql -U postgres -d routing -qAt -c "INSERT INTO trunks(trunk_id,enabled,target_uri) VALUES ('trunk-blackhole',true,'sip:192.0.2.1:5060') ON CONFLICT (trunk_id) DO UPDATE SET enabled=true, target_uri=EXCLUDED.target_uri" >/dev/null
+docker exec omni-fon-postgres-1 psql -U postgres -d routing -qAt -c "INSERT INTO lcr_routes(prefix,trunk_id,cost_per_sec) VALUES ('27829991','trunk-blackhole',1) ON CONFLICT (prefix,trunk_id) DO UPDATE SET cost_per_sec=EXCLUDED.cost_per_sec" >/dev/null
+docker exec omni-fon-postgres-1 psql -U postgres -d charging -qAt -c "UPDATE accounts SET balance=100000 WHERE account_id='acc-sip-smoke'" >/dev/null
+qos_cancel_dest="27829991$(date +%s%N)"
+(cd services/sipedge && SIP_SMOKE_CALL_ID="smoke-qos-cancel-$(date +%s%N)" SIP_SMOKE_DEST="$qos_cancel_dest" SIP_SMOKE_MODE=cancel go run ./cmd/sipsmoke >/dev/null) || fail "qos cancelled sip probe"
+wait_cdr "$qos_cancel_dest" "answer_state='unanswered' AND end_reason='cancelled'" >/dev/null || fail "cancelled CDR not mediated/stored"
+echo "ok: qos cancelled cdr"
+
+ch "INSERT INTO reports.cdrs (call_id,account_id,destination,cli,started_at,ended_at,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing) VALUES ('smoke-legacy-unknown','acc-sip-smoke','27820000009','',toDateTime64('2020-01-01 00:00:00',3,'UTC'),toDateTime64('2020-01-01 00:01:00',3,'UTC'),60,'normal','',0.01,0,false)" >/dev/null
+legacy=$(ch "SELECT answer_state, toUnixTimestamp64Milli(answered_at) FROM reports.cdrs FINAL WHERE call_id='smoke-legacy-unknown'")
+[ "$legacy" = $'unknown\t0' ] || fail "legacy CDR is not unknown/zero ($legacy)"
+echo "ok: qos historical unknown cdr"
+
+# gRPC, HTTP JSON and CSV must agree on the same account/window. The window
+# spans the smoke calls and the 2020 legacy row, so all three states count.
+(cd services/reports && REPORTS_ADDR=localhost:50061 SMOKE_QOS_FROM="$qos_from" SMOKE_QOS_TO="$qos_to" SMOKE_QOS_ACCOUNT=acc-sip-smoke go run ./cmd/smokeqos >/tmp/qos-grpc.txt) || fail "qos grpc probe"
+curl -fsS -H 'Authorization: Bearer tok-smoke' "http://localhost:50062/reports/qos?from=$qos_from&to=$qos_to&tenant_id=$tid&account_id=acc-sip-smoke&group_by=account" -o /tmp/qos-http.json || fail "qos http probe"
+curl -fsS -H 'Authorization: Bearer tok-smoke' "http://localhost:50062/reports/qos?from=$qos_from&to=$qos_to&tenant_id=$tid&account_id=acc-sip-smoke&group_by=account&format=csv" -o /tmp/qos.csv || fail "qos csv probe"
+python3 - /tmp/qos-grpc.txt /tmp/qos-http.json /tmp/qos.csv <<'PY' || fail "qos grpc/http/csv disagree"
+import csv, json, sys
+g = dict(kv.split("=", 1) for kv in open(sys.argv[1]).read().split())
+h = json.load(open(sys.argv[2]))["totals"]
+rows = list(csv.DictReader(open(sys.argv[3])))
+total = next(r for r in rows if r["key"] == "TOTAL")
+counts = [("attempts", "attempts", "attempts"), ("answered", "answered_calls", "answered_calls"),
+          ("unanswered", "unanswered_calls", "unanswered_calls"), ("unknown", "unknown_calls", "unknown_calls"),
+          ("known", "known_attempts", "known_attempts")]
+for gk, hk, ck in counts:
+    vals = (int(g[gk]), int(h[hk]), int(total[ck]))
+    assert len(set(vals)) == 1, (gk, vals)
+assert int(g["answered"]) >= 1 and int(g["unanswered"]) >= 1 and int(g["unknown"]) >= 1, g
+answered = int(g["answered"])
+def num(v):
+    return None if v in ("", None) else float(v)
+for gk, hk, ck in [("asr", "asr", "asr"), ("acd", "acd_seconds", "acd_seconds"),
+                   ("pdd_avg", "pdd_avg_ms", "pdd_avg_ms")]:
+    vals = (num(g[gk]), num(h[hk]), num(total[ck]))
+    present = [v for v in vals if v is not None]
+    if answered >= 1:
+        assert len(present) == len(vals), (gk, vals)
+    else:
+        assert len(present) == 0, (gk, vals)
+    if present:
+        assert max(present) - min(present) < 1e-9, (gk, vals)
+for gk, hk, ck in [("pdd95", "pdd_p95_ms", "pdd_p95_ms")]:
+    vals = (g[gk], "" if h[hk] is None else str(h[hk]), total[ck])
+    assert len(set(vals)) == 1, (gk, vals)
+    if answered >= 1:
+        assert all(v != "" for v in vals), (gk, vals)
+PY
+echo "ok: qos grpc=http=csv"
+
 curl -fsS -X DELETE http://localhost:8025/api/v1/messages >/dev/null || fail "mailpit reset"
 
 sched=$(curl -fsS -X POST -H 'Authorization: Bearer tok-smoke' -H 'Content-Type: application/json' \
@@ -140,6 +217,41 @@ curl -fsS "$link" -o /tmp/notified.csv || fail "notification link download"
 hdr=$(head -n 1 /tmp/notified.csv)
 [ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing,answer_state,answered_at_ms,pdd_ms,acd_seconds" ] || fail "notification csv"
 echo "ok: notification email"
+
+# One scheduled QoS artifact (same header, TOTAL row) and its notification.
+curl -fsS -X DELETE http://localhost:8025/api/v1/messages >/dev/null || fail "mailpit reset (qos)"
+qos_sched=$(curl -fsS -X POST -H 'Authorization: Bearer tok-smoke' -H 'Content-Type: application/json' \
+  -d '{"report_kind":"qos","group_by":"account","window_kind":"last_day","frequency":"daily","at_hour":0,"at_minute":0,"account_ids":["acc-sip-smoke"]}' \
+  "http://localhost:50062/scheduled-reports?tenant_id=$tid")
+qid=$(echo "$qos_sched" | sed -E 's/.*"schedule_id":"([^"]+)".*/\1/')
+[ -n "$qid" ] || fail "scheduled qos create"
+code=$(curl -sS -o /tmp/qos-sched-run.json -w '%{http_code}' -X POST -H 'Authorization: Bearer tok-smoke' \
+  "http://localhost:50062/scheduled-reports/$qid/run?tenant_id=$tid")
+[ "$code" = "202" ] || fail "scheduled qos run ($code)"
+qaid=$(sed -E 's/.*"artifact_id":"([^"]+)".*/\1/' /tmp/qos-sched-run.json)
+[ -n "$qaid" ] || fail "scheduled qos artifact"
+curl -fsS -o /tmp/qos-sched.csv -H 'Authorization: Bearer tok-smoke' \
+  "http://localhost:50062/scheduled-reports/$qid/artifacts/$qaid/download?tenant_id=$tid" || fail "scheduled qos download"
+hdr=$(head -n 1 /tmp/qos-sched.csv)
+[ "$hdr" = "key,attempts,answered_calls,unanswered_calls,unknown_calls,known_attempts,asr,acd_seconds,pdd_avg_ms,pdd_p95_ms,status,breaches,insufficient,target_asr,target_acd_min_seconds,target_pdd_p95_max_ms" ] || fail "scheduled qos csv header"
+grep -q '^TOTAL,' /tmp/qos-sched.csv || fail "scheduled qos TOTAL row"
+echo "ok: scheduled qos report"
+
+qmid=""
+for _ in $(seq 1 30); do
+  qmid=$(curl -fsS http://localhost:8025/api/v1/messages | grep -o '"ID":"[^"]*"' | head -n1 | cut -d'"' -f4 || true)
+  [ -n "$qmid" ] && break
+  sleep 1
+done
+[ -n "$qmid" ] || fail "qos notification email missing"
+qmsg=$(curl -fsS "http://localhost:8025/api/v1/message/$qmid")
+qmsg=$(printf '%s' "$qmsg" | sed 's/\\u0026/\&/g')
+qlink=$(printf '%s' "$qmsg" | grep -oE 'http://localhost:50062/scheduled-reports/[^"\\ ]+/download\?[^"\\ ]+' | head -n1 || true)
+[ -n "$qlink" ] || fail "qos notification link missing"
+curl -fsS "$qlink" -o /tmp/qos-notified.csv || fail "qos notification link download"
+hdr=$(head -n 1 /tmp/qos-notified.csv)
+[ "$hdr" = "key,attempts,answered_calls,unanswered_calls,unknown_calls,known_attempts,asr,acd_seconds,pdd_avg_ms,pdd_p95_ms,status,breaches,insufficient,target_asr,target_acd_min_seconds,target_pdd_p95_max_ms" ] || fail "qos notification csv"
+echo "ok: qos notification email"
 
 # The probes call reconciliation, reports and fraud, so the trace backend must
 # have spans for all of them; otherwise tracing is broken.

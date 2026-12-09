@@ -2,6 +2,7 @@ package main
 
 import (
 	"strconv"
+	"strings"
 
 	pb "omnifoni/reports/gen/reportspb"
 )
@@ -57,4 +58,44 @@ func balanceCSVRow(b *pb.BalanceRow) []string {
 		b.GetAccountId(), b.GetKind(), strconv.FormatInt(b.GetBalance(), 10),
 		strconv.FormatInt(b.GetCreditLimit(), 10), b.GetCurrency(),
 	}
+}
+
+// qualityCSVHeader is shared by the HTTP export and scheduled QoS artifacts.
+var qualityCSVHeader = []string{
+	"key", "attempts", "answered_calls", "unanswered_calls", "unknown_calls", "known_attempts",
+	"asr", "acd_seconds", "pdd_avg_ms", "pdd_p95_ms",
+	"status", "breaches", "insufficient",
+	"target_asr", "target_acd_min_seconds", "target_pdd_p95_max_ms",
+}
+
+func qualityCSVRow(r QualityRow, eval SloEvaluation) []string {
+	return qualityCSVRowWithKey(r.Key, r, eval)
+}
+
+// qualityTotalCSVRow is the TOTAL tail row; it is emitted only for non-empty
+// results.
+func qualityTotalCSVRow(r QualityRow, eval SloEvaluation) []string {
+	return qualityCSVRowWithKey("TOTAL", r, eval)
+}
+
+func qualityCSVRowWithKey(key string, r QualityRow, eval SloEvaluation) []string {
+	return []string{
+		key,
+		strconv.FormatInt(r.Attempts, 10), strconv.FormatInt(r.AnsweredCalls, 10),
+		strconv.FormatInt(r.UnansweredCalls, 10), strconv.FormatInt(r.UnknownCalls, 10),
+		strconv.FormatInt(r.KnownAttempts, 10),
+		optionalFloat(r.ASR), optionalFloat(r.ACDSeconds), optionalFloat(r.PDDAvgMS),
+		optionalInt64(r.PDDP95MS),
+		eval.Status, strings.Join(eval.Breaches, "|"), strings.Join(eval.Insufficient, "|"),
+		optionalFloat(eval.Targets.ASR), optionalInt64(eval.Targets.ACDMinSeconds),
+		optionalInt64(eval.Targets.PDDP95MaxMS),
+	}
+}
+
+// optionalFloat renders an absent metric as an empty CSV field, never zero.
+func optionalFloat(v *float64) string {
+	if v == nil {
+		return ""
+	}
+	return strconv.FormatFloat(*v, 'g', -1, 64)
 }

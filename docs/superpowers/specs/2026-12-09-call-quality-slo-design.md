@@ -1,7 +1,7 @@
 # Phase 4 slice 4: call-quality and SLO monitoring
 
 Date: 2026-12-09
-Status: proposed for implementation after approval
+Status: implemented (2026-12-09)
 
 ## Intent
 
