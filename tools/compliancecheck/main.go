@@ -105,6 +105,7 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00sbc\x00active_calls":                  true,
 	"postgres\x00sbc\x00trunk_limits":                  true,
 	"postgres\x00sbc\x00auth_failures":                 true,
+	"postgres\x00sbc\x00change_events":                 true,
 	"postgres\x00identity\x00tenants":                  true,
 	"postgres\x00identity\x00users":                    true,
 	"postgres\x00identity\x00sessions":                 true,

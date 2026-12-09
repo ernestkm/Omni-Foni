@@ -27,7 +27,7 @@ services:
   catalogue:
     <<: *hardening
     ports: !override []
-    networks: [data]
+    networks: [edge, data]
     environment:
       CATALOGUE_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/catalogue
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
@@ -122,7 +122,7 @@ services:
   routing:
     <<: *hardening
     ports: !override []
-    networks: [data]
+    networks: [edge, data]
     environment:
       ROUTING_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/routing
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
@@ -131,7 +131,7 @@ services:
   sbc:
     <<: *hardening
     ports: !override []
-    networks: [data]
+    networks: [edge, data]
     environment:
       SBC_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/sbc
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}

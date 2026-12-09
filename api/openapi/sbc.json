@@ -1,0 +1,430 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Omni-Foni SBC policy facade",
+    "version": "1.0.0",
+    "description": "Admin-only boundary policy served by services/sbc: destination and caller-id barring rules plus per-trunk concurrent-call limits. Policy is global (not tenant scoped) and the call path stays on gRPC. Every mutation is recorded in the transactional change-control trail and listed by GET /changes."
+  },
+  "x-omnifoni-service": "sbc",
+  "x-omnifoni-upstream": "sbc:50067",
+  "servers": [
+    {
+      "url": "/api/sbc",
+      "description": "Operator console edge prefix (Vite dev proxy and Caddy prod rewrite)"
+    }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [{ "name": "sbc" }],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "sbc_healthz",
+        "tags": ["sbc"],
+        "summary": "Liveness probe",
+        "security": [],
+        "responses": {
+          "200": { "description": "Service is up (empty body)" }
+        }
+      }
+    },
+    "/barring-rules": {
+      "get": {
+        "operationId": "sbc_listBarringRules",
+        "tags": ["sbc"],
+        "summary": "List barring rules",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2000, "default": 500 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rules ordered by match type then prefix",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/BarringRuleList" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      },
+      "post": {
+        "operationId": "sbc_putBarringRule",
+        "tags": ["sbc"],
+        "summary": "Create or replace the rule for one match type and prefix",
+        "description": "The pair (match_type, prefix) is unique, so posting the same key again changes the action of the existing rule instead of adding a duplicate that would make longest-prefix matching non-deterministic.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/BarringRuleInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rule stored",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/BarringRuleInput" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      },
+      "delete": {
+        "operationId": "sbc_deleteBarringRule",
+        "tags": ["sbc"],
+        "summary": "Delete the rule for one match type and prefix",
+        "parameters": [
+          {
+            "name": "match_type",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "enum": ["destination", "cli"] }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^\\+?\\d{1,20}$" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Rule deleted" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    },
+    "/trunk-limits": {
+      "get": {
+        "operationId": "sbc_listTrunkLimits",
+        "tags": ["sbc"],
+        "summary": "List per-trunk concurrent-call limits with current occupancy",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 2000, "default": 500 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Limits ordered by trunk id",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TrunkLimitList" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      },
+      "post": {
+        "operationId": "sbc_putTrunkLimit",
+        "tags": ["sbc"],
+        "summary": "Create or replace a trunk's concurrent-call limit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/TrunkLimitInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Limit stored",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TrunkLimitInput" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    },
+    "/trunk-limits/{trunk_id}": {
+      "delete": {
+        "operationId": "sbc_deleteTrunkLimit",
+        "tags": ["sbc"],
+        "summary": "Remove a trunk's concurrent-call limit",
+        "description": "An empty trunk_limits row set means uncapped, which is the pre-existing behaviour for trunks that never had a limit.",
+        "parameters": [
+          {
+            "name": "trunk_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Limit removed" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    },
+    "/changes": {
+      "get": {
+        "operationId": "sbc_listChanges",
+        "tags": ["sbc"],
+        "summary": "List configuration change audit events",
+        "description": "Append-only change-control trail. Events are written in the same transaction as the mutation, so a failed mutation leaves no event and a failed event write rolls the mutation back.",
+        "parameters": [
+          {
+            "name": "entity_type",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["barring_rule", "trunk_limit"] }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["create", "update", "delete"] }
+          },
+          {
+            "name": "actor_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events newest first",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ChangeList" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Identity session token; the role must be admin"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid match type, prefix, action, limit or JSON body",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid session token",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "Forbidden": {
+        "description": "Role is not admin",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "NotFound": {
+        "description": "No such barring rule or trunk limit",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "InternalError": {
+        "description": "Database failure",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      },
+      "DependencyError": {
+        "description": "Identity could not be reached",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" }
+        }
+      },
+      "BarringRuleInput": {
+        "type": "object",
+        "required": ["match_type", "prefix", "action"],
+        "properties": {
+          "match_type": {
+            "type": "string",
+            "enum": ["destination", "cli"],
+            "description": "destination matches the dialled number, cli matches the caller id"
+          },
+          "prefix": { "type": "string", "pattern": "^\\+?\\d{1,20}$" },
+          "action": {
+            "type": "string",
+            "enum": ["allow", "deny"],
+            "description": "Only deny blocks; the longest matching prefix wins"
+          }
+        }
+      },
+      "BarringRule": {
+        "type": "object",
+        "required": ["id", "match_type", "prefix", "action", "created_at"],
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "match_type": { "type": "string", "enum": ["destination", "cli"] },
+          "prefix": { "type": "string" },
+          "action": { "type": "string", "enum": ["allow", "deny"] },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "BarringRuleList": {
+        "type": "object",
+        "required": ["barring_rules", "count"],
+        "properties": {
+          "barring_rules": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/BarringRule" }
+          },
+          "count": { "type": "integer" }
+        }
+      },
+      "TrunkLimitInput": {
+        "type": "object",
+        "required": ["trunk_id", "max_calls"],
+        "properties": {
+          "trunk_id": { "type": "string", "minLength": 1 },
+          "max_calls": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Concurrent call ceiling for the trunk"
+          }
+        }
+      },
+      "TrunkLimit": {
+        "type": "object",
+        "required": ["trunk_id", "max_calls", "active_calls"],
+        "properties": {
+          "trunk_id": { "type": "string" },
+          "max_calls": { "type": "integer" },
+          "active_calls": {
+            "type": "integer",
+            "description": "Slots currently reserved by in-flight calls"
+          }
+        }
+      },
+      "TrunkLimitList": {
+        "type": "object",
+        "required": ["trunk_limits", "count"],
+        "properties": {
+          "trunk_limits": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TrunkLimit" }
+          },
+          "count": { "type": "integer" }
+        }
+      },
+      "ChangeEvent": {
+        "type": "object",
+        "required": [
+          "change_id",
+          "occurred_at",
+          "request_id",
+          "actor_type",
+          "actor_id",
+          "actor_email",
+          "source",
+          "action",
+          "entity_type",
+          "entity_key",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "change_id": { "type": "string", "format": "uuid" },
+          "occurred_at": { "type": "string", "format": "date-time" },
+          "request_id": {
+            "type": "string",
+            "description": "Correlation id propagated by the observability middleware; empty when the caller supplied none"
+          },
+          "actor_type": { "type": "string", "enum": ["user", "system"] },
+          "actor_id": {
+            "type": "string",
+            "description": "identity user_id for HTTP mutations, literal grpc for internal gRPC writers"
+          },
+          "actor_email": {
+            "type": "string",
+            "description": "identity email for user actors; empty for system actors"
+          },
+          "source": { "type": "string", "enum": ["http", "grpc"] },
+          "action": { "type": "string", "enum": ["create", "update", "delete"] },
+          "entity_type": { "type": "string", "enum": ["barring_rule", "trunk_limit"] },
+          "entity_key": {
+            "type": "string",
+            "description": "match_type:prefix for barring rules, trunk_id for trunk limits"
+          },
+          "before": {
+            "type": ["object", "null"],
+            "description": "Stored value before the change; null for create"
+          },
+          "after": {
+            "type": ["object", "null"],
+            "description": "Stored value after the change; null for delete"
+          }
+        }
+      },
+      "ChangeList": {
+        "type": "object",
+        "required": ["changes", "count"],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ChangeEvent" }
+          },
+          "count": { "type": "integer", "description": "Total matching events before offset/limit" }
+        }
+      }
+    }
+  }
+}

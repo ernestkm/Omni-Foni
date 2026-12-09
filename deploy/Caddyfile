@@ -57,6 +57,15 @@
 		reverse_proxy routing:50066
 	}
 
+	# Barring rules and trunk limits CRUD (admin-only at the service).
+	handle /api/sbc/* {
+		request_body {
+			max_size 1MB
+		}
+		uri strip_prefix /api/sbc
+		reverse_proxy sbc:50067
+	}
+
 	handle {
 		reverse_proxy console:8080
 	}

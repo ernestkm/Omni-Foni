@@ -28,6 +28,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api\/routing/, ""),
       },
+      "/api/sbc": {
+        target: process.env.SBC_ORIGIN ?? "http://localhost:50067",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/sbc/, ""),
+      },
     },
   },
   build: {

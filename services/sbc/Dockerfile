@@ -1,6 +1,7 @@
 FROM golang:1.27 AS build
 WORKDIR /src
 COPY observability/ ./observability/
+COPY changeaudit/ ./changeaudit/
 COPY fraud/ ./fraud/
 COPY dbmigrate/ ./dbmigrate/
 COPY sbc/ ./sbc/

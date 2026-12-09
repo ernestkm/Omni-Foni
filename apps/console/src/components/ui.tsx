@@ -18,7 +18,8 @@ export type IconName =
   | "plus"
   | "refresh"
   | "tag"
-  | "route";
+  | "route"
+  | "shield";
 
 const PATHS: Record<IconName, ReactNode> = {
   pulse: <path d="M3 12h4l3-7 4 14 3-7h4" />,
@@ -90,6 +91,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="5" cy="6" r="2.2" />
       <circle cx="19" cy="18" r="2.2" />
       <path d="M7.2 6h5.3a3 3 0 0 1 3 3v3.5a3 3 0 0 0 3 3" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3 4.5 6v5.5c0 4.4 3 7.8 7.5 9.5 4.5-1.7 7.5-5.1 7.5-9.5V6L12 3Z" />
+      <path d="m9 11.5 2 2 4-4" />
     </>
   ),
 };

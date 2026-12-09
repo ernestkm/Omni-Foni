@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -14,8 +15,8 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	fraudpb "omnifoni/fraud/gen/fraudpb"
-	sbcpb "omnifoni/sbc/gen/sbcpb"
 	"omnifoni/observability"
+	sbcpb "omnifoni/sbc/gen/sbcpb"
 )
 
 func env(key, def string) string {
@@ -48,6 +49,19 @@ func main() {
 	if err := Migrate(ctx, pool); err != nil {
 		slog.Error("migrate", "err", err)
 		os.Exit(1)
+	}
+
+	// Admin-only HTTP facade for the operator console (gRPC stays the call
+	// path). Empty SBC_HTTP_ADDR disables it.
+	if httpAddr := os.Getenv("SBC_HTTP_ADDR"); httpAddr != "" {
+		identityAddr := env("SBC_IDENTITY_ADDR", "http://identity:50056")
+		go func() {
+			srv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(NewHTTPHandler(pool, identityAddr))}
+			slog.Info("sbc http up", "addr", httpAddr, "identity", identityAddr)
+			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("sbc http failed", "err", err)
+			}
+		}()
 	}
 
 	lis, err := net.Listen("tcp", addr)

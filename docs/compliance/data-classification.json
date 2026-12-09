@@ -1136,9 +1136,9 @@
           "database": "sbc",
           "table": "barring_rules",
           "columns": [
-            "direction",
+            "match_type",
             "prefix",
-            "enabled"
+            "action"
           ]
         },
         {
@@ -1148,6 +1148,25 @@
           "columns": [
             "trunk_id",
             "max_calls"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "sbc",
+          "table": "change_events",
+          "columns": [
+            "change_id",
+            "occurred_at",
+            "request_id",
+            "actor_type",
+            "actor_id",
+            "actor_email",
+            "source",
+            "action",
+            "entity_type",
+            "entity_key",
+            "before_json",
+            "after_json"
           ]
         },
         {
@@ -1416,6 +1435,10 @@
           "services/catalogue/migrations/0001_init.sql",
           "services/routing/migrations/0001_init.sql",
           "services/sbc/migrations/0001_init.sql",
+          "services/sbc/migrations/0002_policy_mutation.sql",
+          "services/sbc/migrations/0003_change_audit.sql",
+          "services/sbc/http.go",
+          "services/sbc/change_audit.go",
           "services/catalogue/migrations/0002_sid_inventory.sql",
           "services/catalogue/inventory.go",
           "services/catalogue/migrations/0003_order_orchestration.sql",

@@ -1,5 +1,6 @@
 // API client for the HTTP facades the console is allowed to talk to:
-// identity (:50056), reports (:50062), catalogue (:50065) and routing (:50066).
+// identity (:50056), reports (:50062), catalogue (:50065), routing (:50066) and
+// SBC policy (:50067).
 // In development Vite proxies all prefixes; in production Caddy strips them.
 // Reports paths therefore keep the service's own /reports and
 // /scheduled-reports prefixes.
@@ -11,16 +12,19 @@ import type { components as IdentitySchemas } from "./generated/identity";
 import type { paths as ReportsPaths, components as ReportsSchemas } from "./generated/reports";
 import type { components as CatalogueSchemas } from "./generated/catalogue";
 import type { components as RoutingSchemas } from "./generated/routing";
+import type { components as SbcSchemas } from "./generated/sbc";
 
 type Identity = IdentitySchemas["schemas"];
 type Reports = ReportsSchemas["schemas"];
 type Catalogue = CatalogueSchemas["schemas"];
 type Routing = RoutingSchemas["schemas"];
+type Sbc = SbcSchemas["schemas"];
 
 const IDENTITY = "/api/identity";
 const REPORTS = "/api/reports";
 const CATALOGUE = "/api/catalogue";
 const ROUTING = "/api/routing";
+const SBC = "/api/sbc";
 
 let bearer: string | null = null;
 
@@ -342,6 +346,41 @@ export const routing = {
     }),
   deleteTrunk: (trunkId: string) =>
     call<void>(`${ROUTING}/trunks/${encodeURIComponent(trunkId)}`, {
+      method: "DELETE",
+    }),
+};
+
+// --------------------------------------------------------------------- sbc
+
+export type BarringRule = Sbc["BarringRule"];
+export type TrunkLimit = Sbc["TrunkLimit"];
+
+export const sbc = {
+  barringRules: () => call<Sbc["BarringRuleList"]>(`${SBC}/barring-rules`),
+  putBarringRule: (
+    matchType: "destination" | "cli",
+    prefix: string,
+    action: "allow" | "deny",
+  ) =>
+    post<Sbc["BarringRuleInput"]>(`${SBC}/barring-rules`, {
+      match_type: matchType,
+      prefix,
+      action,
+    }),
+  deleteBarringRule: (matchType: string, prefix: string) =>
+    call<void>(
+      `${SBC}/barring-rules${qs({ match_type: matchType, prefix })}`,
+      { method: "DELETE" },
+    ),
+
+  trunkLimits: () => call<Sbc["TrunkLimitList"]>(`${SBC}/trunk-limits`),
+  putTrunkLimit: (trunkId: string, maxCalls: number) =>
+    post<Sbc["TrunkLimitInput"]>(`${SBC}/trunk-limits`, {
+      trunk_id: trunkId,
+      max_calls: maxCalls,
+    }),
+  deleteTrunkLimit: (trunkId: string) =>
+    call<void>(`${SBC}/trunk-limits/${encodeURIComponent(trunkId)}`, {
       method: "DELETE",
     }),
 };

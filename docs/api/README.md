@@ -1,6 +1,6 @@
 # HTTP API contracts
 
-The console talks to four HTTP facades. Each one has an OpenAPI 3.1 document in
+The console talks to five HTTP facades. Each one has an OpenAPI 3.1 document in
 `api/openapi/` that is the single source of truth for its wire shapes:
 
 | Spec | Service | Facade |
@@ -9,6 +9,7 @@ The console talks to four HTTP facades. Each one has an OpenAPI 3.1 document in
 | `api/openapi/reports.json` | `services/reports` | `:50062` |
 | `api/openapi/catalogue.json` | `services/catalogue` | `:50065` |
 | `api/openapi/routing.json` | `services/routing` | `:50066` |
+| `api/openapi/sbc.json` | `services/sbc` | `:50067` |
 
 The specs are JSON, not YAML, so `tools/apicheck` stays stdlib-only (no YAML
 parser dependency). Each document declares `x-omnifoni-service` naming the
@@ -22,9 +23,9 @@ TMF-aligned balance and customer-bill reads (tag `tmf`). Their
 semantics, storage mapping, and scoping are described in [`tmf.md`](tmf.md).
 Those slices are TMF-aligned, not certified-conformant.
 
-Catalogue and routing also expose an admin-only `GET /changes` change-control
-trail. Its transaction boundary, actor attribution, filters, and retention
-semantics are documented in [`change-audit.md`](change-audit.md).
+Catalogue, routing and SBC also expose an admin-only `GET /changes`
+change-control trail. Its transaction boundary, actor attribution, filters,
+and retention semantics are documented in [`change-audit.md`](change-audit.md).
 
 ## What is frozen by the contract
 
@@ -42,7 +43,7 @@ guess.
 
 ## Console types
 
-`apps/console/src/generated/{identity,reports,catalogue,routing}.ts` are
+`apps/console/src/generated/{identity,reports,catalogue,routing,sbc}.ts` are
 generated from the specs with
 [`openapi-typescript`](https://github.com/openapi-ts/openapi-typescript) and
 are committed. Never hand-edit them.

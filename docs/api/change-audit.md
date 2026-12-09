@@ -1,20 +1,20 @@
 # Change-control audit trail
 
-Status: implemented for catalogue rates and routing dial plan / LCR / trunks.
-SBC policy mutation APIs are a later slice.
+Status: implemented for catalogue rates, routing dial plan / LCR / trunks, and
+SBC barring rules / trunk limits.
 
-Catalogue and routing record every configuration mutation as an append-only row
-in their own Postgres database's `change_events` table. The event is written in
-the **same transaction** as the mutation:
+Catalogue, routing and SBC record every configuration mutation as an append-only
+row in their own Postgres database's `change_events` table. The event is written
+in the **same transaction** as the mutation:
 
 - if the mutation fails, no event is written;
 - if the event insert fails, the mutation is rolled back;
 - the audit row and the mutable row can never diverge.
 
 The shared implementation is `services/changeaudit` (`Apply`, `List`). Service
-adapters live in `services/catalogue/change_audit.go` and
-`services/routing/change_audit.go` and pass a closure that performs the
-mutation inside the supplied `pgx.Tx`.
+adapters live in `services/catalogue/change_audit.go`,
+`services/routing/change_audit.go` and `services/sbc/change_audit.go` and pass a
+closure that performs the mutation inside the supplied `pgx.Tx`.
 
 ## Event shape
 
@@ -28,8 +28,8 @@ mutation inside the supplied `pgx.Tx`.
 | `actor_email` | Identity email for user actors, empty for system actors |
 | `source` | `http` or `grpc` |
 | `action` | `create`, `update`, or `delete` |
-| `entity_type` | `rate` (catalogue); `route`, `lcr_route`, `trunk` (routing) |
-| `entity_key` | Primary key; composite LCR key is `prefix|trunk_id` |
+| `entity_type` | `rate` (catalogue); `route`, `lcr_route`, `trunk` (routing); `barring_rule`, `trunk_limit` (SBC) |
+| `entity_key` | Primary key; composite LCR key is `prefix|trunk_id`, barring key is `<match_type>:<prefix>` |
 | `before` | Stored value before the change, `null` on create |
 | `after` | Stored value after the change, `null` on delete |
 
@@ -50,18 +50,21 @@ trail is a log of changes, not a diff-compressed history.
   service calls with no end-user identity, so they record `actor_type=system`,
   `actor_id=grpc`, `source=grpc`. This is deliberately explicit: the trail never
   invents a human operator for an automated write.
+- SBC policy has no gRPC mutation path, so its events always come from the HTTP
+  facade and record the admin identity.
 
 ## Reading the trail
 
-Both services expose an admin-only `GET /changes` on their existing HTTP facade
-(`:50065` catalogue, `:50066` routing; same `/api/catalogue` and `/api/routing`
-edge prefixes as the rest of the facade).
+All three services expose an admin-only `GET /changes` on their existing HTTP
+facade (`:50065` catalogue, `:50066` routing, `:50067` SBC; same
+`/api/catalogue`, `/api/routing` and `/api/sbc` edge prefixes as the rest of the
+facade).
 
 Query parameters:
 
 | Parameter | Meaning |
 | --- | --- |
-| `entity_type` | Exact entity type (`rate`, `route`, `lcr_route`, `trunk`) |
+| `entity_type` | Exact entity type (`rate`, `route`, `lcr_route`, `trunk`, `barring_rule`, `trunk_limit`) |
 | `action` | `create`, `update`, or `delete` |
 | `actor_id` | Exact actor id (`user_id` or `grpc`) |
 | `offset` | Zero-based offset, default `0` |
@@ -104,7 +107,8 @@ route, LCR candidate, or trunk never erases its history.
 ## Storage and retention
 
 Each context owns its table (`services/catalogue/migrations/0008_change_audit.sql`,
-`services/routing/migrations/0002_change_audit.sql`) with three indexes:
+`services/routing/migrations/0002_change_audit.sql`,
+`services/sbc/migrations/0003_change_audit.sql`) with three indexes:
 `occurred_at DESC`, `(entity_type, occurred_at DESC)`, and
 `(actor_id, occurred_at DESC)`.
 
