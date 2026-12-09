@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
+	"omnifoni/observability"
 	routingpb "omnifoni/routing/gen/routingpb"
 )
 
@@ -46,13 +47,14 @@ func startServer(t *testing.T) routingpb.RoutingClient {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := grpc.NewServer()
+	g := grpc.NewServer(observability.ServerOptions()...)
 	routingpb.RegisterRoutingServer(g, NewRoutingServer(pool))
 	go g.Serve(lis)
 	t.Cleanup(g.Stop)
 
 	conn, err := grpc.NewClient("passthrough:///"+lis.Addr().String(),
-		grpc.WithTransportCredentials(insecure.NewCredentials()))
+		append([]grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())},
+			observability.ClientOptions()...)...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,9 +168,9 @@ func TestLcrThousandRoutes(t *testing.T) {
 	c := startServer(t)
 	ctx := context.Background()
 	for i := 0; i < 1000; i++ {
-		prefix := fmt.Sprintf("0%04d", i)          // 0000..0999
-		trunk := fmt.Sprintf("trunk-%03d", i%50)   // 50 trunks
-		cost := int64(100 - i%97)                  // deterministic varied costs
+		prefix := fmt.Sprintf("0%04d", i)        // 0000..0999
+		trunk := fmt.Sprintf("trunk-%03d", i%50) // 50 trunks
+		cost := int64(100 - i%97)                // deterministic varied costs
 		for _, r := range []*routingpb.PutTrunkRequest{{TrunkId: trunk, Enabled: true, TargetUri: "sip:" + trunk}} {
 			if _, err := c.PutTrunk(ctx, r); err != nil && i < 50 {
 				t.Fatal(err)

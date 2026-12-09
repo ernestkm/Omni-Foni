@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"io/fs"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,16 +18,20 @@ func TestMigrationsAreLedgered(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 
+	files, err := fs.Glob(migrationsFS, "migrations/*.sql")
+	if err != nil {
+		t.Fatalf("list migrations: %v", err)
+	}
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	if got := ledgerRows(t, ctx, pool); got != 1 {
-		t.Fatalf("schema_migrations rows = %d, want 1", got)
+	if got := ledgerRows(t, ctx, pool); got != len(files) {
+		t.Fatalf("schema_migrations rows = %d, want %d", got, len(files))
 	}
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatalf("second migrate: %v", err)
 	}
-	if got := ledgerRows(t, ctx, pool); got != 1 {
+	if got := ledgerRows(t, ctx, pool); got != len(files) {
 		t.Fatalf("second boot re-applied migrations: rows = %d", got)
 	}
 }

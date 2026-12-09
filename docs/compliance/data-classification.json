@@ -53,7 +53,8 @@
         "sbc_security",
         "report_artifact",
         "report_configuration",
-        "notification_outbox"
+        "notification_outbox",
+        "configuration_catalogue_routing"
       ]
     },
     {
@@ -1074,6 +1075,21 @@
           "field": "idempotency_key",
           "classification": "security",
           "purpose": "Deduplicate TMF620 product catalog, TMF638/TMF639 inventory, TMF622 product-order, and TMF621 trouble-ticket create requests; product catalog and resource inventory keys are unique per table, service inventory and product-order keys per tenant, and trouble-ticket keys per alarm group. Request payloads are never stored."
+        },
+        {
+          "field": "actor_id",
+          "classification": "identifier",
+          "purpose": "Attribute each configuration change to the acting identity user or to the internal gRPC system writer."
+        },
+        {
+          "field": "actor_email",
+          "classification": "contact",
+          "purpose": "Show the acting operator's identity email in the change-control trail."
+        },
+        {
+          "field": "request_id",
+          "classification": "identifier",
+          "purpose": "Correlate a recorded change with the HTTP or gRPC request that produced it."
         }
       ],
       "storage": [
@@ -1354,6 +1370,44 @@
             "to_state",
             "reason"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "change_events",
+          "columns": [
+            "change_id",
+            "occurred_at",
+            "request_id",
+            "actor_type",
+            "actor_id",
+            "actor_email",
+            "source",
+            "action",
+            "entity_type",
+            "entity_key",
+            "before_json",
+            "after_json"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "routing",
+          "table": "change_events",
+          "columns": [
+            "change_id",
+            "occurred_at",
+            "request_id",
+            "actor_type",
+            "actor_id",
+            "actor_email",
+            "source",
+            "action",
+            "entity_type",
+            "entity_key",
+            "before_json",
+            "after_json"
+          ]
         }
       ],
       "retention": {
@@ -1375,7 +1429,10 @@
           "services/catalogue/tmf_inventory.go",
           "services/catalogue/tmf_order.go",
           "services/catalogue/migrations/0007_tmf_assurance_api.sql",
-          "services/catalogue/tmf_assurance.go"
+          "services/catalogue/tmf_assurance.go",
+          "services/catalogue/migrations/0008_change_audit.sql",
+          "services/routing/migrations/0002_change_audit.sql",
+          "services/changeaudit/changeaudit.go"
         ],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."

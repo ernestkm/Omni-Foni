@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni routing facade",
-    "version": "1.0.0",
-    "description": "Admin-only dial plan, least-cost routing and trunk management served by services/routing. Dial plan, LCR candidates and trunks are global (not tenant scoped)."
+    "version": "1.1.0",
+    "description": "Admin-only dial plan, least-cost routing and trunk management served by services/routing. Dial plan, LCR candidates and trunks are global (not tenant scoped). Every dial-plan, LCR and trunk mutation is recorded in the transactional change-control trail and listed by GET /changes."
   },
   "x-omnifoni-service": "routing",
   "x-omnifoni-upstream": "routing:50066",
@@ -271,6 +271,59 @@
           "502": { "$ref": "#/components/responses/DependencyError" }
         }
       }
+    },
+    "/changes": {
+      "get": {
+        "operationId": "routing_listChanges",
+        "tags": ["routing"],
+        "summary": "List configuration change audit events",
+        "description": "Append-only change-control trail. Events are written in the same transaction as the mutation, so a failed mutation leaves no event and a failed event write rolls the mutation back.",
+        "parameters": [
+          {
+            "name": "entity_type",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["route", "lcr_route", "trunk"] }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["create", "update", "delete"] }
+          },
+          {
+            "name": "actor_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 0, "default": 0 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events newest first",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ChangeList" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "502": { "$ref": "#/components/responses/DependencyError" }
+        }
+      }
     }
   },
   "components": {
@@ -410,6 +463,63 @@
         "properties": {
           "trunks": { "type": "array", "items": { "$ref": "#/components/schemas/Trunk" } },
           "count": { "type": "integer" }
+        }
+      },
+      "ChangeEvent": {
+        "type": "object",
+        "required": [
+          "change_id",
+          "occurred_at",
+          "request_id",
+          "actor_type",
+          "actor_id",
+          "actor_email",
+          "source",
+          "action",
+          "entity_type",
+          "entity_key",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "change_id": { "type": "string", "format": "uuid" },
+          "occurred_at": { "type": "string", "format": "date-time" },
+          "request_id": {
+            "type": "string",
+            "description": "Correlation id propagated by the observability middleware; empty when the caller supplied none"
+          },
+          "actor_type": { "type": "string", "enum": ["user", "system"] },
+          "actor_id": {
+            "type": "string",
+            "description": "identity user_id for HTTP mutations, literal grpc for internal gRPC writers"
+          },
+          "actor_email": {
+            "type": "string",
+            "description": "identity email for user actors; empty for system actors"
+          },
+          "source": { "type": "string", "enum": ["http", "grpc"] },
+          "action": { "type": "string", "enum": ["create", "update", "delete"] },
+          "entity_type": { "type": "string", "enum": ["route", "lcr_route", "trunk"] },
+          "entity_key": {
+            "type": "string",
+            "description": "Primary key of the changed entity (composite keys joined with |)"
+          },
+          "before": {
+            "type": ["object", "null"],
+            "description": "Stored value before the change; null for create"
+          },
+          "after": {
+            "type": ["object", "null"],
+            "description": "Stored value after the change; null for delete"
+          }
+        }
+      },
+      "ChangeList": {
+        "type": "object",
+        "required": ["changes", "count"],
+        "properties": {
+          "changes": { "type": "array", "items": { "$ref": "#/components/schemas/ChangeEvent" } },
+          "count": { "type": "integer", "description": "Total matching events before offset/limit" }
         }
       }
     }

@@ -72,10 +72,8 @@ func (s *RoutingServer) PutRule(ctx context.Context, req *routingpb.PutRuleReque
 	if req.Prefix == "" || req.TrunkId == "" {
 		return nil, status.Error(codes.InvalidArgument, "prefix and trunk_id required")
 	}
-	if _, err := s.pool.Exec(ctx,
-		`INSERT INTO rules (prefix, trunk_id) VALUES ($1, $2)
-		 ON CONFLICT (prefix) DO UPDATE SET trunk_id = EXCLUDED.trunk_id`,
-		req.Prefix, req.TrunkId); err != nil {
+	event := systemChangeEvent("route", req.Prefix, observability.RequestIDFrom(ctx))
+	if err := mutateRule(ctx, s.pool, event, &ruleChange{Prefix: req.Prefix, TrunkID: req.TrunkId}); err != nil {
 		return nil, err
 	}
 	return &routingpb.PutRuleResponse{}, nil
@@ -86,10 +84,8 @@ func (s *RoutingServer) PutLcrRoute(ctx context.Context, req *routingpb.PutLcrRo
 	if req.Prefix == "" || req.TrunkId == "" || req.CostPerSec <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "prefix, trunk_id and positive cost required")
 	}
-	if _, err := s.pool.Exec(ctx,
-		`INSERT INTO lcr_routes (prefix, trunk_id, cost_per_sec) VALUES ($1, $2, $3)
-		 ON CONFLICT (prefix, trunk_id) DO UPDATE SET cost_per_sec = EXCLUDED.cost_per_sec`,
-		req.Prefix, req.TrunkId, req.CostPerSec); err != nil {
+	event := systemChangeEvent("lcr_route", req.Prefix+"|"+req.TrunkId, observability.RequestIDFrom(ctx))
+	if err := mutateLCR(ctx, s.pool, event, &lcrChange{Prefix: req.Prefix, TrunkID: req.TrunkId, CostPerSec: req.CostPerSec}); err != nil {
 		return nil, err
 	}
 	return &routingpb.PutLcrRouteResponse{}, nil
@@ -137,10 +133,8 @@ func (s *RoutingServer) PutTrunk(ctx context.Context, req *routingpb.PutTrunkReq
 	if req.TrunkId == "" {
 		return nil, status.Error(codes.InvalidArgument, "trunk_id required")
 	}
-	if _, err := s.pool.Exec(ctx,
-		`INSERT INTO trunks (trunk_id, enabled, target_uri) VALUES ($1, $2, $3)
-		 ON CONFLICT (trunk_id) DO UPDATE SET enabled = $2, target_uri = $3, updated_at = now()`,
-		req.TrunkId, req.Enabled, req.TargetUri); err != nil {
+	event := systemChangeEvent("trunk", req.TrunkId, observability.RequestIDFrom(ctx))
+	if err := mutateTrunk(ctx, s.pool, event, &trunkChange{TrunkID: req.TrunkId, Enabled: req.Enabled, TargetURI: req.TargetUri}); err != nil {
 		return nil, err
 	}
 	return &routingpb.PutTrunkResponse{}, nil
@@ -183,7 +177,7 @@ func main() {
 	if httpAddr := os.Getenv("ROUTING_HTTP_ADDR"); httpAddr != "" {
 		identityAddr := env("ROUTING_IDENTITY_ADDR", "http://identity:50056")
 		go func() {
-			srv := &http.Server{Addr: httpAddr, Handler: NewHTTPHandler(pool, identityAddr)}
+			srv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(NewHTTPHandler(pool, identityAddr))}
 			slog.Info("routing http up", "addr", httpAddr, "identity", identityAddr)
 			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 				slog.Error("routing http failed", "err", err)

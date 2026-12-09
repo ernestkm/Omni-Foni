@@ -3,12 +3,14 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"omnifoni/changeaudit"
 )
 
 // The HTTP facade exists for the operator console, which cannot speak gRPC.
@@ -41,6 +43,7 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("GET /rates", a.listRates)
 	mux.HandleFunc("POST /rates", a.putRate)
 	mux.HandleFunc("DELETE /rates/{prefix}", a.deleteRate)
+	mux.HandleFunc("GET /changes", a.listChanges)
 	mux.HandleFunc("POST /product-specifications", a.createProductSpecification)
 	mux.HandleFunc("GET /product-specifications", a.listProductSpecifications)
 	mux.HandleFunc("GET /product-specifications/{id}", a.getProductSpecification)
@@ -213,13 +216,11 @@ func (a *httpAPI) listRates(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *httpAPI) putRate(w http.ResponseWriter, r *http.Request) {
-	if !a.authorize(w, r) {
+	me, ok := a.authorizeActor(w, r)
+	if !ok {
 		return
 	}
-	var body struct {
-		Prefix     string `json:"prefix"`
-		RatePerSec string `json:"rate_per_sec"`
-	}
+	var body rateJSON
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json")
 		return
@@ -235,10 +236,8 @@ func (a *httpAPI) putRate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "rate_per_sec must be a positive number")
 		return
 	}
-	if _, err := a.pool.Exec(r.Context(),
-		`INSERT INTO rates (prefix, rate_per_sec) VALUES ($1, $2::numeric)
-		 ON CONFLICT (prefix) DO UPDATE SET rate_per_sec = $2::numeric`,
-		body.Prefix, body.RatePerSec); err != nil {
+	event := userChangeEvent(me, "rate", body.Prefix, changeRequestID(r))
+	if err := mutateRate(r.Context(), a.pool, event, &body); err != nil {
 		writeErr(w, http.StatusInternalServerError, "save rate failed")
 		return
 	}
@@ -246,7 +245,8 @@ func (a *httpAPI) putRate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *httpAPI) deleteRate(w http.ResponseWriter, r *http.Request) {
-	if !a.authorize(w, r) {
+	me, ok := a.authorizeActor(w, r)
+	if !ok {
 		return
 	}
 	prefix := strings.TrimSpace(r.PathValue("prefix"))
@@ -254,13 +254,12 @@ func (a *httpAPI) deleteRate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "prefix required")
 		return
 	}
-	tag, err := a.pool.Exec(r.Context(), `DELETE FROM rates WHERE prefix = $1`, prefix)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "delete rate failed")
-		return
-	}
-	if tag.RowsAffected() == 0 {
+	event := userChangeEvent(me, "rate", prefix, changeRequestID(r))
+	if err := mutateRate(r.Context(), a.pool, event, nil); errors.Is(err, changeaudit.ErrNotFound) {
 		writeErr(w, http.StatusNotFound, "rate not found")
+		return
+	} else if err != nil {
+		writeErr(w, http.StatusInternalServerError, "delete rate failed")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

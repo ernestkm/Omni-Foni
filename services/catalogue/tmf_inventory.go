@@ -115,14 +115,14 @@ type tmfInventoryRef struct {
 }
 
 type tmfServiceCreate struct {
-	Name                 string                `json:"name"`
-	Description          string                `json:"description"`
-	State                string                `json:"state"`
-	ServiceSpecification *tmfReferenceCreate   `json:"serviceSpecification"`
-	ProductOffering      *tmfReferenceCreate   `json:"productOffering"`
+	Name                 string                  `json:"name"`
+	Description          string                  `json:"description"`
+	State                string                  `json:"state"`
+	ServiceSpecification *tmfReferenceCreate     `json:"serviceSpecification"`
+	ProductOffering      *tmfReferenceCreate     `json:"productOffering"`
 	RelatedParty         []tmfRelatedPartyCreate `json:"relatedParty"`
-	StartDate            *time.Time            `json:"startDate"`
-	EndDate              *time.Time            `json:"endDate"`
+	StartDate            *time.Time              `json:"startDate"`
+	EndDate              *time.Time              `json:"endDate"`
 }
 
 type tmfResourceCreate struct {
@@ -365,14 +365,14 @@ type tmfService struct {
 }
 
 type tmfResourceRecord struct {
-	ID         string
-	Name       string
+	ID          string
+	Name        string
 	Description string
-	State      string
-	From       time.Time
-	To         *time.Time
-	SpecID     string
-	SpecName   string
+	State       string
+	From        time.Time
+	To          *time.Time
+	SpecID      string
+	SpecName    string
 }
 
 const tmfResourceColumns = `r.resource_id::text, r.name, r.description, r.state,

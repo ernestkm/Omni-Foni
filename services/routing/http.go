@@ -3,12 +3,14 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"omnifoni/changeaudit"
 )
 
 // The HTTP facade exists for the operator console, which cannot speak gRPC.
@@ -49,53 +51,59 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("GET /trunks", a.listTrunks)
 	mux.HandleFunc("POST /trunks", a.putTrunk)
 	mux.HandleFunc("DELETE /trunks/{trunk_id}", a.deleteTrunk)
+	mux.HandleFunc("GET /changes", a.listChanges)
 	return mux
 }
 
-func (a *httpAPI) authorize(w http.ResponseWriter, r *http.Request) bool {
+func (a *httpAPI) authorizeActor(w http.ResponseWriter, r *http.Request) (identityMe, bool) {
 	h := r.Header.Get("Authorization")
 	const prefix = "Bearer "
 	if !strings.HasPrefix(h, prefix) {
 		writeErr(w, http.StatusUnauthorized, "unauthorized")
-		return false
+		return identityMe{}, false
 	}
 	token := strings.TrimSpace(strings.TrimPrefix(h, prefix))
 	if token == "" {
 		writeErr(w, http.StatusUnauthorized, "unauthorized")
-		return false
+		return identityMe{}, false
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.identityBase+"/me", nil)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "identity unavailable")
-		return false
+		return identityMe{}, false
 	}
 	req.Header.Set("Authorization", prefix+token)
 	resp, err := a.client.Do(req)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "identity unavailable")
-		return false
+		return identityMe{}, false
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusUnauthorized {
 		writeErr(w, http.StatusUnauthorized, "unauthorized")
-		return false
+		return identityMe{}, false
 	}
 	if resp.StatusCode != http.StatusOK {
 		writeErr(w, http.StatusBadGateway, "identity unavailable")
-		return false
+		return identityMe{}, false
 	}
 	var me identityMe
 	if err := json.NewDecoder(resp.Body).Decode(&me); err != nil {
 		writeErr(w, http.StatusBadGateway, "identity unavailable")
-		return false
+		return identityMe{}, false
 	}
 	if me.Role != "admin" {
 		writeErr(w, http.StatusForbidden, "admin role required")
-		return false
+		return identityMe{}, false
 	}
-	return true
+	return me, true
+}
+
+func (a *httpAPI) authorize(w http.ResponseWriter, r *http.Request) bool {
+	_, ok := a.authorizeActor(w, r)
+	return ok
 }
 
 type ruleJSON struct {
@@ -148,13 +156,11 @@ func (a *httpAPI) listRules(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *httpAPI) putRule(w http.ResponseWriter, r *http.Request) {
-	if !a.authorize(w, r) {
+	me, ok := a.authorizeActor(w, r)
+	if !ok {
 		return
 	}
-	var body struct {
-		Prefix  string `json:"prefix"`
-		TrunkID string `json:"trunk_id"`
-	}
+	var body ruleChange
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json")
 		return
@@ -169,10 +175,8 @@ func (a *httpAPI) putRule(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "trunk_id required")
 		return
 	}
-	if _, err := a.pool.Exec(r.Context(),
-		`INSERT INTO rules (prefix, trunk_id) VALUES ($1, $2)
-		 ON CONFLICT (prefix) DO UPDATE SET trunk_id = EXCLUDED.trunk_id`,
-		body.Prefix, body.TrunkID); err != nil {
+	event := userChangeEvent(me, "route", body.Prefix, changeRequestID(r))
+	if err := mutateRule(r.Context(), a.pool, event, &body); err != nil {
 		writeErr(w, http.StatusInternalServerError, "save route failed")
 		return
 	}
@@ -180,17 +184,17 @@ func (a *httpAPI) putRule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *httpAPI) deleteRule(w http.ResponseWriter, r *http.Request) {
-	if !a.authorize(w, r) {
+	me, ok := a.authorizeActor(w, r)
+	if !ok {
 		return
 	}
 	prefix := strings.TrimSpace(r.PathValue("prefix"))
-	tag, err := a.pool.Exec(r.Context(), `DELETE FROM rules WHERE prefix = $1`, prefix)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "delete route failed")
-		return
-	}
-	if tag.RowsAffected() == 0 {
+	event := userChangeEvent(me, "route", prefix, changeRequestID(r))
+	if err := mutateRule(r.Context(), a.pool, event, nil); errors.Is(err, changeaudit.ErrNotFound) {
 		writeErr(w, http.StatusNotFound, "route not found")
+		return
+	} else if err != nil {
+		writeErr(w, http.StatusInternalServerError, "delete route failed")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -228,14 +232,11 @@ func (a *httpAPI) listLCR(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *httpAPI) putLCR(w http.ResponseWriter, r *http.Request) {
-	if !a.authorize(w, r) {
+	me, ok := a.authorizeActor(w, r)
+	if !ok {
 		return
 	}
-	var body struct {
-		Prefix     string `json:"prefix"`
-		TrunkID    string `json:"trunk_id"`
-		CostPerSec int64  `json:"cost_per_sec"`
-	}
+	var body lcrChange
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json")
 		return
@@ -254,10 +255,8 @@ func (a *httpAPI) putLCR(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "cost_per_sec must be positive")
 		return
 	}
-	if _, err := a.pool.Exec(r.Context(),
-		`INSERT INTO lcr_routes (prefix, trunk_id, cost_per_sec) VALUES ($1, $2, $3)
-		 ON CONFLICT (prefix, trunk_id) DO UPDATE SET cost_per_sec = EXCLUDED.cost_per_sec`,
-		body.Prefix, body.TrunkID, body.CostPerSec); err != nil {
+	event := userChangeEvent(me, "lcr_route", body.Prefix+"|"+body.TrunkID, changeRequestID(r))
+	if err := mutateLCR(r.Context(), a.pool, event, &body); err != nil {
 		writeErr(w, http.StatusInternalServerError, "save lcr failed")
 		return
 	}
@@ -266,7 +265,8 @@ func (a *httpAPI) putLCR(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *httpAPI) deleteLCR(w http.ResponseWriter, r *http.Request) {
-	if !a.authorize(w, r) {
+	me, ok := a.authorizeActor(w, r)
+	if !ok {
 		return
 	}
 	q := r.URL.Query()
@@ -276,14 +276,12 @@ func (a *httpAPI) deleteLCR(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "prefix and trunk_id required")
 		return
 	}
-	tag, err := a.pool.Exec(r.Context(),
-		`DELETE FROM lcr_routes WHERE prefix = $1 AND trunk_id = $2`, prefix, trunkID)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "delete lcr failed")
-		return
-	}
-	if tag.RowsAffected() == 0 {
+	event := userChangeEvent(me, "lcr_route", prefix+"|"+trunkID, changeRequestID(r))
+	if err := mutateLCR(r.Context(), a.pool, event, nil); errors.Is(err, changeaudit.ErrNotFound) {
 		writeErr(w, http.StatusNotFound, "lcr route not found")
+		return
+	} else if err != nil {
+		writeErr(w, http.StatusInternalServerError, "delete lcr failed")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -318,7 +316,8 @@ func (a *httpAPI) listTrunks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *httpAPI) putTrunk(w http.ResponseWriter, r *http.Request) {
-	if !a.authorize(w, r) {
+	me, ok := a.authorizeActor(w, r)
+	if !ok {
 		return
 	}
 	var body struct {
@@ -340,10 +339,9 @@ func (a *httpAPI) putTrunk(w http.ResponseWriter, r *http.Request) {
 	if body.Enabled != nil {
 		enabled = *body.Enabled
 	}
-	if _, err := a.pool.Exec(r.Context(),
-		`INSERT INTO trunks (trunk_id, enabled, target_uri) VALUES ($1, $2, $3)
-		 ON CONFLICT (trunk_id) DO UPDATE SET enabled = $2, target_uri = $3, updated_at = now()`,
-		body.TrunkID, enabled, body.TargetURI); err != nil {
+	event := userChangeEvent(me, "trunk", body.TrunkID, changeRequestID(r))
+	change := &trunkChange{TrunkID: body.TrunkID, Enabled: enabled, TargetURI: body.TargetURI}
+	if err := mutateTrunk(r.Context(), a.pool, event, change); err != nil {
 		writeErr(w, http.StatusInternalServerError, "save trunk failed")
 		return
 	}
@@ -352,17 +350,17 @@ func (a *httpAPI) putTrunk(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *httpAPI) deleteTrunk(w http.ResponseWriter, r *http.Request) {
-	if !a.authorize(w, r) {
+	me, ok := a.authorizeActor(w, r)
+	if !ok {
 		return
 	}
 	trunkID := strings.TrimSpace(r.PathValue("trunk_id"))
-	tag, err := a.pool.Exec(r.Context(), `DELETE FROM trunks WHERE trunk_id = $1`, trunkID)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "delete trunk failed")
-		return
-	}
-	if tag.RowsAffected() == 0 {
+	event := userChangeEvent(me, "trunk", trunkID, changeRequestID(r))
+	if err := mutateTrunk(r.Context(), a.pool, event, nil); errors.Is(err, changeaudit.ErrNotFound) {
 		writeErr(w, http.StatusNotFound, "trunk not found")
+		return
+	} else if err != nil {
+		writeErr(w, http.StatusInternalServerError, "delete trunk failed")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

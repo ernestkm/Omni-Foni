@@ -1020,6 +1020,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List configuration change audit events
+         * @description Append-only change-control trail. Rows are written in the same transaction as the mutation, so a failed mutation leaves no event and a failed event write rolls the mutation back.
+         */
+        get: operations["catalogue_listChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1893,6 +1913,37 @@ export interface components {
             event: components["schemas"]["TMFTroubleTicketEventDetail"];
             /** @constant */
             "@type": "TroubleTicketEvent";
+        };
+        ChangeEvent: {
+            /** Format: uuid */
+            change_id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @description Correlation id propagated by the observability middleware; empty when the caller supplied none */
+            request_id: string;
+            /** @enum {string} */
+            actor_type: "user" | "system";
+            /** @description identity user_id for HTTP mutations, literal grpc for internal gRPC writers */
+            actor_id: string;
+            /** @description identity email for user actors; empty for system actors */
+            actor_email: string;
+            /** @enum {string} */
+            source: "http" | "grpc";
+            /** @enum {string} */
+            action: "create" | "update" | "delete";
+            /** @enum {string} */
+            entity_type: "rate";
+            /** @description Primary key of the changed entity (composite keys joined with |) */
+            entity_key: string;
+            /** @description Stored value before the change; null for create */
+            before: Record<string, never> | null;
+            /** @description Stored value after the change; null for delete */
+            after: Record<string, never> | null;
+        };
+        ChangeList: {
+            changes: components["schemas"]["ChangeEvent"][];
+            /** @description Total matching events before offset/limit */
+            count: number;
         };
     };
     responses: {
@@ -4551,6 +4602,37 @@ export interface operations {
             403: components["responses"]["TMFForbidden"];
             404: components["responses"]["TMFNotFound"];
             500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_listChanges: {
+        parameters: {
+            query?: {
+                entity_type?: "rate";
+                action?: "create" | "update" | "delete";
+                actor_id?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            502: components["responses"]["DependencyError"];
         };
     };
 }

@@ -52,7 +52,7 @@ func main() {
 			identityAddr = "http://identity:50056"
 		}
 		go func() {
-			srv := &http.Server{Addr: httpAddr, Handler: NewHTTPHandler(pool, identityAddr)}
+			srv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(NewHTTPHandler(pool, identityAddr))}
 			slog.Info("catalogue http up", "addr", httpAddr, "identity", identityAddr)
 			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 				slog.Error("catalogue http failed", "err", err)

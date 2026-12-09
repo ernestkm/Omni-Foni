@@ -68,11 +68,8 @@ func (s *Server) PutRate(ctx context.Context, req *pb.PutRateRequest) (*pb.PutRa
 	if req.GetPrefix() == "" || req.GetRatePerSec() == "" {
 		return nil, errors.New("prefix and rate_per_sec required")
 	}
-	_, err := s.pool.Exec(ctx,
-		`INSERT INTO rates (prefix, rate_per_sec) VALUES ($1, $2::numeric)
-		 ON CONFLICT (prefix) DO UPDATE SET rate_per_sec = $2::numeric`,
-		req.GetPrefix(), req.GetRatePerSec())
-	if err != nil {
+	event := systemChangeEvent("rate", req.GetPrefix(), observability.RequestIDFrom(ctx))
+	if err := mutateRate(ctx, s.pool, event, &rateJSON{Prefix: req.GetPrefix(), RatePerSec: req.GetRatePerSec()}); err != nil {
 		return nil, err
 	}
 	return &pb.PutRateResponse{}, nil
