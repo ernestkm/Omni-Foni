@@ -174,8 +174,8 @@ func TestCheckedInManifest(t *testing.T) {
 	if err := m.validate("../.."); err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Classes) != 14 {
-		t.Fatalf("got %d classes, want 14", len(m.Classes))
+	if len(m.Classes) != 15 {
+		t.Fatalf("got %d classes, want 15", len(m.Classes))
 	}
 }
 

@@ -92,6 +92,15 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("GET /trouble-tickets/{id}", a.getTroubleTicket)
 	mux.HandleFunc("PATCH /trouble-tickets/{id}", a.patchTroubleTicket)
 	mux.HandleFunc("GET /trouble-tickets/{id}/events", a.listTroubleTicketEvents)
+	// ITIL configuration management (Phase 4 slice three).
+	mux.HandleFunc("POST /configuration-items", a.createConfigurationItem)
+	mux.HandleFunc("GET /configuration-items", a.listConfigurationItems)
+	mux.HandleFunc("GET /configuration-items/{id}", a.getConfigurationItem)
+	mux.HandleFunc("PATCH /configuration-items/{id}", a.patchConfigurationItem)
+	mux.HandleFunc("GET /configuration-items/{id}/impact", a.configurationItemImpact)
+	mux.HandleFunc("POST /ci-relationships", a.createCIRelationship)
+	mux.HandleFunc("GET /ci-relationships", a.listCIRelationships)
+	mux.HandleFunc("DELETE /ci-relationships/{id}", a.deleteCIRelationship)
 	// TMF-aligned product catalog (Phase 3 slice two).
 	mux.HandleFunc("POST /tmf-api/productCatalogManagement/v4/productSpecification", a.CreateTMFProductSpecification)
 	mux.HandleFunc("GET /tmf-api/productCatalogManagement/v4/productSpecification", a.ListTMFProductSpecifications)

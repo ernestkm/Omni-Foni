@@ -18,7 +18,8 @@
         "report_artifact",
         "report_configuration",
         "notification_outbox",
-        "configuration_catalogue_routing"
+        "configuration_catalogue_routing",
+        "itil_service_operations"
       ]
     },
     {
@@ -38,7 +39,8 @@
         "report_artifact",
         "report_configuration",
         "notification_outbox",
-        "configuration_catalogue_routing"
+        "configuration_catalogue_routing",
+        "itil_service_operations"
       ]
     },
     {
@@ -54,7 +56,8 @@
         "report_artifact",
         "report_configuration",
         "notification_outbox",
-        "configuration_catalogue_routing"
+        "configuration_catalogue_routing",
+        "itil_service_operations"
       ]
     },
     {
@@ -91,7 +94,8 @@
         "report_artifact",
         "report_configuration",
         "notification_outbox",
-        "configuration_catalogue_routing"
+        "configuration_catalogue_routing",
+        "itil_service_operations"
       ]
     },
     {
@@ -143,7 +147,8 @@
         "report_artifact",
         "report_configuration",
         "notification_outbox",
-        "configuration_catalogue_routing"
+        "configuration_catalogue_routing",
+        "itil_service_operations"
       ]
     },
     {
@@ -1459,6 +1464,178 @@
         ],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."
+      },
+      "enforcement_status": "documented_target"
+    },
+    {
+      "id": "itil_service_operations",
+      "purpose": "Record configuration items and their dependency relationships, and manage ITIL incident and problem records with their audit and transition history.",
+      "lawful_basis": "POPIA s11(1)(f) legitimate interest",
+      "personal_data": [
+        {
+          "field": "owner",
+          "classification": "contact",
+          "purpose": "Assign an incident or problem to the responsible operator or team."
+        },
+        {
+          "field": "title",
+          "classification": "content",
+          "purpose": "Describe the incident or problem as reported by an operator or monitoring integration."
+        },
+        {
+          "field": "description",
+          "classification": "content",
+          "purpose": "Capture investigation notes; operators must not paste customer personal data into free text."
+        },
+        {
+          "field": "root_cause",
+          "classification": "content",
+          "purpose": "Record the confirmed problem root cause for later reference."
+        },
+        {
+          "field": "workaround",
+          "classification": "content",
+          "purpose": "Record the interim workaround for a known error."
+        },
+        {
+          "field": "tenant_id",
+          "classification": "identifier",
+          "purpose": "Scope configuration items, incidents, and problems to the owning tenant."
+        },
+        {
+          "field": "attributes",
+          "classification": "content",
+          "purpose": "Hold operator-supplied configuration item attributes; no personal data is expected by default."
+        },
+        {
+          "field": "idempotency_key",
+          "classification": "security",
+          "purpose": "Deduplicate incident and problem create requests per tenant. Request payloads are never stored."
+        }
+      ],
+      "storage": [
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "configuration_items",
+          "columns": [
+            "ci_id",
+            "tenant_id",
+            "name",
+            "description",
+            "ci_type",
+            "status",
+            "service_id",
+            "resource_id",
+            "attributes_json"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "ci_relationships",
+          "columns": [
+            "relationship_id",
+            "tenant_id",
+            "from_ci_id",
+            "to_ci_id",
+            "relationship_type"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "incidents",
+          "columns": [
+            "incident_id",
+            "tenant_id",
+            "title",
+            "description",
+            "owner",
+            "severity",
+            "state",
+            "origin",
+            "idempotency_key",
+            "request_hash",
+            "acknowledged_at",
+            "resolved_at",
+            "closed_at"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "incident_cis",
+          "columns": [
+            "incident_id",
+            "ci_id",
+            "impact"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "incident_events",
+          "columns": [
+            "incident_event_id",
+            "incident_id",
+            "from_state",
+            "to_state",
+            "reason"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "problems",
+          "columns": [
+            "problem_id",
+            "tenant_id",
+            "title",
+            "description",
+            "owner",
+            "severity",
+            "state",
+            "root_cause",
+            "workaround",
+            "idempotency_key",
+            "request_hash",
+            "resolved_at",
+            "closed_at"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "problem_incidents",
+          "columns": [
+            "problem_id",
+            "incident_id"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "problem_events",
+          "columns": [
+            "problem_event_id",
+            "problem_id",
+            "from_state",
+            "to_state",
+            "reason"
+          ]
+        }
+      ],
+      "retention": {
+        "kind": "until_deleted",
+        "evidence": [
+          "services/catalogue/migrations/0009_incident_cmdb.sql",
+          "services/catalogue/cmdb.go",
+          "services/catalogue/incidents.go",
+          "services/catalogue/problems.go"
+        ],
+        "counsel_required": true,
+        "assumption": "Retaining infrastructure topology and incident history indefinitely needs counsel validation against POPIA storage-limitation requirements."
       },
       "enforcement_status": "documented_target"
     }
