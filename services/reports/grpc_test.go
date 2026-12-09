@@ -75,6 +75,72 @@ func TestListCdrsClampsLimit(t *testing.T) {
 	}
 }
 
+func TestListCdrsAnswerFields(t *testing.T) {
+	reset(t)
+	start := time.Date(2026, 11, 12, 8, 0, 0, 0, time.UTC)
+
+	ans := testRow("ans1", "a1", "27820001", "trunk-1", "normal", start.Add(3*time.Minute), 60, 10)
+	ans.AnswerState = answerAnswered
+	ans.AnsweredAt = start.Add(3 * time.Minute).Add(5 * time.Second)
+	unans := testRow("unans1", "a1", "27820002", "trunk-1", "no_answer", start.Add(2*time.Minute), 20, 0)
+	unans.AnswerState = answerUnanswered
+	unk := testRow("unk1", "a1", "27820003", "trunk-1", "normal", start.Add(1*time.Minute), 60, 5)
+	seed(t, ans, unans, unk)
+
+	srv := &reportsServer{store: store}
+	resp, err := srv.ListCdrs(context.Background(), &pb.ListCdrsRequest{
+		Filter: &pb.CdrFilter{AccountIds: []string{"a1"}, From: "2026-11-12", To: "2026-11-13"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]*pb.Cdr{}
+	for _, c := range resp.GetCdrs() {
+		byID[c.GetCallId()] = c
+	}
+
+	a := byID["ans1"]
+	if a.GetAnswerState() != "answered" || a.GetAnsweredAtMs() != ans.AnsweredAt.UnixMilli() ||
+		a.GetPddMs() != 5000 || a.GetAcdSeconds() != 55 {
+		t.Fatalf("answered = %+v, want pdd 5000 acd 55", a)
+	}
+	u := byID["unans1"]
+	if u.GetAnswerState() != "unanswered" || u.GetAnsweredAtMs() != 0 ||
+		u.PddMs != nil || u.AcdSeconds != nil {
+		t.Fatalf("unanswered = %+v, want null timings", u)
+	}
+	k := byID["unk1"]
+	if k.GetAnswerState() != "unknown" || k.GetAnsweredAtMs() != 0 ||
+		k.PddMs != nil || k.AcdSeconds != nil {
+		t.Fatalf("unknown = %+v, want null timings", k)
+	}
+}
+
+func TestListCdrsSubSecondAcdFloors(t *testing.T) {
+	reset(t)
+	start := time.Date(2026, 11, 12, 8, 0, 0, 0, time.UTC)
+	r := testRow("sub1", "a1", "27820001", "trunk-1", "normal", start, 1, 1)
+	r.AnswerState = answerAnswered
+	r.AnsweredAt = start.Add(200 * time.Millisecond)
+	r.EndedAt = start.Add(1200 * time.Millisecond)
+	seed(t, r)
+
+	srv := &reportsServer{store: store}
+	resp, err := srv.ListCdrs(context.Background(), &pb.ListCdrsRequest{
+		Filter: &pb.CdrFilter{AccountIds: []string{"a1"}, From: "2026-11-12", To: "2026-11-13"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.GetCdrs()) != 1 {
+		t.Fatalf("cdrs = %d, want 1", len(resp.GetCdrs()))
+	}
+	c := resp.GetCdrs()[0]
+	if c.GetPddMs() != 200 || c.GetAcdSeconds() != 1 { // floor(1000ms / 1000)
+		t.Fatalf("pdd/acd = %d/%d, want 200/1", c.GetPddMs(), c.GetAcdSeconds())
+	}
+}
+
 func TestSummarize(t *testing.T) {
 	reset(t)
 	day1 := time.Date(2026, 11, 12, 8, 0, 0, 0, time.UTC)

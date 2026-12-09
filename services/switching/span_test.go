@@ -45,6 +45,10 @@ func TestPublishCDRCarriesTraceContext(t *testing.T) {
 	if err != nil || !res.GetAllowed() {
 		t.Fatalf("start: %v %v", err, res)
 	}
+	if _, err := sw.AnswerCall(context.Background(), &pb.AnswerCallRequest{
+		CallId: res.GetCallId(), AnsweredAtMs: answerTimestamp()}); err != nil {
+		t.Fatalf("answer: %v", err)
+	}
 	if _, err := sw.StopCall(context.Background(), &pb.StopCallRequest{CallId: res.GetCallId()}); err != nil {
 		t.Fatalf("stop: %v", err)
 	}

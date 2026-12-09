@@ -17,6 +17,33 @@ type CdrRow struct {
 	RatePerSec                          string
 	AmountMinor                         int64
 	RateMissing                         bool
+	AnswerState                         string
+	AnsweredAt                          time.Time
+}
+
+const (
+	answerUnknown    = "unknown"
+	answerAnswered   = "answered"
+	answerUnanswered = "unanswered"
+)
+
+// answeredAtMS is 0 for the zero time so proto/JSON stay "unavailable".
+func (r CdrRow) answeredAtMS() int64 {
+	if r.AnsweredAt.IsZero() {
+		return 0
+	}
+	return r.AnsweredAt.UnixMilli()
+}
+
+// answerTimings derives PDD/ACD only for answered rows; unknown and unanswered
+// rows return nil so JSON is null and CSV is empty rather than a fake zero.
+func answerTimings(r CdrRow) (pddMS, acdSeconds *int64) {
+	if r.AnswerState != answerAnswered {
+		return nil, nil
+	}
+	pdd := r.AnsweredAt.UnixMilli() - r.StartedAt.UnixMilli()
+	acd := (r.EndedAt.UnixMilli() - r.AnsweredAt.UnixMilli()) / 1000
+	return &pdd, &acd
 }
 
 type Filter struct {
@@ -68,10 +95,19 @@ CREATE TABLE IF NOT EXISTS reports.cdrs (
   rate_per_sec    Decimal(14, 6),
   amount_minor    Int64,
   rate_missing    Bool,
+  answer_state    LowCardinality(String) DEFAULT 'unknown',
+  answered_at     DateTime64(3, 'UTC') DEFAULT toDateTime64(0, 3, 'UTC'),
   ingested_at     DateTime64(3, 'UTC') DEFAULT now64(3)
 ) ENGINE = ReplacingMergeTree(ingested_at)
 PARTITION BY toYYYYMM(started_at)
 ORDER BY (account_id, started_at, call_id)`
+
+// answerColumnDDL is idempotent so existing volumes gain the additive columns
+// without touching 0001_init.sql (which is Postgres-only anyway).
+var answerColumnDDL = []string{
+	`ALTER TABLE reports.cdrs ADD COLUMN IF NOT EXISTS answer_state LowCardinality(String) DEFAULT 'unknown'`,
+	`ALTER TABLE reports.cdrs ADD COLUMN IF NOT EXISTS answered_at DateTime64(3, 'UTC') DEFAULT toDateTime64(0, 3, 'UTC')`,
+}
 
 func Open(ctx context.Context, dsn string) (*Store, error) {
 	opts, err := clickhouse.ParseDSN(dsn)
@@ -95,7 +131,15 @@ func (s *Store) Migrate(ctx context.Context) error {
 	if err := s.db.Exec(ctx, schemaDDL); err != nil {
 		return err
 	}
-	return s.db.Exec(ctx, tableDDL)
+	if err := s.db.Exec(ctx, tableDDL); err != nil {
+		return err
+	}
+	for _, ddl := range answerColumnDDL {
+		if err := s.db.Exec(ctx, ddl); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Store) Insert(ctx context.Context, rows []CdrRow) error {
@@ -104,13 +148,22 @@ func (s *Store) Insert(ctx context.Context, rows []CdrRow) error {
 	}
 	b, err := s.db.PrepareBatch(ctx, `INSERT INTO reports.cdrs
 		(call_id, account_id, destination, cli, started_at, ended_at, charged_seconds,
-		 end_reason, trunk_id, rate_per_sec, amount_minor, rate_missing)`)
+		 end_reason, trunk_id, rate_per_sec, amount_minor, rate_missing, answer_state, answered_at)`)
 	if err != nil {
 		return err
 	}
 	for _, r := range rows {
+		state := r.AnswerState
+		if state == "" {
+			state = answerUnknown
+		}
+		answeredAt := r.AnsweredAt
+		if answeredAt.IsZero() {
+			answeredAt = time.UnixMilli(0).UTC()
+		}
 		if err := b.Append(r.CallID, r.AccountID, r.Destination, r.CLI, r.StartedAt, r.EndedAt,
-			r.ChargedSeconds, r.EndReason, r.TrunkID, r.RatePerSec, r.AmountMinor, r.RateMissing); err != nil {
+			r.ChargedSeconds, r.EndReason, r.TrunkID, r.RatePerSec, r.AmountMinor, r.RateMissing,
+			state, answeredAt); err != nil {
 			_ = b.Abort()
 			return err
 		}
@@ -152,7 +205,7 @@ func (s *Store) ListCdrs(ctx context.Context, f Filter, limit int, cur *Cursor) 
 	q := `SELECT call_id, account_id, destination, cli,
 			toUnixTimestamp64Milli(started_at), toUnixTimestamp64Milli(ended_at),
 			charged_seconds, end_reason, trunk_id, toString(rate_per_sec),
-			amount_minor, rate_missing
+			amount_minor, rate_missing, answer_state, toUnixTimestamp64Milli(answered_at)
 		FROM reports.cdrs FINAL
 		WHERE ` + where + `
 		ORDER BY started_at DESC, call_id DESC
@@ -168,14 +221,15 @@ func (s *Store) ListCdrs(ctx context.Context, f Filter, limit int, cur *Cursor) 
 	var out []CdrRow
 	for rs.Next() {
 		var r CdrRow
-		var startMS, endMS int64
+		var startMS, endMS, answeredMS int64
 		if err := rs.Scan(&r.CallID, &r.AccountID, &r.Destination, &r.CLI,
 			&startMS, &endMS, &r.ChargedSeconds, &r.EndReason, &r.TrunkID,
-			&r.RatePerSec, &r.AmountMinor, &r.RateMissing); err != nil {
+			&r.RatePerSec, &r.AmountMinor, &r.RateMissing, &r.AnswerState, &answeredMS); err != nil {
 			return nil, err
 		}
 		r.StartedAt = time.UnixMilli(startMS).UTC()
 		r.EndedAt = time.UnixMilli(endMS).UTC()
+		r.AnsweredAt = time.UnixMilli(answeredMS).UTC()
 		out = append(out, r)
 	}
 	return out, rs.Err()

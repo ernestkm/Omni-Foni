@@ -42,14 +42,33 @@ type startResp struct {
 	TargetURI  string `json:"target_uri,omitempty"`
 }
 
+// stopOutcome is the terminal metadata sipedge asks switching to record. It is
+// stored on the tracked dialog so reaper retries reuse the first request.
+type stopOutcome struct {
+	Reason      string
+	AnswerState string
+}
+
 type facade interface {
 	start(context.Context, startReq) (startResp, error)
-	stop(context.Context, string) (bool, error)
+	stop(context.Context, string, stopOutcome) (bool, error)
+	answer(context.Context, string, int64) (bool, error)
 }
+
+const (
+	defaultAnswerAttempts = 3
+	defaultAnswerBackoff  = 50 * time.Millisecond
+	defaultAnswerBudget   = 750 * time.Millisecond
+)
 
 type facadeClient struct {
 	base string
 	http *http.Client
+
+	// Answer retry knobs; zero values use the defaults above. Tests shrink them.
+	answerAttempts int
+	answerBackoff  time.Duration
+	answerBudget   time.Duration
 }
 
 func newFacadeClient(base string) *facadeClient {
@@ -62,12 +81,68 @@ func (f *facadeClient) start(ctx context.Context, req startReq) (startResp, erro
 	return out, err
 }
 
-func (f *facadeClient) stop(ctx context.Context, id string) (bool, error) {
-	var out struct {
+func (f *facadeClient) stop(ctx context.Context, id string, out stopOutcome) (bool, error) {
+	payload := map[string]string{"call_id": id}
+	if out.Reason != "" {
+		payload["reason"] = out.Reason
+	}
+	if out.AnswerState != "" {
+		payload["answer_state"] = out.AnswerState
+	}
+	var res struct {
 		Stopped bool `json:"stopped"`
 	}
-	err := f.do(ctx, http.MethodPost, "/stop", map[string]string{"call_id": id}, &out)
-	return out.Stopped, err
+	err := f.do(ctx, http.MethodPost, "/stop", payload, &res)
+	return res.Stopped, err
+}
+
+// answer reports a confirmed SIP answer at the already-captured receive time.
+// Retries reuse answeredAtMs so post-dial delay excludes retry time, and the
+// whole loop is bounded by answerBudget.
+func (f *facadeClient) answer(ctx context.Context, id string, answeredAtMs int64) (bool, error) {
+	attempts := f.answerAttempts
+	if attempts < 1 {
+		attempts = defaultAnswerAttempts
+	}
+	backoff := f.answerBackoff
+	if backoff <= 0 {
+		backoff = defaultAnswerBackoff
+	}
+	budget := f.answerBudget
+	if budget <= 0 {
+		budget = defaultAnswerBudget
+	}
+	ctx, cancel := context.WithTimeout(ctx, budget)
+	defer cancel()
+
+	payload := map[string]any{"call_id": id, "answered_at_ms": answeredAtMs}
+	var out struct {
+		Answered bool `json:"answered"`
+	}
+	var err error
+	for attempt := 0; attempt < attempts; attempt++ {
+		if attempt > 0 {
+			shift := attempt - 1
+			if shift > 10 {
+				shift = 10
+			}
+			select {
+			case <-ctx.Done():
+				if err == nil {
+					err = ctx.Err()
+				}
+				return false, err
+			case <-time.After(backoff << shift):
+			}
+		}
+		if err = f.do(ctx, http.MethodPost, "/answer", payload, &out); err == nil {
+			return out.Answered, nil
+		}
+		if ctx.Err() != nil {
+			return false, err
+		}
+	}
+	return false, err
 }
 
 func (f *facadeClient) live(ctx context.Context) (map[string]bool, error) {

@@ -21,6 +21,55 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type AnswerState int32
+
+const (
+	AnswerState_ANSWER_UNKNOWN AnswerState = 0
+	AnswerState_ANSWERED       AnswerState = 1
+	AnswerState_UNANSWERED     AnswerState = 2
+)
+
+// Enum value maps for AnswerState.
+var (
+	AnswerState_name = map[int32]string{
+		0: "ANSWER_UNKNOWN",
+		1: "ANSWERED",
+		2: "UNANSWERED",
+	}
+	AnswerState_value = map[string]int32{
+		"ANSWER_UNKNOWN": 0,
+		"ANSWERED":       1,
+		"UNANSWERED":     2,
+	}
+)
+
+func (x AnswerState) Enum() *AnswerState {
+	p := new(AnswerState)
+	*p = x
+	return p
+}
+
+func (x AnswerState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AnswerState) Descriptor() protoreflect.EnumDescriptor {
+	return file_mediation_v1_mediation_proto_enumTypes[0].Descriptor()
+}
+
+func (AnswerState) Type() protoreflect.EnumType {
+	return &file_mediation_v1_mediation_proto_enumTypes[0]
+}
+
+func (x AnswerState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AnswerState.Descriptor instead.
+func (AnswerState) EnumDescriptor() ([]byte, []int) {
+	return file_mediation_v1_mediation_proto_rawDescGZIP(), []int{0}
+}
+
 // CallCdr is the call detail record flowing from Switching to Mediation on
 // cdrs.raw and from Mediation to Billing on cdrs.normalized
 // (docs/master-plan.md section 3.2; protobuf per the mediation slice spec).
@@ -33,8 +82,10 @@ type CallCdr struct {
 	StartedAtMs    int64                  `protobuf:"varint,5,opt,name=started_at_ms,json=startedAtMs,proto3" json:"started_at_ms,omitempty"`
 	EndedAtMs      int64                  `protobuf:"varint,6,opt,name=ended_at_ms,json=endedAtMs,proto3" json:"ended_at_ms,omitempty"`
 	ChargedSeconds int64                  `protobuf:"varint,7,opt,name=charged_seconds,json=chargedSeconds,proto3" json:"charged_seconds,omitempty"`
-	EndReason      string                 `protobuf:"bytes,8,opt,name=end_reason,json=endReason,proto3" json:"end_reason,omitempty"` // normal | balance_exhausted | ocs_unavailable
+	EndReason      string                 `protobuf:"bytes,8,opt,name=end_reason,json=endReason,proto3" json:"end_reason,omitempty"` // normal | balance_exhausted | ocs_unavailable | cancelled | no_answer | busy | failed
 	TrunkId        string                 `protobuf:"bytes,9,opt,name=trunk_id,json=trunkId,proto3" json:"trunk_id,omitempty"`       // LCR-resolved trunk; empty when routing is unwired or did not match
+	AnswerState    AnswerState            `protobuf:"varint,10,opt,name=answer_state,json=answerState,proto3,enum=mediation.v1.AnswerState" json:"answer_state,omitempty"`
+	AnsweredAtMs   int64                  `protobuf:"varint,11,opt,name=answered_at_ms,json=answeredAtMs,proto3" json:"answered_at_ms,omitempty"` // non-zero only for ANSWERED
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -132,11 +183,25 @@ func (x *CallCdr) GetTrunkId() string {
 	return ""
 }
 
+func (x *CallCdr) GetAnswerState() AnswerState {
+	if x != nil {
+		return x.AnswerState
+	}
+	return AnswerState_ANSWER_UNKNOWN
+}
+
+func (x *CallCdr) GetAnsweredAtMs() int64 {
+	if x != nil {
+		return x.AnsweredAtMs
+	}
+	return 0
+}
+
 var File_mediation_v1_mediation_proto protoreflect.FileDescriptor
 
 const file_mediation_v1_mediation_proto_rawDesc = "" +
 	"\n" +
-	"\x1cmediation/v1/mediation.proto\x12\fmediation.v1\"\x9c\x02\n" +
+	"\x1cmediation/v1/mediation.proto\x12\fmediation.v1\"\x80\x03\n" +
 	"\aCallCdr\x12\x17\n" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x1d\n" +
 	"\n" +
@@ -148,7 +213,15 @@ const file_mediation_v1_mediation_proto_rawDesc = "" +
 	"\x0fcharged_seconds\x18\a \x01(\x03R\x0echargedSeconds\x12\x1d\n" +
 	"\n" +
 	"end_reason\x18\b \x01(\tR\tendReason\x12\x19\n" +
-	"\btrunk_id\x18\t \x01(\tR\atrunkIdB$Z\"omnifoni/mediation/gen/mediationpbb\x06proto3"
+	"\btrunk_id\x18\t \x01(\tR\atrunkId\x12<\n" +
+	"\fanswer_state\x18\n" +
+	" \x01(\x0e2\x19.mediation.v1.AnswerStateR\vanswerState\x12$\n" +
+	"\x0eanswered_at_ms\x18\v \x01(\x03R\fansweredAtMs*?\n" +
+	"\vAnswerState\x12\x12\n" +
+	"\x0eANSWER_UNKNOWN\x10\x00\x12\f\n" +
+	"\bANSWERED\x10\x01\x12\x0e\n" +
+	"\n" +
+	"UNANSWERED\x10\x02B$Z\"omnifoni/mediation/gen/mediationpbb\x06proto3"
 
 var (
 	file_mediation_v1_mediation_proto_rawDescOnce sync.Once
@@ -162,16 +235,19 @@ func file_mediation_v1_mediation_proto_rawDescGZIP() []byte {
 	return file_mediation_v1_mediation_proto_rawDescData
 }
 
+var file_mediation_v1_mediation_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_mediation_v1_mediation_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_mediation_v1_mediation_proto_goTypes = []any{
-	(*CallCdr)(nil), // 0: mediation.v1.CallCdr
+	(AnswerState)(0), // 0: mediation.v1.AnswerState
+	(*CallCdr)(nil),  // 1: mediation.v1.CallCdr
 }
 var file_mediation_v1_mediation_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: mediation.v1.CallCdr.answer_state:type_name -> mediation.v1.AnswerState
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_mediation_v1_mediation_proto_init() }
@@ -184,13 +260,14 @@ func file_mediation_v1_mediation_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mediation_v1_mediation_proto_rawDesc), len(file_mediation_v1_mediation_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_mediation_v1_mediation_proto_goTypes,
 		DependencyIndexes: file_mediation_v1_mediation_proto_depIdxs,
+		EnumInfos:         file_mediation_v1_mediation_proto_enumTypes,
 		MessageInfos:      file_mediation_v1_mediation_proto_msgTypes,
 	}.Build()
 	File_mediation_v1_mediation_proto = out.File

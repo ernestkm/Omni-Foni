@@ -131,7 +131,7 @@ func (s *reportsServer) ListCdrs(ctx context.Context, req *pb.ListCdrsRequest) (
 		rows = rows[:limit]
 	}
 	for _, r := range rows {
-		resp.Cdrs = append(resp.Cdrs, &pb.Cdr{
+		c := &pb.Cdr{
 			CallId:         r.CallID,
 			AccountId:      r.AccountID,
 			Destination:    r.Destination,
@@ -144,7 +144,11 @@ func (s *reportsServer) ListCdrs(ctx context.Context, req *pb.ListCdrsRequest) (
 			RatePerSec:     r.RatePerSec,
 			AmountMinor:    r.AmountMinor,
 			RateMissing:    r.RateMissing,
-		})
+			AnswerState:    r.AnswerState,
+			AnsweredAtMs:   r.answeredAtMS(),
+		}
+		c.PddMs, c.AcdSeconds = answerTimings(r)
+		resp.Cdrs = append(resp.Cdrs, c)
 	}
 	if hasMore && len(rows) > 0 {
 		last := rows[len(rows)-1]

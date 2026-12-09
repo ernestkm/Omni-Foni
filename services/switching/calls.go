@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"sync"
 	"time"
@@ -83,7 +84,6 @@ type CDRPublisher interface {
 type call struct {
 	id, sessionID string
 	stop          chan struct{}
-	stopOnce      sync.Once
 
 	accountID, destination, cli string
 	trunkID                     string
@@ -93,10 +93,15 @@ type call struct {
 	chargedSeconds              int64 // updated under mu on every tick
 	traceCtx                    context.Context
 
-	mu     sync.Mutex
-	cond   *sync.Cond
-	events []*pb.CallEvent
-	done   bool
+	mu             sync.Mutex
+	cond           *sync.Cond
+	events         []*pb.CallEvent
+	done           bool
+	answerState    pb.AnswerState
+	answeredAt     time.Time
+	stopping       bool
+	terminalReason string
+	terminalState  pb.AnswerState
 }
 
 func NewRegistry() *Registry {
@@ -221,6 +226,71 @@ func (r *Registry) StartCall(ctx context.Context, cc *grpc.ClientConn, req *pb.S
 		TargetUri: target}, nil
 }
 
+// AnswerCall records the first confirmed answer while the call is active.
+// Replays and post-stop calls never change the stored answer or emit an event.
+func (r *Registry) AnswerCall(id string, at time.Time) (answered, already bool, err error) {
+	r.mu.Lock()
+	c := r.calls[id]
+	r.mu.Unlock()
+	if c == nil {
+		return false, false, nil
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	already = c.answerState == pb.AnswerState_ANSWERED
+	if c.stopping || c.done {
+		return false, already, nil
+	}
+	if already {
+		return true, true, nil
+	}
+	if at.IsZero() {
+		at = time.Now()
+	}
+	if at.Before(c.start) {
+		return false, false, fmt.Errorf("answer timestamp %s precedes call start %s", at, c.start)
+	}
+	c.answerState = pb.AnswerState_ANSWERED
+	c.answeredAt = at
+	c.events = append(c.events, &pb.CallEvent{CallId: c.id, Type: pb.CallEvent_ANSWERED})
+	c.cond.Broadcast()
+	return true, false, nil
+}
+
+type terminalOutcome struct {
+	reason string
+	state  pb.AnswerState
+}
+
+// beginTerminal performs the one first-wins terminal transition. Answer-state
+// overrides can only mark an unknown call unanswered; they never fabricate or
+// downgrade a confirmed answer.
+func (c *call) beginTerminal(reason string, state pb.AnswerState) (terminalOutcome, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.stopping {
+		return terminalOutcome{reason: c.terminalReason, state: c.terminalState}, false
+	}
+	if reason == "" {
+		reason = "normal"
+	}
+	terminalState := c.answerState
+	if state == pb.AnswerState_UNANSWERED && c.answerState == pb.AnswerState_ANSWER_UNKNOWN {
+		terminalState = pb.AnswerState_UNANSWERED
+	}
+	c.stopping = true
+	c.terminalReason = reason
+	c.terminalState = terminalState
+	return terminalOutcome{reason: reason, state: terminalState}, true
+}
+
+func (c *call) terminalOutcome() terminalOutcome {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return terminalOutcome{reason: c.terminalReason, state: c.terminalState}
+}
+
 // runCall charges every whole second until StopCall, denial, or OCS failure.
 // Termination follows balance exhaustion by at most one tick (P1 gate).
 func (r *Registry) runCall(cc *grpc.ClientConn, c *call) {
@@ -241,11 +311,7 @@ func (r *Registry) runCall(cc *grpc.ClientConn, c *call) {
 	for {
 		select {
 		case <-c.stop:
-			_, _ = charger.Release(context.Background(),
-				&chargingpb.ReleaseRequest{SessionId: c.sessionID})
-			c.emit(&pb.CallEvent{CallId: c.id, Type: pb.CallEvent_RELEASED,
-				ChargedSeconds: total})
-			r.publishCDR(c, "normal", total)
+			r.finishExternalStop(charger, c, total)
 			return
 		case <-ticker.C:
 			total++
@@ -257,29 +323,55 @@ func (r *Registry) runCall(cc *grpc.ClientConn, c *call) {
 			switch {
 			case err != nil:
 				slog.ErrorContext(c.logCtx(), "ocs charge failed, terminating", "call", c.id, "err", err)
+				outcome, first := c.beginTerminal("ocs_unavailable", pb.AnswerState_ANSWER_UNKNOWN)
+				if !first {
+					r.finishExternalStop(charger, c, total)
+					return
+				}
 				c.emit(&pb.CallEvent{CallId: c.id, Type: pb.CallEvent_TERMINATED,
-					Reason: "ocs_unavailable", ChargedSeconds: total})
-				r.publishCDR(c, "ocs_unavailable", total)
+					Reason: outcome.reason, ChargedSeconds: total})
+				r.publishCDR(c, outcome.reason, total)
 				return
 			case resp.GetDenied():
+				outcome, first := c.beginTerminal("balance_exhausted", pb.AnswerState_ANSWER_UNKNOWN)
+				if !first {
+					r.finishExternalStop(charger, c, total)
+					return
+				}
 				c.emit(&pb.CallEvent{CallId: c.id, Type: pb.CallEvent_TERMINATED,
-					Reason: "balance_exhausted", ChargedSeconds: total})
-				r.publishCDR(c, "balance_exhausted", total)
+					Reason: outcome.reason, ChargedSeconds: total})
+				r.publishCDR(c, outcome.reason, total)
 				return
 			}
 		}
 	}
 }
 
+func (r *Registry) finishExternalStop(charger chargingpb.ChargingClient, c *call, total int64) {
+	outcome := c.terminalOutcome()
+	_, _ = charger.Release(context.Background(), &chargingpb.ReleaseRequest{SessionId: c.sessionID})
+	c.emit(&pb.CallEvent{CallId: c.id, Type: pb.CallEvent_RELEASED,
+		Reason: outcome.reason, ChargedSeconds: total})
+	r.publishCDR(c, outcome.reason, total)
+}
+
 // StopCall ends the call and releases the reservation.
 func (r *Registry) StopCall(id string) bool {
+	return r.StopCallWithOutcome(id, "", pb.AnswerState_ANSWER_UNKNOWN)
+}
+
+// StopCallWithOutcome requests a terminal outcome. The first terminal path
+// wins; later external stops and OCS outcomes cannot rewrite it.
+func (r *Registry) StopCallWithOutcome(id, reason string, state pb.AnswerState) bool {
 	r.mu.Lock()
 	c := r.calls[id]
 	r.mu.Unlock()
 	if c == nil {
 		return false
 	}
-	c.stopOnce.Do(func() { close(c.stop) })
+	if _, first := c.beginTerminal(reason, state); first {
+		close(c.stop)
+	}
 	return true
 }
 

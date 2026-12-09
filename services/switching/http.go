@@ -28,6 +28,16 @@ type startResp struct {
 	TrunkID    string `json:"trunk_id,omitempty"`
 }
 
+type answerReq struct {
+	CallID       string `json:"call_id"`
+	AnsweredAtMs int64  `json:"answered_at_ms"`
+}
+
+type answerResp struct {
+	Answered        bool `json:"answered"`
+	AlreadyAnswered bool `json:"already_answered"`
+}
+
 type liveCall struct {
 	CallID         string `json:"call_id"`
 	SessionID      string `json:"session_id"`
@@ -69,15 +79,47 @@ func newFacade(reg *Registry, cc *grpc.ClientConn) http.Handler {
 			TrunkID: reg.callTrunkID(res.GetCallId()),
 		})
 	})
+	mux.HandleFunc("POST /answer", func(w http.ResponseWriter, r *http.Request) {
+		var req answerReq
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.CallID == "" {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		if req.AnsweredAtMs < 0 {
+			http.Error(w, "answered_at_ms must not be negative", http.StatusBadRequest)
+			return
+		}
+		var at time.Time
+		if req.AnsweredAtMs > 0 {
+			at = time.UnixMilli(req.AnsweredAtMs)
+		}
+		answered, already, err := reg.AnswerCall(req.CallID, at)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, answerResp{Answered: answered, AlreadyAnswered: already})
+	})
 	mux.HandleFunc("POST /stop", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			CallID string `json:"call_id"`
+			CallID      string `json:"call_id"`
+			Reason      string `json:"reason"`
+			AnswerState string `json:"answer_state"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.CallID == "" {
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		writeJSON(w, map[string]bool{"stopped": reg.StopCall(req.CallID)})
+		if err := validateStopReason(req.Reason); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		state, err := parseAnswerState(req.AnswerState)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, map[string]bool{"stopped": reg.StopCallWithOutcome(req.CallID, req.Reason, state)})
 	})
 	mux.HandleFunc("GET /live", func(w http.ResponseWriter, _ *http.Request) {
 		snaps := reg.LiveCalls(nil)

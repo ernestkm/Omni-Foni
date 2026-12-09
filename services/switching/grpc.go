@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"time"
 
@@ -9,6 +10,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	pb "omnifoni/switching/gen/switchingpb"
 )
@@ -20,8 +23,66 @@ type switchingServer struct {
 	cc  *grpc.ClientConn
 }
 
+// validStopReasons is the terminal reason contract shared with mediation. The
+// OCS paths emit the first three; the SIP edge emits the rest. Empty means
+// normal for existing callers.
+var validStopReasons = map[string]bool{
+	"": true, "normal": true, "balance_exhausted": true, "ocs_unavailable": true,
+	"cancelled": true, "no_answer": true, "busy": true, "failed": true,
+}
+
+func validateStopReason(reason string) error {
+	if !validStopReasons[reason] {
+		return fmt.Errorf("invalid stop reason %q", reason)
+	}
+	return nil
+}
+
+func validateAnswerState(state pb.AnswerState) error {
+	switch state {
+	case pb.AnswerState_ANSWER_UNKNOWN, pb.AnswerState_ANSWERED, pb.AnswerState_UNANSWERED:
+		return nil
+	}
+	return fmt.Errorf("invalid answer state %d", state)
+}
+
+// parseAnswerState maps the HTTP string form onto the enum; empty means
+// unknown, which preserves the registry's current state.
+func parseAnswerState(s string) (pb.AnswerState, error) {
+	switch s {
+	case "", "unknown":
+		return pb.AnswerState_ANSWER_UNKNOWN, nil
+	case "answered":
+		return pb.AnswerState_ANSWERED, nil
+	case "unanswered":
+		return pb.AnswerState_UNANSWERED, nil
+	}
+	return pb.AnswerState_ANSWER_UNKNOWN, fmt.Errorf("invalid answer_state %q", s)
+}
+
 func (s *switchingServer) StartCall(ctx context.Context, req *pb.StartCallRequest) (*pb.StartCallResponse, error) {
 	return s.reg.StartCall(ctx, s.cc, req)
+}
+
+func (s *switchingServer) AnswerCall(ctx context.Context, req *pb.AnswerCallRequest) (*pb.AnswerCallResponse, error) {
+	ctx, span := otel.Tracer("omnifoni/switching").Start(ctx, "switching.answer_call",
+		trace.WithAttributes(attribute.String("call_id", req.GetCallId())))
+	defer span.End()
+	_ = ctx
+
+	ms := req.GetAnsweredAtMs()
+	if ms < 0 {
+		return nil, status.Error(codes.InvalidArgument, "answered_at_ms must not be negative")
+	}
+	var at time.Time
+	if ms > 0 {
+		at = time.UnixMilli(ms)
+	}
+	answered, already, err := s.reg.AnswerCall(req.GetCallId(), at)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	return &pb.AnswerCallResponse{Answered: answered, AlreadyAnswered: already}, nil
 }
 
 func (s *switchingServer) StopCall(ctx context.Context, req *pb.StopCallRequest) (*pb.StopCallResponse, error) {
@@ -29,7 +90,16 @@ func (s *switchingServer) StopCall(ctx context.Context, req *pb.StopCallRequest)
 		trace.WithAttributes(attribute.String("call_id", req.GetCallId())))
 	defer span.End()
 	_ = ctx
-	return &pb.StopCallResponse{Stopped: s.reg.StopCall(req.GetCallId())}, nil
+
+	if err := validateStopReason(req.GetReason()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	if err := validateAnswerState(req.GetAnswerState()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	return &pb.StopCallResponse{
+		Stopped: s.reg.StopCallWithOutcome(req.GetCallId(), req.GetReason(), req.GetAnswerState()),
+	}, nil
 }
 
 func (s *switchingServer) CallEvents(req *pb.CallEventsRequest, stream pb.Switching_CallEventsServer) error {

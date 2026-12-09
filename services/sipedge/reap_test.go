@@ -65,7 +65,7 @@ func TestClaimPendingStopIsSingleAndIdentityBound(t *testing.T) {
 func TestRetryStopsDoesNotRemoveReplacementEntry(t *testing.T) {
 	st := newStore()
 	st.put("ci", entry{switchingID: "old", stopFailed: true})
-	r := &reaper{store: st, stop: func(context.Context, string) (bool, error) {
+	r := &reaper{store: st, stop: func(context.Context, string, stopOutcome) (bool, error) {
 		st.put("ci", entry{switchingID: "new"})
 		return true, nil
 	}}
@@ -76,6 +76,44 @@ func TestRetryStopsDoesNotRemoveReplacementEntry(t *testing.T) {
 	}
 	if e.switchingID != "new" || e.stopFailed {
 		t.Fatalf("unexpected replacement entry: %+v", e)
+	}
+}
+
+func TestReaperRetriesFailedStopWithStoredOutcome(t *testing.T) {
+	st := newStore()
+	first := stopOutcome{Reason: "busy", AnswerState: "unanswered"}
+	st.put("ci-busy", entry{switchingID: "sw-busy", stop: &first, stopFailed: true})
+
+	var seen []stopOutcome
+	attempts := 0
+	r := &reaper{store: st, kam: &fakeKam{}, stop: func(_ context.Context, id string, out stopOutcome) (bool, error) {
+		if id != "sw-busy" {
+			t.Errorf("retried wrong call %q", id)
+		}
+		seen = append(seen, out)
+		attempts++
+		if attempts == 1 {
+			return false, errors.New("switching down")
+		}
+		return true, nil
+	}}
+
+	r.retryStops(context.Background())
+	if _, ok := st.get("ci-busy"); !ok {
+		t.Fatal("entry dropped after a failed retry")
+	}
+
+	r.retryStops(context.Background())
+	if len(seen) != 2 {
+		t.Fatalf("want two stop attempts, got %d", len(seen))
+	}
+	for i, out := range seen {
+		if out != first {
+			t.Fatalf("retry %d sent %+v, want the first requested outcome %+v (never normal/unknown)", i, out, first)
+		}
+	}
+	if _, ok := st.get("ci-busy"); ok {
+		t.Fatal("entry kept after a successful retry")
 	}
 }
 

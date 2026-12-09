@@ -237,6 +237,10 @@ type Cdr struct {
 	RatePerSec     string                 `protobuf:"bytes,10,opt,name=rate_per_sec,json=ratePerSec,proto3" json:"rate_per_sec,omitempty"`
 	AmountMinor    int64                  `protobuf:"varint,11,opt,name=amount_minor,json=amountMinor,proto3" json:"amount_minor,omitempty"`
 	RateMissing    bool                   `protobuf:"varint,12,opt,name=rate_missing,json=rateMissing,proto3" json:"rate_missing,omitempty"`
+	AnswerState    string                 `protobuf:"bytes,13,opt,name=answer_state,json=answerState,proto3" json:"answer_state,omitempty"`       // unknown | answered | unanswered
+	AnsweredAtMs   int64                  `protobuf:"varint,14,opt,name=answered_at_ms,json=answeredAtMs,proto3" json:"answered_at_ms,omitempty"` // 0 when unavailable
+	PddMs          *int64                 `protobuf:"varint,15,opt,name=pdd_ms,json=pddMs,proto3,oneof" json:"pdd_ms,omitempty"`                  // answered rows only
+	AcdSeconds     *int64                 `protobuf:"varint,16,opt,name=acd_seconds,json=acdSeconds,proto3,oneof" json:"acd_seconds,omitempty"`   // answered rows only, floored
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -353,6 +357,34 @@ func (x *Cdr) GetRateMissing() bool {
 		return x.RateMissing
 	}
 	return false
+}
+
+func (x *Cdr) GetAnswerState() string {
+	if x != nil {
+		return x.AnswerState
+	}
+	return ""
+}
+
+func (x *Cdr) GetAnsweredAtMs() int64 {
+	if x != nil {
+		return x.AnsweredAtMs
+	}
+	return 0
+}
+
+func (x *Cdr) GetPddMs() int64 {
+	if x != nil && x.PddMs != nil {
+		return *x.PddMs
+	}
+	return 0
+}
+
+func (x *Cdr) GetAcdSeconds() int64 {
+	if x != nil && x.AcdSeconds != nil {
+		return *x.AcdSeconds
+	}
+	return 0
 }
 
 type ListCdrsResponse struct {
@@ -1473,7 +1505,7 @@ const file_reports_v1_reports_proto_rawDesc = "" +
 	"\x0fListCdrsRequest\x12-\n" +
 	"\x06filter\x18\x01 \x01(\v2\x15.reports.v1.CdrFilterR\x06filter\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x16\n" +
-	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\x80\x03\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xa6\x04\n" +
 	"\x03Cdr\x12\x17\n" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x1d\n" +
 	"\n" +
@@ -1490,7 +1522,14 @@ const file_reports_v1_reports_proto_rawDesc = "" +
 	" \x01(\tR\n" +
 	"ratePerSec\x12!\n" +
 	"\famount_minor\x18\v \x01(\x03R\vamountMinor\x12!\n" +
-	"\frate_missing\x18\f \x01(\bR\vrateMissing\"X\n" +
+	"\frate_missing\x18\f \x01(\bR\vrateMissing\x12!\n" +
+	"\fanswer_state\x18\r \x01(\tR\vanswerState\x12$\n" +
+	"\x0eanswered_at_ms\x18\x0e \x01(\x03R\fansweredAtMs\x12\x1a\n" +
+	"\x06pdd_ms\x18\x0f \x01(\x03H\x00R\x05pddMs\x88\x01\x01\x12$\n" +
+	"\vacd_seconds\x18\x10 \x01(\x03H\x01R\n" +
+	"acdSeconds\x88\x01\x01B\t\n" +
+	"\a_pdd_msB\x0e\n" +
+	"\f_acd_seconds\"X\n" +
 	"\x10ListCdrsResponse\x12#\n" +
 	"\x04cdrs\x18\x01 \x03(\v2\x0f.reports.v1.CdrR\x04cdrs\x12\x1f\n" +
 	"\vnext_cursor\x18\x02 \x01(\tR\n" +
@@ -1678,6 +1717,7 @@ func file_reports_v1_reports_proto_init() {
 	if File_reports_v1_reports_proto != nil {
 		return
 	}
+	file_reports_v1_reports_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -136,8 +136,14 @@ func Validate(c *mediationpb.CallCdr) string {
 	return ""
 }
 
+// validReason accepts every terminal reason Switching can publish. Billing
+// does not interpret the reason; it is only a gate before rating.
 func validReason(r string) bool {
-	return r == "normal" || r == "balance_exhausted" || r == "ocs_unavailable"
+	switch r {
+	case "normal", "balance_exhausted", "ocs_unavailable", "cancelled", "no_answer", "busy", "failed":
+		return true
+	}
+	return false
 }
 
 // periodOf renders a CDR's start time as the invoice period YYYY-MM in UTC.

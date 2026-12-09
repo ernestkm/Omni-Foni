@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,11 +18,14 @@ import (
 )
 
 type entry struct {
-	switchingID  string
-	hEntry       string
-	hID          string
-	stopFailed   bool
-	stopRetrying bool
+	switchingID   string
+	hEntry        string
+	hID           string
+	answered      bool
+	answerUnknown bool
+	stop          *stopOutcome
+	stopFailed    bool
+	stopRetrying  bool
 }
 
 // store maps a Kamailio Call-ID to the live switching call it started.
@@ -60,6 +65,43 @@ func (s *store) markStopFailed(id, switchingID string) {
 		e.stopRetrying = false
 		s.m[id] = e
 	}
+}
+
+func (s *store) markAnswered(id, switchingID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if e, ok := s.m[id]; ok && e.switchingID == switchingID {
+		e.answered = true
+		e.answerUnknown = false
+		s.m[id] = e
+	}
+}
+
+func (s *store) markAnswerUnknown(id, switchingID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if e, ok := s.m[id]; ok && e.switchingID == switchingID {
+		e.answerUnknown = true
+		s.m[id] = e
+	}
+}
+
+// beginStop records the first requested stop outcome and reports whether this
+// caller should attempt it. Later callbacks and reaper retries reuse it.
+func (s *store) beginStop(id, switchingID string, out stopOutcome) (stopOutcome, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.m[id]
+	if !ok || e.switchingID != switchingID {
+		return out, false
+	}
+	if e.stop != nil {
+		return *e.stop, false
+	}
+	first := out
+	e.stop = &first
+	s.m[id] = e
+	return first, true
 }
 
 func (s *store) claimPendingStop(id, switchingID string) bool {
@@ -257,6 +299,8 @@ func (s *sipedgeServer) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("POST /invite", s)
 	mux.Handle("POST /bye", s)
+	mux.Handle("POST /answer", s)
+	mux.Handle("POST /failure", s)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok"))
 	})
@@ -288,6 +332,10 @@ func (s *sipedgeServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.invite(w, r)
 	case "/bye":
 		s.bye(w, r)
+	case "/answer":
+		s.answer(w, r)
+	case "/failure":
+		s.failure(w, r)
 	default:
 		http.NotFound(w, r)
 	}
@@ -353,19 +401,165 @@ func (s *sipedgeServer) bye(w http.ResponseWriter, r *http.Request) {
 	ctx, span := otel.Tracer("omnifoni/sipedge").Start(r.Context(), "sipedge.bye")
 	defer span.End()
 	body, _ := io.ReadAll(io.LimitReader(r.Body, 1024))
-	id := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(body)), "BYE "))
+	verb, id := parseStopBody(string(body))
+	if id == "" {
+		http.Error(w, "bad stop body", http.StatusBadRequest)
+		return
+	}
 	unlock := s.keyedLocks().hold(id)
 	defer unlock()
 	s.cancelCache().put(id, decision{status: http.StatusForbidden, body: "canceled"})
 	s.cache().delete(id)
-	if e, ok := s.store.get(id); ok {
-		span.SetAttributes(attribute.String("call_id", e.switchingID))
-		if _, err := s.facade.stop(ctx, e.switchingID); err != nil {
-			span.SetAttributes(attribute.String("stop_error", err.Error()))
-			s.store.markStopFailed(id, e.switchingID)
-		} else {
-			s.store.take(id)
-		}
+	e, ok := s.store.get(id)
+	if !ok {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	span.SetAttributes(attribute.String("call_id", e.switchingID))
+	out := stopOutcome{Reason: "normal", AnswerState: "unknown"}
+	if verb == "CANCEL" {
+		out = stopOutcome{Reason: "cancelled", AnswerState: stopState(e, "unanswered")}
+	} else if e.answered {
+		out.AnswerState = "answered"
+	}
+	s.stopTracked(ctx, id, e, out, span)
+	w.WriteHeader(http.StatusOK)
+}
+
+// answer reports a confirmed SIP 200 OK. It is telemetry only: failures are
+// recorded so a later BYE stays unknown, and never change the SIP result.
+func (s *sipedgeServer) answer(w http.ResponseWriter, r *http.Request) {
+	ctx, span := otel.Tracer("omnifoni/sipedge").Start(r.Context(), "sipedge.answer")
+	defer span.End()
+	body, _ := io.ReadAll(io.LimitReader(r.Body, 1024))
+	ci := strings.TrimSpace(string(body))
+	if ci == "" {
+		http.Error(w, "bad answer body", http.StatusBadRequest)
+		return
+	}
+	// Capture the callback receive time before any lock wait so post-dial
+	// delay measures signalling, not contention.
+	receivedAt := time.Now().UnixMilli()
+	unlock := s.keyedLocks().hold(ci)
+	defer unlock()
+	e, ok := s.store.get(ci)
+	if !ok {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	span.SetAttributes(attribute.String("call_id", e.switchingID))
+	if e.answered || e.stop != nil {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	answered, err := s.facade.answer(ctx, e.switchingID, receivedAt)
+	if err != nil {
+		span.SetAttributes(attribute.String("answer_error", err.Error()))
+		s.store.markAnswerUnknown(ci, e.switchingID)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	if answered {
+		s.store.markAnswered(ci, e.switchingID)
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+// failure reports a final non-2xx INVITE response. It stops the call with the
+// mapped reason and an explicit unanswered state, then leaves delivery to the
+// reaper if switching is down.
+func (s *sipedgeServer) failure(w http.ResponseWriter, r *http.Request) {
+	ctx, span := otel.Tracer("omnifoni/sipedge").Start(r.Context(), "sipedge.failure")
+	defer span.End()
+	body, _ := io.ReadAll(io.LimitReader(r.Body, 1024))
+	ci, status, ok := parseFailure(string(body))
+	if !ok {
+		http.Error(w, "bad failure body", http.StatusBadRequest)
+		return
+	}
+	if status < 300 {
+		// Only final failures are terminal; a stray 1xx/2xx changes nothing.
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	unlock := s.keyedLocks().hold(ci)
+	defer unlock()
+	s.cache().delete(ci)
+	e, ok := s.store.get(ci)
+	if !ok {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	span.SetAttributes(attribute.String("call_id", e.switchingID),
+		attribute.Int("sip_status", status))
+	// A final failure is an explicit pre-answer outcome. If an answer was
+	// already confirmed, switching ignores the unanswered hint.
+	s.stopTracked(ctx, ci, e, stopOutcome{Reason: failureReason(status), AnswerState: stopState(e, "unanswered")}, span)
+	w.WriteHeader(http.StatusOK)
+}
+
+// stopState keeps an answer-callback outage as unknown: an unproven answer
+// must never be reported as unanswered. A confirmed answer keeps the normal
+// mapping (switching ignores an unanswered hint after it).
+func stopState(e entry, normal string) string {
+	if e.answerUnknown && !e.answered {
+		return "unknown"
+	}
+	return normal
+}
+
+// stopTracked performs the first-wins stop for a tracked call, preserving its
+// outcome for reaper retries when switching is unreachable.
+func (s *sipedgeServer) stopTracked(ctx context.Context, id string, e entry, out stopOutcome, span trace.Span) {
+	out, attempt := s.store.beginStop(id, e.switchingID, out)
+	if !attempt {
+		return
+	}
+	if _, err := s.facade.stop(ctx, e.switchingID, out); err != nil {
+		span.SetAttributes(attribute.String("stop_error", err.Error()))
+		s.store.markStopFailed(id, e.switchingID)
+		return
+	}
+	s.store.take(id)
+}
+
+// parseStopBody accepts "BYE <id>", "CANCEL <id>", or a bare Call-ID (BYE).
+// A bare verb has no id and is rejected by the caller.
+func parseStopBody(body string) (verb, id string) {
+	body = strings.TrimSpace(body)
+	for _, v := range []string{"CANCEL", "BYE"} {
+		if rest, ok := strings.CutPrefix(body, v); ok && (rest == "" || rest[0] == ' ') {
+			return v, strings.TrimSpace(rest)
+		}
+	}
+	return "BYE", body
+}
+
+// parseFailure accepts "<Call-ID>|<status>" (canonical) or "<Call-ID> <status>".
+func parseFailure(body string) (string, int, bool) {
+	fields := strings.Split(strings.TrimSpace(body), "|")
+	if len(fields) != 2 {
+		fields = strings.Fields(strings.TrimSpace(body))
+	}
+	if len(fields) != 2 {
+		return "", 0, false
+	}
+	ci := strings.TrimSpace(fields[0])
+	status, err := strconv.Atoi(strings.TrimSpace(fields[1]))
+	if ci == "" || err != nil || status < 100 || status > 699 {
+		return "", 0, false
+	}
+	return ci, status, true
+}
+
+// failureReason maps a final SIP status to the switching terminal reason.
+func failureReason(status int) string {
+	switch status {
+	case 486:
+		return "busy"
+	case 408, 480:
+		return "no_answer"
+	default:
+		return "failed"
+	}
 }

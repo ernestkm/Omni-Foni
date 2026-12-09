@@ -125,6 +125,98 @@ func waitLines(t *testing.T, n int64) {
 	t.Fatalf("timed out waiting for %d lines", n)
 }
 
+// TestValidateAcceptsAllTerminalReasons: every reason switching can publish
+// passes billing validation; only an unknown reason is rejected. Old CDRs with
+// zero-value answer fields remain valid.
+func TestValidateAcceptsAllTerminalReasons(t *testing.T) {
+	base := func() *mediationpb.CallCdr {
+		return &mediationpb.CallCdr{
+			CallId: "c1", AccountId: "a1", Destination: "3555",
+			StartedAtMs: time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC).UnixMilli(),
+			EndReason:   "normal",
+		}
+	}
+	for _, reason := range []string{
+		"normal", "balance_exhausted", "ocs_unavailable", "cancelled", "no_answer", "busy", "failed",
+	} {
+		c := base()
+		c.EndReason = reason
+		if got := Validate(c); got != "" {
+			t.Errorf("reason %q rejected: %q", reason, got)
+		}
+	}
+	c := base()
+	c.EndReason = "weird"
+	if got := Validate(c); got != "unknown_end_reason" {
+		t.Errorf("unknown reason = %q, want unknown_end_reason", got)
+	}
+	if c := base(); c.GetAnswerState() != mediationpb.AnswerState_ANSWER_UNKNOWN || Validate(c) != "" {
+		t.Errorf("old zero-value CDR not accepted as unknown")
+	}
+}
+
+// TestAllTerminalReasonsBillIdentically: the same seconds and rate must yield
+// the same invoice amounts and period ledger for old and new terminal reasons.
+func TestAllTerminalReasonsBillIdentically(t *testing.T) {
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `TRUNCATE invoice_lines, cdr_period_totals`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := catPool.Exec(ctx, `TRUNCATE rates`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cat.PutRate(ctx, &cataloguepb.PutRateRequest{Prefix: "3555", RatePerSec: "0.500000"}); err != nil {
+		t.Fatal(err)
+	}
+
+	b := NewBiller(pool, cat, producer, "cdrs.billing.rejected")
+	reasons := []string{
+		"normal", "balance_exhausted", "ocs_unavailable", "cancelled", "no_answer", "busy", "failed",
+	}
+	for i, reason := range reasons {
+		c := &mediationpb.CallCdr{
+			CallId:         fmt.Sprintf("bill-reason-%d", i),
+			AccountId:      "acc-inv",
+			Destination:    "3555999",
+			StartedAtMs:    time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC).UnixMilli(),
+			EndedAtMs:      time.Date(2026, 11, 5, 12, 1, 0, 0, time.UTC).UnixMilli(),
+			ChargedSeconds: 60,
+			EndReason:      reason,
+		}
+		v, err := proto.Marshal(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := b.Handle(ctx, &kgo.Record{Topic: "cdrs.normalized", Key: []byte(c.CallId), Value: v}); err != nil {
+			t.Fatalf("reason %q: %v", reason, err)
+		}
+	}
+
+	var count, sum, min, max int64
+	if err := pool.QueryRow(ctx,
+		`SELECT COUNT(*), COALESCE(SUM(amount_minor),0), COALESCE(MIN(amount_minor),0), COALESCE(MAX(amount_minor),0)
+		 FROM invoice_lines WHERE account_id = 'acc-inv'`).Scan(&count, &sum, &min, &max); err != nil {
+		t.Fatal(err)
+	}
+	if count != int64(len(reasons)) {
+		t.Fatalf("line count %d, want %d", count, len(reasons))
+	}
+	// ROUND(60 * 0.5) = 30 minor for every reason.
+	if min != 30 || max != 30 {
+		t.Fatalf("amount range [%d,%d], want [30,30]", min, max)
+	}
+	var ledgerCount, ledgerSum int64
+	if err := pool.QueryRow(ctx,
+		`SELECT cdr_count, amount_sum FROM cdr_period_totals WHERE period = '2026-11'`).
+		Scan(&ledgerCount, &ledgerSum); err != nil {
+		t.Fatal(err)
+	}
+	if ledgerCount != count || ledgerSum != sum {
+		t.Fatalf("ledger (count %d, sum %d) != invoice_lines (count %d, sum %d)",
+			ledgerCount, ledgerSum, count, sum)
+	}
+}
+
 // TestReplayOneLine: the same CDR published twice must produce exactly one
 // invoice line with the rated amount (P2 money gate: duplicates never bill).
 func TestReplayOneLine(t *testing.T) {

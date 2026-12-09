@@ -48,7 +48,7 @@ docker exec omni-fon-postgres-1 psql -U postgres -d fraud -qAt -c "INSERT INTO r
 docker exec omni-fon-postgres-1 psql -U postgres -d identity -qAt -c "INSERT INTO accounts(account_id,tenant_id,created_by) VALUES ('acc-smoke-live','$tid','$uid') ON CONFLICT (account_id) DO UPDATE SET tenant_id=EXCLUDED.tenant_id, created_by=EXCLUDED.created_by" >/dev/null
 csv=$(curl -fsS -H 'Authorization: Bearer tok-smoke' "http://localhost:50062/reports/cdrs?from=2026-01-01&to=2026-01-02&tenant_id=$tid&format=csv")
 hdr=${csv%%$'\n'*}
-[ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing" ] || fail "reports csv"
+[ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing,answer_state,answered_at_ms,pdd_ms,acd_seconds" ] || fail "reports csv"
 echo "ok: reports csv"
 
 (cd services/reconciliation && go run ./cmd/smokerecon) || fail "reconciliation probe"
@@ -121,7 +121,7 @@ aid=$(sed -E 's/.*"artifact_id":"([^"]+)".*/\1/' /tmp/sched-run.json)
 curl -fsS -D /tmp/sched-hdr.txt -o /tmp/sched.csv -H 'Authorization: Bearer tok-smoke' \
   "http://localhost:50062/scheduled-reports/$sid/artifacts/$aid/download?tenant_id=$tid" || fail "scheduled report download"
 hdr=$(head -n 1 /tmp/sched.csv)
-[ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing" ] || fail "scheduled report csv"
+[ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing,answer_state,answered_at_ms,pdd_ms,acd_seconds" ] || fail "scheduled report csv"
 grep -qi '^content-disposition: attachment' /tmp/sched-hdr.txt || fail "scheduled report headers"
 echo "ok: scheduled report"
 
@@ -138,7 +138,7 @@ link=$(printf '%s' "$msg" | grep -oE 'http://localhost:50062/scheduled-reports/[
 [ -n "$link" ] || fail "notification link missing"
 curl -fsS "$link" -o /tmp/notified.csv || fail "notification link download"
 hdr=$(head -n 1 /tmp/notified.csv)
-[ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing" ] || fail "notification csv"
+[ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing,answer_state,answered_at_ms,pdd_ms,acd_seconds" ] || fail "notification csv"
 echo "ok: notification email"
 
 # The probes call reconciliation, reports and fraud, so the trace backend must

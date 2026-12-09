@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -126,6 +127,113 @@ func TestHandleSkipsInvalid(t *testing.T) {
 	}
 	if len(rows) != 0 {
 		t.Fatalf("rows = %d, want 0", len(rows))
+	}
+}
+
+func TestHandleCopiesAnsweredFields(t *testing.T) {
+	reset(t)
+	putRate(t, "99774", "0.1")
+	start := time.Date(2026, 11, 12, 8, 30, 0, 0, time.UTC)
+	c := testCdr("ing-ans", "99774001", start, 20)
+	c.AnswerState = mediationpb.AnswerState_ANSWERED
+	c.AnsweredAtMs = start.Add(4 * time.Second).UnixMilli()
+	ing := NewIngester(store, catalogueClient(t))
+	if err := ing.Handle(context.Background(), record(t, c)); err != nil {
+		t.Fatal(err)
+	}
+	row := onlyRow(t, "acc-reports", start)
+	if row.AnswerState != answerAnswered {
+		t.Fatalf("answer_state = %q, want answered", row.AnswerState)
+	}
+	if want := time.UnixMilli(c.AnsweredAtMs).UTC(); !row.AnsweredAt.Equal(want) {
+		t.Fatalf("answered_at = %v, want %v", row.AnsweredAt, want)
+	}
+}
+
+func TestHandleUnansweredHasNoAnswerTime(t *testing.T) {
+	reset(t)
+	putRate(t, "99775", "0.1")
+	start := time.Date(2026, 11, 12, 8, 45, 0, 0, time.UTC)
+	c := testCdr("ing-unans", "99775001", start, 20)
+	c.AnswerState = mediationpb.AnswerState_UNANSWERED
+	ing := NewIngester(store, catalogueClient(t))
+	if err := ing.Handle(context.Background(), record(t, c)); err != nil {
+		t.Fatal(err)
+	}
+	row := onlyRow(t, "acc-reports", start)
+	if row.AnswerState != answerUnanswered || row.AnsweredAt.UnixMilli() != 0 {
+		t.Fatalf("row = %+v, want unanswered at 0", row)
+	}
+}
+
+func TestHandleRejectsInvalidAnswerState(t *testing.T) {
+	reset(t)
+	putRate(t, "99776", "0.1")
+	start := time.Date(2026, 11, 12, 9, 30, 0, 0, time.UTC)
+	cases := []struct {
+		name string
+		mut  func(*mediationpb.CallCdr)
+	}{
+		{"answered_without_timestamp", func(c *mediationpb.CallCdr) {
+			c.AnswerState = mediationpb.AnswerState_ANSWERED
+		}},
+		{"answered_before_start", func(c *mediationpb.CallCdr) {
+			c.AnswerState = mediationpb.AnswerState_ANSWERED
+			c.AnsweredAtMs = c.StartedAtMs - 1
+		}},
+		{"answered_after_end", func(c *mediationpb.CallCdr) {
+			c.AnswerState = mediationpb.AnswerState_ANSWERED
+			c.AnsweredAtMs = c.EndedAtMs + 1
+		}},
+		{"unanswered_with_timestamp", func(c *mediationpb.CallCdr) {
+			c.AnswerState = mediationpb.AnswerState_UNANSWERED
+			c.AnsweredAtMs = c.StartedAtMs + 1
+		}},
+		{"unknown_state", func(c *mediationpb.CallCdr) {
+			c.AnswerState = mediationpb.AnswerState(9)
+		}},
+	}
+	ing := NewIngester(store, catalogueClient(t))
+	for i, tc := range cases {
+		c := testCdr(fmt.Sprintf("ing-bad-%d", i), "99776001", start, 10)
+		tc.mut(c)
+		if err := ing.Handle(context.Background(), record(t, c)); err != nil {
+			t.Fatalf("%s: invalid cdr returned error: %v", tc.name, err)
+		}
+	}
+	rows, err := store.ListCdrs(context.Background(),
+		Filter{From: start.Add(-time.Hour), To: start.Add(time.Hour)}, 10, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 0 {
+		t.Fatalf("rows = %d, want 0", len(rows))
+	}
+}
+
+func TestHandleReplayAnsweredKeepsOneRow(t *testing.T) {
+	reset(t)
+	putRate(t, "99777", "0.5")
+	start := time.Date(2026, 11, 12, 10, 30, 0, 0, time.UTC)
+	c := testCdr("ing-replay-ans", "99777001", start, 4)
+	c.AnswerState = mediationpb.AnswerState_ANSWERED
+	c.AnsweredAtMs = start.Add(2 * time.Second).UnixMilli()
+	rec := record(t, c)
+	ing := NewIngester(store, catalogueClient(t))
+	if err := ing.Handle(context.Background(), rec); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(2 * time.Millisecond)
+	if err := ing.Handle(context.Background(), rec); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := store.ListCdrs(context.Background(),
+		Filter{AccountIDs: []string{"acc-reports"}, From: start.Add(-time.Hour), To: start.Add(time.Hour)}, 10, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].AnswerState != answerAnswered || rows[0].AmountMinor != 2 {
+		t.Fatalf("rows = %+v, want one answered rated row", rows)
 	}
 }
 

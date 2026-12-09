@@ -15,7 +15,7 @@ type reaper struct {
 	store *store
 	kam   dialogKiller
 	live  func(ctx context.Context) (map[string]bool, error)
-	stop  func(ctx context.Context, id string) (bool, error)
+	stop  func(ctx context.Context, id string, out stopOutcome) (bool, error)
 }
 
 func newReaper(f *facadeClient, kam *kamRPC, st *store) *reaper {
@@ -30,12 +30,21 @@ func (r *reaper) retryStops(ctx context.Context) {
 		if !r.store.claimPendingStop(id, snap.switchingID) {
 			continue
 		}
-		if _, err := r.stop(ctx, snap.switchingID); err != nil {
-			slog.Warn("retry stop", "call", id, "err", err)
+		e, ok := r.store.get(id)
+		if !ok || e.switchingID != snap.switchingID {
 			r.store.releasePendingStop(id, snap.switchingID)
 			continue
 		}
-		r.store.takePendingStop(id, snap.switchingID)
+		out := stopOutcome{Reason: "normal", AnswerState: "unknown"}
+		if e.stop != nil {
+			out = *e.stop
+		}
+		if _, err := r.stop(ctx, e.switchingID, out); err != nil {
+			slog.Warn("retry stop", "call", id, "err", err)
+			r.store.releasePendingStop(id, e.switchingID)
+			continue
+		}
+		r.store.takePendingStop(id, e.switchingID)
 	}
 }
 

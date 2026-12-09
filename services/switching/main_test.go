@@ -18,6 +18,7 @@ import (
 
 	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 	chargingpb "omnifoni/charging/gen/chargingpb"
+	mediationpb "omnifoni/mediation/gen/mediationpb"
 	routingpb "omnifoni/routing/gen/routingpb"
 	sbcpb "omnifoni/sbc/gen/sbcpb"
 	pb "omnifoni/switching/gen/switchingpb"
@@ -466,5 +467,413 @@ func waitReleased(t *testing.T, client *grpc.ClientConn, callID string) {
 	if len(evs) == 0 || (evs[len(evs)-1].Type != pb.CallEvent_RELEASED &&
 		evs[len(evs)-1].Type != pb.CallEvent_TERMINATED) {
 		t.Fatalf("no terminal event: %+v", evs)
+	}
+}
+
+func newStateTestCall(reg *Registry, id string, start time.Time) *call {
+	c := &call{id: id, accountID: "a1", destination: "35551234567", cli: "cli", start: start, stop: make(chan struct{})}
+	c.cond = sync.NewCond(&c.mu)
+	reg.calls[id] = c
+	return c
+}
+
+func TestAnswerFirstAndReplayPreservesTimestamp(t *testing.T) {
+	reg := NewRegistry()
+	start := time.Now().Add(-time.Second)
+	c := newStateTestCall(reg, "c1", start)
+	answeredAt := start.Add(100 * time.Millisecond)
+
+	answered, already, err := reg.AnswerCall("c1", answeredAt)
+	if err != nil || !answered || already {
+		t.Fatalf("first answer = (%v, %v, %v), want (true, false, nil)", answered, already, err)
+	}
+	answered, already, err = reg.AnswerCall("c1", answeredAt.Add(time.Second))
+	if err != nil || !answered || !already {
+		t.Fatalf("answer replay = (%v, %v, %v), want (true, true, nil)", answered, already, err)
+	}
+	got := buildCDR(c, "normal", 0, time.Now())
+	if got.GetAnswerState() != mediationpb.AnswerState_ANSWERED || got.GetAnsweredAtMs() != answeredAt.UnixMilli() {
+		t.Fatalf("answer replay changed CDR snapshot: %+v", got)
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.events) != 1 || c.events[0].GetType() != pb.CallEvent_ANSWERED {
+		t.Fatalf("answer events = %+v, want exactly one ANSWERED", c.events)
+	}
+}
+
+func TestAnswerZeroTimestampUsesReceiveTime(t *testing.T) {
+	reg := NewRegistry()
+	c := newStateTestCall(reg, "c1", time.Now().Add(-time.Second))
+	before := time.Now()
+	answered, already, err := reg.AnswerCall("c1", time.Time{})
+	after := time.Now()
+	if err != nil || !answered || already {
+		t.Fatalf("zero-time answer = (%v, %v, %v), want (true, false, nil)", answered, already, err)
+	}
+	c.mu.Lock()
+	answeredAt := c.answeredAt
+	c.mu.Unlock()
+	if answeredAt.Before(before) || answeredAt.After(after) {
+		t.Fatalf("answer timestamp %s outside receive window [%s, %s]", answeredAt, before, after)
+	}
+	if got := buildCDR(c, "normal", 0, time.Now()); got.GetAnsweredAtMs() == 0 {
+		t.Fatal("zero-time answer did not store its receive-time timestamp")
+	}
+}
+
+func TestAnswerRejectsTimestampBeforeStart(t *testing.T) {
+	reg := NewRegistry()
+	start := time.Now()
+	c := newStateTestCall(reg, "c1", start)
+	answered, already, err := reg.AnswerCall("c1", start.Add(-time.Millisecond))
+	if err == nil || answered || already {
+		t.Fatalf("pre-start answer = (%v, %v, %v), want (false, false, error)", answered, already, err)
+	}
+	got := buildCDR(c, "normal", 0, time.Now())
+	if got.GetAnswerState() != mediationpb.AnswerState_ANSWER_UNKNOWN || got.GetAnsweredAtMs() != 0 {
+		t.Fatalf("pre-start answer changed state: %+v", got)
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.events) != 0 {
+		t.Fatalf("pre-start answer emitted events: %+v", c.events)
+	}
+}
+
+func TestAnswerUnknownAndPostStop(t *testing.T) {
+	reg := NewRegistry()
+	answered, already, err := reg.AnswerCall("missing", time.Now())
+	if err != nil || answered || already {
+		t.Fatalf("unknown answer = (%v, %v, %v), want (false, false, nil)", answered, already, err)
+	}
+
+	start := time.Now().Add(-time.Second)
+	answeredCall := newStateTestCall(reg, "answered", start)
+	answeredAt := start.Add(100 * time.Millisecond)
+	if answered, already, err = reg.AnswerCall("answered", answeredAt); err != nil || !answered || already {
+		t.Fatalf("initial answer = (%v, %v, %v)", answered, already, err)
+	}
+	reg.StopCallWithOutcome("answered", "normal", pb.AnswerState_ANSWER_UNKNOWN)
+	answered, already, err = reg.AnswerCall("answered", answeredAt.Add(time.Second))
+	if err != nil || answered || !already {
+		t.Fatalf("answered post-stop = (%v, %v, %v), want (false, true, nil)", answered, already, err)
+	}
+	got := buildCDR(answeredCall, "normal", 0, time.Now())
+	if got.GetAnswerState() != mediationpb.AnswerState_ANSWERED || got.GetAnsweredAtMs() != answeredAt.UnixMilli() {
+		t.Fatalf("post-stop answer changed answered CDR: %+v", got)
+	}
+	answeredCall.mu.Lock()
+	if len(answeredCall.events) != 1 || answeredCall.events[0].GetType() != pb.CallEvent_ANSWERED {
+		t.Fatalf("post-stop answer emitted an event: %+v", answeredCall.events)
+	}
+	answeredCall.mu.Unlock()
+
+	unansweredCall := newStateTestCall(reg, "unanswered", start)
+	reg.StopCallWithOutcome("unanswered", "cancelled", pb.AnswerState_UNANSWERED)
+	answered, already, err = reg.AnswerCall("unanswered", time.Now())
+	if err != nil || answered || already {
+		t.Fatalf("unanswered post-stop = (%v, %v, %v), want (false, false, nil)", answered, already, err)
+	}
+	got = buildCDR(unansweredCall, "normal", 0, time.Now())
+	if got.GetAnswerState() != mediationpb.AnswerState_UNANSWERED || got.GetAnsweredAtMs() != 0 {
+		t.Fatalf("post-stop answer changed unanswered CDR: %+v", got)
+	}
+	unansweredCall.mu.Lock()
+	if len(unansweredCall.events) != 0 {
+		t.Fatalf("post-stop answer emitted an event: %+v", unansweredCall.events)
+	}
+	unansweredCall.mu.Unlock()
+}
+
+func TestTerminalStopReasonsAreFirstWins(t *testing.T) {
+	for _, reason := range []string{"cancelled", "no_answer", "busy", "failed"} {
+		t.Run(reason, func(t *testing.T) {
+			reg := NewRegistry()
+			c := newStateTestCall(reg, "c1", time.Now().Add(-time.Second))
+			if !reg.StopCallWithOutcome("c1", reason, pb.AnswerState_UNANSWERED) {
+				t.Fatal("first stop returned false")
+			}
+			if !reg.StopCallWithOutcome("c1", "normal", pb.AnswerState_ANSWER_UNKNOWN) {
+				t.Fatal("duplicate stop on a known call returned false")
+			}
+			got := buildCDR(c, "normal", 0, time.Now())
+			if got.GetEndReason() != reason || got.GetAnswerState() != mediationpb.AnswerState_UNANSWERED {
+				t.Fatalf("later stop changed terminal outcome: %+v", got)
+			}
+		})
+	}
+}
+
+func TestTerminalEmptyStopCompatibility(t *testing.T) {
+	reg := NewRegistry()
+	c := newStateTestCall(reg, "c1", time.Now().Add(-time.Second))
+	if !reg.StopCall("c1") {
+		t.Fatal("empty stop returned false")
+	}
+	got := buildCDR(c, "normal", 0, time.Now())
+	if got.GetEndReason() != "normal" || got.GetAnswerState() != mediationpb.AnswerState_ANSWER_UNKNOWN || got.GetAnsweredAtMs() != 0 {
+		t.Fatalf("empty stop compatibility changed: %+v", got)
+	}
+}
+
+func TestTerminalUnknownDoesNotDowngradeAnswered(t *testing.T) {
+	for _, requested := range []pb.AnswerState{pb.AnswerState_ANSWER_UNKNOWN, pb.AnswerState_UNANSWERED} {
+		t.Run(requested.String(), func(t *testing.T) {
+			reg := NewRegistry()
+			start := time.Now().Add(-time.Second)
+			c := newStateTestCall(reg, "c1", start)
+			answeredAt := start.Add(100 * time.Millisecond)
+			if _, _, err := reg.AnswerCall("c1", answeredAt); err != nil {
+				t.Fatal(err)
+			}
+			reg.StopCallWithOutcome("c1", "normal", requested)
+			got := buildCDR(c, "normal", 0, time.Now())
+			if got.GetAnswerState() != mediationpb.AnswerState_ANSWERED || got.GetAnsweredAtMs() != answeredAt.UnixMilli() {
+				t.Fatalf("terminal state %s downgraded answer: %+v", requested, got)
+			}
+		})
+	}
+}
+
+type terminalCDRs struct {
+	mu   sync.Mutex
+	rows []*mediationpb.CallCdr
+}
+
+func (p *terminalCDRs) PublishCDR(_ context.Context, c *mediationpb.CallCdr) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.rows = append(p.rows, c)
+	return nil
+}
+
+func (p *terminalCDRs) snapshot() []*mediationpb.CallCdr {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]*mediationpb.CallCdr(nil), p.rows...)
+}
+
+type terminalCharging struct {
+	chargingpb.UnimplementedChargingServer
+	deny    bool
+	err     error
+	started chan struct{}
+	unblock chan struct{}
+	once    sync.Once
+}
+
+func (s *terminalCharging) Authorize(context.Context, *chargingpb.AuthorizeRequest) (*chargingpb.AuthorizeResponse, error) {
+	return &chargingpb.AuthorizeResponse{Allow: true, SessionId: "session-1", MaxSeconds: 60}, nil
+}
+
+func (s *terminalCharging) Charge(context.Context, *chargingpb.ChargeRequest) (*chargingpb.ChargeResponse, error) {
+	if s.started != nil {
+		s.once.Do(func() { close(s.started) })
+	}
+	if s.unblock != nil {
+		<-s.unblock
+	}
+	if s.err != nil {
+		return nil, s.err
+	}
+	return &chargingpb.ChargeResponse{Applied: true, Denied: s.deny}, nil
+}
+
+func (s *terminalCharging) Release(context.Context, *chargingpb.ReleaseRequest) (*chargingpb.ReleaseResponse, error) {
+	return &chargingpb.ReleaseResponse{Released: true}, nil
+}
+
+func startTerminalCharging(t *testing.T, chargingServer *terminalCharging) *grpc.ClientConn {
+	t.Helper()
+	lis := bufconn.Listen(1024 * 1024)
+	srv := grpc.NewServer()
+	chargingpb.RegisterChargingServer(srv, chargingServer)
+	go srv.Serve(lis)
+	t.Cleanup(srv.Stop)
+	cc, err := grpc.NewClient("passthrough:///bufnet",
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
+			return lis.DialContext(ctx)
+		}), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cc.Close() })
+	return cc
+}
+
+func startTerminalCall(t *testing.T, reg *Registry, cc *grpc.ClientConn) string {
+	t.Helper()
+	res, err := reg.StartCall(context.Background(), cc, &pb.StartCallRequest{AccountId: "a1", Destination: "35551234567"})
+	if err != nil || !res.GetAllowed() {
+		t.Fatalf("start call = (%+v, %v)", res, err)
+	}
+	return res.GetCallId()
+}
+
+func waitTerminalCall(t *testing.T, reg *Registry, id string) {
+	t.Helper()
+	reg.mu.Lock()
+	c := reg.calls[id]
+	reg.mu.Unlock()
+	if c == nil {
+		t.Fatal("call disappeared before completion")
+	}
+	done := make(chan struct{})
+	go func() {
+		c.doneWait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("call did not finish")
+	}
+}
+
+func TestTerminalConcurrentAnswerStopPublishesOneCDR(t *testing.T) {
+	for i := 0; i < 20; i++ {
+		t.Run(fmt.Sprintf("race-%02d", i), func(t *testing.T) {
+			pub := &terminalCDRs{}
+			reg := NewRegistryWithCDRs(pub)
+			cc := startTerminalCharging(t, &terminalCharging{})
+			id := startTerminalCall(t, reg, cc)
+			start := make(chan struct{})
+			var answered bool
+			var wg sync.WaitGroup
+			wg.Add(2)
+			go func() {
+				defer wg.Done()
+				<-start
+				answered, _, _ = reg.AnswerCall(id, time.Now())
+			}()
+			go func() {
+				defer wg.Done()
+				<-start
+				reg.StopCallWithOutcome(id, "busy", pb.AnswerState_UNANSWERED)
+			}()
+			close(start)
+			wg.Wait()
+			waitTerminalCall(t, reg, id)
+			reg.StopCallWithOutcome(id, "normal", pb.AnswerState_ANSWER_UNKNOWN)
+			rows := pub.snapshot()
+			if len(rows) != 1 {
+				t.Fatalf("published %d CDRs, want exactly one", len(rows))
+			}
+			got := rows[0]
+			if got.GetEndReason() != "busy" {
+				t.Fatalf("terminal reason = %q, want busy", got.GetEndReason())
+			}
+			if answered {
+				if got.GetAnswerState() != mediationpb.AnswerState_ANSWERED || got.GetAnsweredAtMs() == 0 {
+					t.Fatalf("accepted answer missing from CDR: %+v", got)
+				}
+			} else if got.GetAnswerState() != mediationpb.AnswerState_UNANSWERED || got.GetAnsweredAtMs() != 0 {
+				t.Fatalf("rejected answer leaked into CDR: %+v", got)
+			}
+		})
+	}
+}
+
+func TestTerminalOCSPathsPublishOneCDR(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		charging *terminalCharging
+		reason   string
+	}{
+		{name: "balance exhaustion", charging: &terminalCharging{deny: true}, reason: "balance_exhausted"},
+		{name: "OCS failure", charging: &terminalCharging{err: errors.New("OCS unavailable")}, reason: "ocs_unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pub := &terminalCDRs{}
+			reg := NewRegistryWithCDRs(pub)
+			cc := startTerminalCharging(t, tc.charging)
+			id := startTerminalCall(t, reg, cc)
+			answeredAt := time.Now()
+			answered, already, err := reg.AnswerCall(id, answeredAt)
+			if err != nil || !answered || already {
+				t.Fatalf("answer before OCS termination = (%v, %v, %v)", answered, already, err)
+			}
+			waitTerminalCall(t, reg, id)
+			answered, already, err = reg.AnswerCall(id, answeredAt.Add(time.Second))
+			if err != nil || answered || !already {
+				t.Fatalf("answer after OCS termination = (%v, %v, %v)", answered, already, err)
+			}
+			reg.StopCallWithOutcome(id, "busy", pb.AnswerState_UNANSWERED)
+			rows := pub.snapshot()
+			if len(rows) != 1 {
+				t.Fatalf("published %d CDRs, want exactly one", len(rows))
+			}
+			got := rows[0]
+			if got.GetEndReason() != tc.reason || got.GetAnswerState() != mediationpb.AnswerState_ANSWERED ||
+				got.GetAnsweredAtMs() != answeredAt.UnixMilli() {
+				t.Fatalf("later callbacks changed OCS terminal CDR: %+v", got)
+			}
+		})
+	}
+}
+
+func TestTerminalConcurrentOCSAndStopPublishesOneCDR(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		charging *terminalCharging
+		reason   string
+	}{
+		{name: "balance exhaustion", charging: &terminalCharging{deny: true}, reason: "balance_exhausted"},
+		{name: "OCS failure", charging: &terminalCharging{err: errors.New("OCS unavailable")}, reason: "ocs_unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.charging.started = make(chan struct{})
+			tc.charging.unblock = make(chan struct{})
+			pub := &terminalCDRs{}
+			reg := NewRegistryWithCDRs(pub)
+			cc := startTerminalCharging(t, tc.charging)
+			id := startTerminalCall(t, reg, cc)
+			select {
+			case <-tc.charging.started:
+			case <-time.After(3 * time.Second):
+				t.Fatal("first charge did not start")
+			}
+
+			start := make(chan struct{})
+			var answered bool
+			var wg sync.WaitGroup
+			wg.Add(3)
+			go func() {
+				defer wg.Done()
+				<-start
+				answered, _, _ = reg.AnswerCall(id, time.Now())
+			}()
+			go func() {
+				defer wg.Done()
+				<-start
+				reg.StopCallWithOutcome(id, "busy", pb.AnswerState_UNANSWERED)
+			}()
+			go func() {
+				defer wg.Done()
+				<-start
+				close(tc.charging.unblock)
+			}()
+			close(start)
+			wg.Wait()
+			waitTerminalCall(t, reg, id)
+			reg.StopCallWithOutcome(id, "normal", pb.AnswerState_ANSWER_UNKNOWN)
+
+			rows := pub.snapshot()
+			if len(rows) != 1 {
+				t.Fatalf("published %d CDRs, want exactly one", len(rows))
+			}
+			got := rows[0]
+			if got.GetEndReason() != "busy" && got.GetEndReason() != tc.reason {
+				t.Fatalf("terminal reason = %q, want busy or %q", got.GetEndReason(), tc.reason)
+			}
+			if answered {
+				if got.GetAnswerState() != mediationpb.AnswerState_ANSWERED || got.GetAnsweredAtMs() == 0 {
+					t.Fatalf("accepted answer missing from raced CDR: %+v", got)
+				}
+			} else if got.GetAnswerState() == mediationpb.AnswerState_ANSWERED || got.GetAnsweredAtMs() != 0 {
+				t.Fatalf("rejected answer leaked into raced CDR: %+v", got)
+			}
+		})
 	}
 }

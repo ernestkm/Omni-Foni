@@ -8,7 +8,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"omnifoni/observability"
 )
@@ -136,5 +138,124 @@ func TestEndDialogPropagatesRequestID(t *testing.T) {
 	ctx := observability.WithRequestID(context.Background(), "req-43")
 	if err := k.endDialog(ctx, "7", "9"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestFacadeAnswerRetriesWithOriginalTimestamp(t *testing.T) {
+	var mu sync.Mutex
+	var seen []int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/answer" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		var req struct {
+			AnsweredAtMs int64 `json:"answered_at_ms"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		mu.Lock()
+		seen = append(seen, req.AnsweredAtMs)
+		n := len(seen)
+		mu.Unlock()
+		if n < 3 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]bool{"answered": true})
+	}))
+	defer srv.Close()
+
+	f := &facadeClient{base: srv.URL, http: srv.Client(), answerAttempts: 3, answerBackoff: time.Millisecond}
+	answered, err := f.answer(context.Background(), "sw-1", 171234)
+	if err != nil || !answered {
+		t.Fatalf("answer = (%t, %v), want (true,nil)", answered, err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(seen) != 3 {
+		t.Fatalf("want 3 attempts, got %d", len(seen))
+	}
+	for i, at := range seen {
+		if at != 171234 {
+			t.Fatalf("attempt %d sent timestamp %d, want original 171234", i, at)
+		}
+	}
+}
+
+func TestFacadeAnswerStopsAfterBoundedAttempts(t *testing.T) {
+	var mu sync.Mutex
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		calls++
+		mu.Unlock()
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+
+	f := &facadeClient{base: srv.URL, http: srv.Client(), answerAttempts: 3, answerBackoff: time.Millisecond}
+	if _, err := f.answer(context.Background(), "sw-1", 1); err == nil {
+		t.Fatal("want error after exhausted attempts")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if calls != 3 {
+		t.Fatalf("want 3 bounded attempts, got %d", calls)
+	}
+}
+
+func TestFacadeAnswerHonoursTotalBudget(t *testing.T) {
+	var mu sync.Mutex
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		calls++
+		mu.Unlock()
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+
+	f := &facadeClient{
+		base: srv.URL, http: srv.Client(),
+		answerAttempts: 1000, answerBackoff: 20 * time.Millisecond, answerBudget: 50 * time.Millisecond,
+	}
+	start := time.Now()
+	if _, err := f.answer(context.Background(), "sw-1", 1); err == nil {
+		t.Fatal("want error when the budget is exhausted")
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("answer retry exceeded its total bound: %v", elapsed)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if calls >= 1000 {
+		t.Fatalf("budget did not bound attempts: %d", calls)
+	}
+}
+
+func TestFacadeStopSendsOutcome(t *testing.T) {
+	var mu sync.Mutex
+	var got map[string]string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]string
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		mu.Lock()
+		got = body
+		mu.Unlock()
+		_, _ = w.Write([]byte(`{"stopped":true}`))
+	}))
+	defer srv.Close()
+
+	f := &facadeClient{base: srv.URL, http: srv.Client()}
+	stopped, err := f.stop(context.Background(), "sw-9", stopOutcome{Reason: "busy", AnswerState: "unanswered"})
+	if err != nil || !stopped {
+		t.Fatalf("stop = (%t, %v)", stopped, err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if got["call_id"] != "sw-9" || got["reason"] != "busy" || got["answer_state"] != "unanswered" {
+		t.Fatalf("unexpected stop payload: %+v", got)
 	}
 }

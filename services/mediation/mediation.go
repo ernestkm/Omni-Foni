@@ -34,11 +34,40 @@ func Validate(c *pb.CallCdr) string {
 	case !validReason(c.GetEndReason()):
 		return "unknown_end_reason"
 	}
-	return ""
+	return validateAnswer(c)
 }
 
+// validReason accepts every terminal reason Switching can publish. The first
+// three predate the answer-state fields; the rest came with them.
 func validReason(r string) bool {
-	return r == "normal" || r == "balance_exhausted" || r == "ocs_unavailable"
+	switch r {
+	case "normal", "balance_exhausted", "ocs_unavailable", "cancelled", "no_answer", "busy", "failed":
+		return true
+	}
+	return false
+}
+
+// validateAnswer enforces the shared answer-state invariants: a known enum,
+// a positive timestamp only for answered calls, and a timestamp inside the
+// call window. Protobuf zero decodes old CDRs as unknown.
+func validateAnswer(c *pb.CallCdr) string {
+	at := c.GetAnsweredAtMs()
+	switch c.GetAnswerState() {
+	case pb.AnswerState_ANSWER_UNKNOWN, pb.AnswerState_UNANSWERED:
+		if at != 0 {
+			return "unexpected_answered_at"
+		}
+	case pb.AnswerState_ANSWERED:
+		if at <= 0 {
+			return "missing_answered_at"
+		}
+		if at < c.GetStartedAtMs() || at > c.GetEndedAtMs() {
+			return "answered_at_out_of_range"
+		}
+	default:
+		return "unknown_answer_state"
+	}
+	return ""
 }
 
 // Run consumes cdrs.raw in small batches, handling records sequentially. A

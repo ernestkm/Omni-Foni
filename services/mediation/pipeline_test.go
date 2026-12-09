@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -262,6 +263,89 @@ func TestHandlePipeline(t *testing.T) {
 		}
 		if !published {
 			t.Fatalf("call %s not marked published", id)
+		}
+	}
+}
+
+// TestHandleAnswerStateCompatibility: old zero-value and new answered/unanswered
+// CDRs validate, normalized records keep byte-identical payloads (mediation
+// never rewrites the CDR), and malformed answer metadata is dead-lettered.
+func TestHandleAnswerStateCompatibility(t *testing.T) {
+	pool := newPool(t)
+	cl := newKafka(t)
+	normalizedTopic, rejectedTopic := pipelineTopics(t)
+	createTestTopics(t, cl, normalizedTopic, rejectedTopic)
+	p := NewProcessor(pool, cl, normalizedTopic, rejectedTopic)
+	ctx := context.Background()
+
+	const start = int64(1_000_000)
+	const end = start + 60_000
+	valid := []*pb.CallCdr{
+		{CallId: "c-old", AccountId: "a-1", StartedAtMs: start, EndedAtMs: end, EndReason: "normal"},
+		{CallId: "c-answered", AccountId: "a-1", StartedAtMs: start, EndedAtMs: end, EndReason: "normal",
+			AnswerState: pb.AnswerState_ANSWERED, AnsweredAtMs: start + 5000},
+		{CallId: "c-unanswered", AccountId: "a-1", StartedAtMs: start, EndedAtMs: end, EndReason: "no_answer",
+			AnswerState: pb.AnswerState_UNANSWERED},
+	}
+	want := map[string][]byte{}
+	for _, c := range valid {
+		rec := cdrRecord(t, "cdrs.raw", c)
+		want[c.GetCallId()] = rec.Value
+		if err := p.Handle(ctx, rec); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	norm := readRecords(t, normalizedTopic, len(valid))
+	if len(norm) != len(valid) {
+		t.Fatalf("normalized count %d, want %d", len(norm), len(valid))
+	}
+	for _, r := range norm {
+		key := string(r.Key)
+		if !bytes.Equal(r.Value, want[key]) {
+			t.Fatalf("normalized payload for %s was transformed", key)
+		}
+		var c pb.CallCdr
+		if err := proto.Unmarshal(r.Value, &c); err != nil {
+			t.Fatal(err)
+		}
+		if key == "c-old" && c.GetAnswerState() != pb.AnswerState_ANSWER_UNKNOWN {
+			t.Fatalf("old CDR decoded as %v, want ANSWER_UNKNOWN", c.GetAnswerState())
+		}
+	}
+
+	invalid := []struct {
+		name   string
+		c      *pb.CallCdr
+		reason string
+	}{
+		{"answered missing timestamp", &pb.CallCdr{CallId: "bad-1", AccountId: "a-1", StartedAtMs: start, EndedAtMs: end,
+			EndReason: "normal", AnswerState: pb.AnswerState_ANSWERED}, "missing_answered_at"},
+		{"answered out of range", &pb.CallCdr{CallId: "bad-2", AccountId: "a-1", StartedAtMs: start, EndedAtMs: end,
+			EndReason: "normal", AnswerState: pb.AnswerState_ANSWERED, AnsweredAtMs: end + 1}, "answered_at_out_of_range"},
+		{"invalid enum", &pb.CallCdr{CallId: "bad-3", AccountId: "a-1", StartedAtMs: start, EndedAtMs: end,
+			EndReason: "normal", AnswerState: pb.AnswerState(9)}, "unknown_answer_state"},
+	}
+	for _, tc := range invalid {
+		if err := p.Handle(ctx, cdrRecord(t, "cdrs.raw", tc.c)); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+	}
+	rej := readRecords(t, rejectedTopic, len(invalid))
+	if len(rej) != len(invalid) {
+		t.Fatalf("rejected count %d, want %d", len(rej), len(invalid))
+	}
+	reasons := map[string]bool{}
+	for _, r := range rej {
+		for _, h := range r.Headers {
+			if h.Key == "reason" {
+				reasons[string(h.Value)] = true
+			}
+		}
+	}
+	for _, tc := range invalid {
+		if !reasons[tc.reason] {
+			t.Fatalf("%s: rejected reasons %v missing %q", tc.name, reasons, tc.reason)
 		}
 	}
 }

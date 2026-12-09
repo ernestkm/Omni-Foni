@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	Switching_StartCall_FullMethodName     = "/switching.v1.Switching/StartCall"
+	Switching_AnswerCall_FullMethodName    = "/switching.v1.Switching/AnswerCall"
 	Switching_StopCall_FullMethodName      = "/switching.v1.Switching/StopCall"
 	Switching_CallEvents_FullMethodName    = "/switching.v1.Switching/CallEvents"
 	Switching_ListLiveCalls_FullMethodName = "/switching.v1.Switching/ListLiveCalls"
@@ -35,6 +36,8 @@ const (
 type SwitchingClient interface {
 	// Starts a call: authorizes with Charging, then decrements live.
 	StartCall(ctx context.Context, in *StartCallRequest, opts ...grpc.CallOption) (*StartCallResponse, error)
+	// Confirms an answered call attempt; replays preserve the first timestamp.
+	AnswerCall(ctx context.Context, in *AnswerCallRequest, opts ...grpc.CallOption) (*AnswerCallResponse, error)
 	// Ends a call and releases the OCS reservation.
 	StopCall(ctx context.Context, in *StopCallRequest, opts ...grpc.CallOption) (*StopCallResponse, error)
 	// Server-streamed lifecycle events for one call, replayed from the start.
@@ -55,6 +58,16 @@ func (c *switchingClient) StartCall(ctx context.Context, in *StartCallRequest, o
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(StartCallResponse)
 	err := c.cc.Invoke(ctx, Switching_StartCall_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *switchingClient) AnswerCall(ctx context.Context, in *AnswerCallRequest, opts ...grpc.CallOption) (*AnswerCallResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnswerCallResponse)
+	err := c.cc.Invoke(ctx, Switching_AnswerCall_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -110,6 +123,8 @@ func (c *switchingClient) ListLiveCalls(ctx context.Context, in *ListLiveCallsRe
 type SwitchingServer interface {
 	// Starts a call: authorizes with Charging, then decrements live.
 	StartCall(context.Context, *StartCallRequest) (*StartCallResponse, error)
+	// Confirms an answered call attempt; replays preserve the first timestamp.
+	AnswerCall(context.Context, *AnswerCallRequest) (*AnswerCallResponse, error)
 	// Ends a call and releases the OCS reservation.
 	StopCall(context.Context, *StopCallRequest) (*StopCallResponse, error)
 	// Server-streamed lifecycle events for one call, replayed from the start.
@@ -128,6 +143,9 @@ type UnimplementedSwitchingServer struct{}
 
 func (UnimplementedSwitchingServer) StartCall(context.Context, *StartCallRequest) (*StartCallResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartCall not implemented")
+}
+func (UnimplementedSwitchingServer) AnswerCall(context.Context, *AnswerCallRequest) (*AnswerCallResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AnswerCall not implemented")
 }
 func (UnimplementedSwitchingServer) StopCall(context.Context, *StopCallRequest) (*StopCallResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StopCall not implemented")
@@ -173,6 +191,24 @@ func _Switching_StartCall_Handler(srv interface{}, ctx context.Context, dec func
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SwitchingServer).StartCall(ctx, req.(*StartCallRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Switching_AnswerCall_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnswerCallRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SwitchingServer).AnswerCall(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Switching_AnswerCall_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SwitchingServer).AnswerCall(ctx, req.(*AnswerCallRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -234,6 +270,10 @@ var Switching_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StartCall",
 			Handler:    _Switching_StartCall_Handler,
+		},
+		{
+			MethodName: "AnswerCall",
+			Handler:    _Switching_AnswerCall_Handler,
 		},
 		{
 			MethodName: "StopCall",

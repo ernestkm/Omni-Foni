@@ -45,6 +45,10 @@ message Cdr {
   string rate_per_sec = 10;
   int64 amount_minor = 11;
   bool rate_missing = 12;
+  string answer_state = 13;        // unknown | answered | unanswered
+  int64 answered_at_ms = 14;       // 0 when unavailable
+  optional int64 pdd_ms = 15;      // answered rows only
+  optional int64 acd_seconds = 16; // answered rows only, floored
 }
 
 message ListCdrsResponse {

@@ -316,6 +316,23 @@ export interface components {
             /** Format: int64 */
             amount_minor: number;
             rate_missing: boolean;
+            /** @description unknown | answered | unanswered */
+            answer_state: string;
+            /**
+             * Format: int64
+             * @description Answer timestamp in milliseconds; 0 when unavailable
+             */
+            answered_at_ms: number;
+            /**
+             * Format: int64
+             * @description Post-dial delay; answered rows only
+             */
+            pdd_ms: number | null;
+            /**
+             * Format: int64
+             * @description Answered-call duration floored to seconds; answered rows only
+             */
+            acd_seconds: number | null;
         };
         CdrPage: {
             cdrs: components["schemas"]["Cdr"][];

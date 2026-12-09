@@ -39,7 +39,40 @@ func Validate(c *mediationpb.CallCdr) string {
 	case c.GetEndedAtMs() < c.GetStartedAtMs():
 		return "ended_before_started"
 	}
+	return validateAnswer(c)
+}
+
+// validateAnswer mirrors mediation's invariants: a known enum, a positive
+// timestamp only for answered calls, and the timestamp inside the call window.
+// Protobuf zero decodes old CDRs as unknown.
+func validateAnswer(c *mediationpb.CallCdr) string {
+	at := c.GetAnsweredAtMs()
+	switch c.GetAnswerState() {
+	case mediationpb.AnswerState_ANSWER_UNKNOWN, mediationpb.AnswerState_UNANSWERED:
+		if at != 0 {
+			return "unexpected_answered_at"
+		}
+	case mediationpb.AnswerState_ANSWERED:
+		if at <= 0 {
+			return "missing_answered_at"
+		}
+		if at < c.GetStartedAtMs() || at > c.GetEndedAtMs() {
+			return "answered_at_out_of_range"
+		}
+	default:
+		return "unknown_answer_state"
+	}
 	return ""
+}
+
+func answerStateName(s mediationpb.AnswerState) string {
+	switch s {
+	case mediationpb.AnswerState_ANSWERED:
+		return answerAnswered
+	case mediationpb.AnswerState_UNANSWERED:
+		return answerUnanswered
+	}
+	return answerUnknown
 }
 
 func (i *Ingester) Handle(ctx context.Context, rec *kgo.Record) error {
@@ -75,6 +108,8 @@ func (i *Ingester) rate(ctx context.Context, c *mediationpb.CallCdr) (CdrRow, er
 		ChargedSeconds: c.GetChargedSeconds(),
 		EndReason:      c.GetEndReason(),
 		TrunkID:        c.GetTrunkId(),
+		AnswerState:    answerStateName(c.GetAnswerState()),
+		AnsweredAt:     time.UnixMilli(c.GetAnsweredAtMs()).UTC(),
 	}
 	resp, err := i.cat.GetRate(ctx, &cataloguepb.GetRateRequest{Destination: c.GetDestination()})
 	if err != nil {

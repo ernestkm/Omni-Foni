@@ -10,20 +10,37 @@ import (
 
 	mediationpb "omnifoni/mediation/gen/mediationpb"
 	"omnifoni/observability"
+	pb "omnifoni/switching/gen/switchingpb"
 )
 
-// buildCDR derives the final call detail record from a finished call.
+// buildCDR derives the final call detail record from one locked call snapshot.
 func buildCDR(c *call, endReason string, chargedSeconds int64, endedAt time.Time) *mediationpb.CallCdr {
+	c.mu.Lock()
+	id, accountID, destination, cli := c.id, c.accountID, c.destination, c.cli
+	start, trunkID := c.start, c.trunkID
+	answerState, answeredAt := c.answerState, c.answeredAt
+	if c.stopping {
+		endReason = c.terminalReason
+		answerState = c.terminalState
+	}
+	c.mu.Unlock()
+
+	var answeredAtMs int64
+	if answerState == pb.AnswerState_ANSWERED && !answeredAt.IsZero() {
+		answeredAtMs = answeredAt.UnixMilli()
+	}
 	return &mediationpb.CallCdr{
-		CallId:         c.id,
-		AccountId:      c.accountID,
-		Destination:    c.destination,
-		Cli:            c.cli,
-		StartedAtMs:    c.start.UnixMilli(),
+		CallId:         id,
+		AccountId:      accountID,
+		Destination:    destination,
+		Cli:            cli,
+		StartedAtMs:    start.UnixMilli(),
 		EndedAtMs:      endedAt.UnixMilli(),
 		ChargedSeconds: chargedSeconds,
 		EndReason:      endReason,
-		TrunkId:        c.trunkID,
+		TrunkId:        trunkID,
+		AnswerState:    mediationpb.AnswerState(answerState),
+		AnsweredAtMs:   answeredAtMs,
 	}
 }
 

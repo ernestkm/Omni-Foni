@@ -10,6 +10,8 @@ option go_package = "omnifoni/switching/gen/switchingpb";
 service Switching {
   // Starts a call: authorizes with Charging, then decrements live.
   rpc StartCall(StartCallRequest) returns (StartCallResponse);
+  // Confirms an answered call attempt; replays preserve the first timestamp.
+  rpc AnswerCall(AnswerCallRequest) returns (AnswerCallResponse);
   // Ends a call and releases the OCS reservation.
   rpc StopCall(StopCallRequest) returns (StopCallResponse);
   // Server-streamed lifecycle events for one call, replayed from the start.
@@ -37,8 +39,26 @@ message StartCallResponse {
   string target_uri = 6;
 }
 
+enum AnswerState {
+  ANSWER_UNKNOWN = 0;
+  ANSWERED = 1;
+  UNANSWERED = 2;
+}
+
+message AnswerCallRequest {
+  string call_id = 1;
+  int64 answered_at_ms = 2; // zero uses the switching receive time
+}
+
+message AnswerCallResponse {
+  bool answered = 1;
+  bool already_answered = 2;
+}
+
 message StopCallRequest {
   string call_id = 1;
+  string reason = 2; // empty preserves normal
+  AnswerState answer_state = 3; // unknown preserves the current answer state
 }
 
 message StopCallResponse {
@@ -52,7 +72,7 @@ message CallEventsRequest {
 message CallEvent {
   string call_id = 1;
   Type type = 2;
-  string reason = 3; // terminated: balance_exhausted | ocs_unavailable
+  string reason = 3; // terminal reason: normal | balance_exhausted | ocs_unavailable | cancelled | no_answer | busy | failed
   int64 charged_seconds = 4;
 
   enum Type {
@@ -60,6 +80,7 @@ message CallEvent {
     STARTED = 1;
     TERMINATED = 2;
     RELEASED = 3;
+    ANSWERED = 4;
   }
 }
 

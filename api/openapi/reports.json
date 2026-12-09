@@ -1345,7 +1345,11 @@
           "trunk_id",
           "rate_per_sec",
           "amount_minor",
-          "rate_missing"
+          "rate_missing",
+          "answer_state",
+          "answered_at_ms",
+          "pdd_ms",
+          "acd_seconds"
         ],
         "properties": {
           "call_id": {
@@ -1388,6 +1392,31 @@
           },
           "rate_missing": {
             "type": "boolean"
+          },
+          "answer_state": {
+            "type": "string",
+            "description": "unknown | answered | unanswered"
+          },
+          "answered_at_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Answer timestamp in milliseconds; 0 when unavailable"
+          },
+          "pdd_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Post-dial delay; answered rows only"
+          },
+          "acd_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Answered-call duration floored to seconds; answered rows only"
           }
         }
       },

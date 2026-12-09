@@ -63,6 +63,76 @@ func testRow(id, acct, dest, trunk, reason string, start time.Time, secs, amount
 		StartedAt: start, EndedAt: start.Add(time.Duration(secs) * time.Second),
 		ChargedSeconds: secs, EndReason: reason, TrunkID: trunk,
 		RatePerSec: "0.012345", AmountMinor: amount,
+		AnswerState: answerUnknown,
+	}
+}
+
+func TestMigrateAddsAnswerColumnsIdempotently(t *testing.T) {
+	ctx := context.Background()
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var n uint64
+	if err := store.db.QueryRow(ctx, `SELECT count() FROM system.columns
+		WHERE database = 'reports' AND table = 'cdrs'
+		AND name IN ('answer_state', 'answered_at')`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 {
+		t.Fatalf("answer columns = %d, want 2", n)
+	}
+}
+
+func TestHistoricalRowsReadUnknown(t *testing.T) {
+	reset(t)
+	start := time.Date(2026, 11, 10, 9, 0, 0, 0, time.UTC)
+	// A pre-slice writer never named the answer columns; the ALTER defaults must
+	// fill them on read.
+	if err := store.db.Exec(context.Background(), `INSERT INTO reports.cdrs
+		(call_id, account_id, destination, cli, started_at, ended_at, charged_seconds,
+		 end_reason, trunk_id, rate_per_sec, amount_minor, rate_missing)
+		VALUES ('legacy-1', 'a1', '27820009', '2721000',
+		 toDateTime64(?, 3, 'UTC'), toDateTime64(?, 3, 'UTC'),
+		 60, 'normal', 'trunk-1', 0.010000, 10, false)`, start, start.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := store.ListCdrs(context.Background(),
+		Filter{AccountIDs: []string{"a1"}, From: start.Add(-time.Hour), To: start.Add(time.Hour)}, 10, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("rows = %d, want 1", len(rows))
+	}
+	if rows[0].AnswerState != answerUnknown {
+		t.Fatalf("answer_state = %q, want unknown", rows[0].AnswerState)
+	}
+	if rows[0].AnsweredAt.UnixMilli() != 0 {
+		t.Fatalf("answered_at = %d, want 0", rows[0].AnsweredAt.UnixMilli())
+	}
+}
+
+func TestInsertCopiesAnswerFields(t *testing.T) {
+	reset(t)
+	start := time.Date(2026, 11, 10, 9, 0, 0, 0, time.UTC)
+	r := testRow("ans-1", "a1", "27820001", "trunk-1", "normal", start, 60, 10)
+	r.AnswerState = answerAnswered
+	r.AnsweredAt = start.Add(5 * time.Second)
+	seed(t, r)
+
+	rows, err := store.ListCdrs(context.Background(),
+		Filter{AccountIDs: []string{"a1"}, From: start.Add(-time.Hour), To: start.Add(time.Hour)}, 10, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("rows = %d, want 1", len(rows))
+	}
+	if rows[0].AnswerState != answerAnswered || !rows[0].AnsweredAt.Equal(r.AnsweredAt) {
+		t.Fatalf("row = %+v, want answered at %v", rows[0], r.AnsweredAt)
 	}
 }
 

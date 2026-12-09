@@ -242,6 +242,7 @@ func streamCSV(w http.ResponseWriter, r *http.Request, report string, header []s
 var cdrCSVHeader = []string{
 	"call_id", "account_id", "destination", "cli", "started_at_ms", "ended_at_ms",
 	"charged_seconds", "end_reason", "trunk_id", "rate_per_sec", "amount_minor", "rate_missing",
+	"answer_state", "answered_at_ms", "pdd_ms", "acd_seconds",
 }
 
 type cdrJSON struct {
@@ -257,6 +258,10 @@ type cdrJSON struct {
 	RatePerSec     string `json:"rate_per_sec"`
 	AmountMinor    int64  `json:"amount_minor"`
 	RateMissing    bool   `json:"rate_missing"`
+	AnswerState    string `json:"answer_state"`
+	AnsweredAtMS   int64  `json:"answered_at_ms"`
+	PddMS          *int64 `json:"pdd_ms"`
+	AcdSeconds     *int64 `json:"acd_seconds"`
 }
 
 type listJSON struct {
@@ -362,6 +367,8 @@ func (h *httpServer) ListCdrs(w http.ResponseWriter, r *http.Request) {
 			CLI: c.GetCli(), StartedAtMS: c.GetStartedAtMs(), EndedAtMS: c.GetEndedAtMs(),
 			ChargedSeconds: c.GetChargedSeconds(), EndReason: c.GetEndReason(), TrunkID: c.GetTrunkId(),
 			RatePerSec: c.GetRatePerSec(), AmountMinor: c.GetAmountMinor(), RateMissing: c.GetRateMissing(),
+			AnswerState: c.GetAnswerState(), AnsweredAtMS: c.GetAnsweredAtMs(),
+			PddMS: c.PddMs, AcdSeconds: c.AcdSeconds,
 		})
 	}
 	writeJSON(w, http.StatusOK, out)

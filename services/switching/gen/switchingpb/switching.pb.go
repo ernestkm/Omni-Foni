@@ -21,6 +21,55 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type AnswerState int32
+
+const (
+	AnswerState_ANSWER_UNKNOWN AnswerState = 0
+	AnswerState_ANSWERED       AnswerState = 1
+	AnswerState_UNANSWERED     AnswerState = 2
+)
+
+// Enum value maps for AnswerState.
+var (
+	AnswerState_name = map[int32]string{
+		0: "ANSWER_UNKNOWN",
+		1: "ANSWERED",
+		2: "UNANSWERED",
+	}
+	AnswerState_value = map[string]int32{
+		"ANSWER_UNKNOWN": 0,
+		"ANSWERED":       1,
+		"UNANSWERED":     2,
+	}
+)
+
+func (x AnswerState) Enum() *AnswerState {
+	p := new(AnswerState)
+	*p = x
+	return p
+}
+
+func (x AnswerState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AnswerState) Descriptor() protoreflect.EnumDescriptor {
+	return file_switching_v1_switching_proto_enumTypes[0].Descriptor()
+}
+
+func (AnswerState) Type() protoreflect.EnumType {
+	return &file_switching_v1_switching_proto_enumTypes[0]
+}
+
+func (x AnswerState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AnswerState.Descriptor instead.
+func (AnswerState) EnumDescriptor() ([]byte, []int) {
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{0}
+}
+
 type CallEvent_Type int32
 
 const (
@@ -28,6 +77,7 @@ const (
 	CallEvent_STARTED          CallEvent_Type = 1
 	CallEvent_TERMINATED       CallEvent_Type = 2
 	CallEvent_RELEASED         CallEvent_Type = 3
+	CallEvent_ANSWERED         CallEvent_Type = 4
 )
 
 // Enum value maps for CallEvent_Type.
@@ -37,12 +87,14 @@ var (
 		1: "STARTED",
 		2: "TERMINATED",
 		3: "RELEASED",
+		4: "ANSWERED",
 	}
 	CallEvent_Type_value = map[string]int32{
 		"TYPE_UNSPECIFIED": 0,
 		"STARTED":          1,
 		"TERMINATED":       2,
 		"RELEASED":         3,
+		"ANSWERED":         4,
 	}
 )
 
@@ -57,11 +109,11 @@ func (x CallEvent_Type) String() string {
 }
 
 func (CallEvent_Type) Descriptor() protoreflect.EnumDescriptor {
-	return file_switching_v1_switching_proto_enumTypes[0].Descriptor()
+	return file_switching_v1_switching_proto_enumTypes[1].Descriptor()
 }
 
 func (CallEvent_Type) Type() protoreflect.EnumType {
-	return &file_switching_v1_switching_proto_enumTypes[0]
+	return &file_switching_v1_switching_proto_enumTypes[1]
 }
 
 func (x CallEvent_Type) Number() protoreflect.EnumNumber {
@@ -70,7 +122,7 @@ func (x CallEvent_Type) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CallEvent_Type.Descriptor instead.
 func (CallEvent_Type) EnumDescriptor() ([]byte, []int) {
-	return file_switching_v1_switching_proto_rawDescGZIP(), []int{5, 0}
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{7, 0}
 }
 
 type StartCallRequest struct {
@@ -228,16 +280,122 @@ func (x *StartCallResponse) GetTargetUri() string {
 	return ""
 }
 
+type AnswerCallRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CallId        string                 `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	AnsweredAtMs  int64                  `protobuf:"varint,2,opt,name=answered_at_ms,json=answeredAtMs,proto3" json:"answered_at_ms,omitempty"` // zero uses the switching receive time
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerCallRequest) Reset() {
+	*x = AnswerCallRequest{}
+	mi := &file_switching_v1_switching_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerCallRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerCallRequest) ProtoMessage() {}
+
+func (x *AnswerCallRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_switching_v1_switching_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerCallRequest.ProtoReflect.Descriptor instead.
+func (*AnswerCallRequest) Descriptor() ([]byte, []int) {
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AnswerCallRequest) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+func (x *AnswerCallRequest) GetAnsweredAtMs() int64 {
+	if x != nil {
+		return x.AnsweredAtMs
+	}
+	return 0
+}
+
+type AnswerCallResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Answered        bool                   `protobuf:"varint,1,opt,name=answered,proto3" json:"answered,omitempty"`
+	AlreadyAnswered bool                   `protobuf:"varint,2,opt,name=already_answered,json=alreadyAnswered,proto3" json:"already_answered,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *AnswerCallResponse) Reset() {
+	*x = AnswerCallResponse{}
+	mi := &file_switching_v1_switching_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerCallResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerCallResponse) ProtoMessage() {}
+
+func (x *AnswerCallResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_switching_v1_switching_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerCallResponse.ProtoReflect.Descriptor instead.
+func (*AnswerCallResponse) Descriptor() ([]byte, []int) {
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *AnswerCallResponse) GetAnswered() bool {
+	if x != nil {
+		return x.Answered
+	}
+	return false
+}
+
+func (x *AnswerCallResponse) GetAlreadyAnswered() bool {
+	if x != nil {
+		return x.AlreadyAnswered
+	}
+	return false
+}
+
 type StopCallRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CallId        string                 `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`                                                             // empty preserves normal
+	AnswerState   AnswerState            `protobuf:"varint,3,opt,name=answer_state,json=answerState,proto3,enum=switching.v1.AnswerState" json:"answer_state,omitempty"` // unknown preserves the current answer state
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StopCallRequest) Reset() {
 	*x = StopCallRequest{}
-	mi := &file_switching_v1_switching_proto_msgTypes[2]
+	mi := &file_switching_v1_switching_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -249,7 +407,7 @@ func (x *StopCallRequest) String() string {
 func (*StopCallRequest) ProtoMessage() {}
 
 func (x *StopCallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_switching_v1_switching_proto_msgTypes[2]
+	mi := &file_switching_v1_switching_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -262,7 +420,7 @@ func (x *StopCallRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopCallRequest.ProtoReflect.Descriptor instead.
 func (*StopCallRequest) Descriptor() ([]byte, []int) {
-	return file_switching_v1_switching_proto_rawDescGZIP(), []int{2}
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *StopCallRequest) GetCallId() string {
@@ -270,6 +428,20 @@ func (x *StopCallRequest) GetCallId() string {
 		return x.CallId
 	}
 	return ""
+}
+
+func (x *StopCallRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *StopCallRequest) GetAnswerState() AnswerState {
+	if x != nil {
+		return x.AnswerState
+	}
+	return AnswerState_ANSWER_UNKNOWN
 }
 
 type StopCallResponse struct {
@@ -281,7 +453,7 @@ type StopCallResponse struct {
 
 func (x *StopCallResponse) Reset() {
 	*x = StopCallResponse{}
-	mi := &file_switching_v1_switching_proto_msgTypes[3]
+	mi := &file_switching_v1_switching_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -293,7 +465,7 @@ func (x *StopCallResponse) String() string {
 func (*StopCallResponse) ProtoMessage() {}
 
 func (x *StopCallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_switching_v1_switching_proto_msgTypes[3]
+	mi := &file_switching_v1_switching_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -306,7 +478,7 @@ func (x *StopCallResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopCallResponse.ProtoReflect.Descriptor instead.
 func (*StopCallResponse) Descriptor() ([]byte, []int) {
-	return file_switching_v1_switching_proto_rawDescGZIP(), []int{3}
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *StopCallResponse) GetStopped() bool {
@@ -325,7 +497,7 @@ type CallEventsRequest struct {
 
 func (x *CallEventsRequest) Reset() {
 	*x = CallEventsRequest{}
-	mi := &file_switching_v1_switching_proto_msgTypes[4]
+	mi := &file_switching_v1_switching_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -337,7 +509,7 @@ func (x *CallEventsRequest) String() string {
 func (*CallEventsRequest) ProtoMessage() {}
 
 func (x *CallEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_switching_v1_switching_proto_msgTypes[4]
+	mi := &file_switching_v1_switching_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -350,7 +522,7 @@ func (x *CallEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallEventsRequest.ProtoReflect.Descriptor instead.
 func (*CallEventsRequest) Descriptor() ([]byte, []int) {
-	return file_switching_v1_switching_proto_rawDescGZIP(), []int{4}
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CallEventsRequest) GetCallId() string {
@@ -364,7 +536,7 @@ type CallEvent struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	CallId         string                 `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
 	Type           CallEvent_Type         `protobuf:"varint,2,opt,name=type,proto3,enum=switching.v1.CallEvent_Type" json:"type,omitempty"`
-	Reason         string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"` // terminated: balance_exhausted | ocs_unavailable
+	Reason         string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"` // terminal reason: normal | balance_exhausted | ocs_unavailable | cancelled | no_answer | busy | failed
 	ChargedSeconds int64                  `protobuf:"varint,4,opt,name=charged_seconds,json=chargedSeconds,proto3" json:"charged_seconds,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -372,7 +544,7 @@ type CallEvent struct {
 
 func (x *CallEvent) Reset() {
 	*x = CallEvent{}
-	mi := &file_switching_v1_switching_proto_msgTypes[5]
+	mi := &file_switching_v1_switching_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -384,7 +556,7 @@ func (x *CallEvent) String() string {
 func (*CallEvent) ProtoMessage() {}
 
 func (x *CallEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_switching_v1_switching_proto_msgTypes[5]
+	mi := &file_switching_v1_switching_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -397,7 +569,7 @@ func (x *CallEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallEvent.ProtoReflect.Descriptor instead.
 func (*CallEvent) Descriptor() ([]byte, []int) {
-	return file_switching_v1_switching_proto_rawDescGZIP(), []int{5}
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CallEvent) GetCallId() string {
@@ -437,7 +609,7 @@ type ListLiveCallsRequest struct {
 
 func (x *ListLiveCallsRequest) Reset() {
 	*x = ListLiveCallsRequest{}
-	mi := &file_switching_v1_switching_proto_msgTypes[6]
+	mi := &file_switching_v1_switching_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -449,7 +621,7 @@ func (x *ListLiveCallsRequest) String() string {
 func (*ListLiveCallsRequest) ProtoMessage() {}
 
 func (x *ListLiveCallsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_switching_v1_switching_proto_msgTypes[6]
+	mi := &file_switching_v1_switching_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -462,7 +634,7 @@ func (x *ListLiveCallsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLiveCallsRequest.ProtoReflect.Descriptor instead.
 func (*ListLiveCallsRequest) Descriptor() ([]byte, []int) {
-	return file_switching_v1_switching_proto_rawDescGZIP(), []int{6}
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListLiveCallsRequest) GetAccountIds() []string {
@@ -490,7 +662,7 @@ type LiveCall struct {
 
 func (x *LiveCall) Reset() {
 	*x = LiveCall{}
-	mi := &file_switching_v1_switching_proto_msgTypes[7]
+	mi := &file_switching_v1_switching_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -502,7 +674,7 @@ func (x *LiveCall) String() string {
 func (*LiveCall) ProtoMessage() {}
 
 func (x *LiveCall) ProtoReflect() protoreflect.Message {
-	mi := &file_switching_v1_switching_proto_msgTypes[7]
+	mi := &file_switching_v1_switching_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -515,7 +687,7 @@ func (x *LiveCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LiveCall.ProtoReflect.Descriptor instead.
 func (*LiveCall) Descriptor() ([]byte, []int) {
-	return file_switching_v1_switching_proto_rawDescGZIP(), []int{7}
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *LiveCall) GetCallId() string {
@@ -597,7 +769,7 @@ type ListLiveCallsResponse struct {
 
 func (x *ListLiveCallsResponse) Reset() {
 	*x = ListLiveCallsResponse{}
-	mi := &file_switching_v1_switching_proto_msgTypes[8]
+	mi := &file_switching_v1_switching_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -609,7 +781,7 @@ func (x *ListLiveCallsResponse) String() string {
 func (*ListLiveCallsResponse) ProtoMessage() {}
 
 func (x *ListLiveCallsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_switching_v1_switching_proto_msgTypes[8]
+	mi := &file_switching_v1_switching_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -622,7 +794,7 @@ func (x *ListLiveCallsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLiveCallsResponse.ProtoReflect.Descriptor instead.
 func (*ListLiveCallsResponse) Descriptor() ([]byte, []int) {
-	return file_switching_v1_switching_proto_rawDescGZIP(), []int{8}
+	return file_switching_v1_switching_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListLiveCallsResponse) GetCalls() []*LiveCall {
@@ -652,24 +824,33 @@ const file_switching_v1_switching_proto_rawDesc = "" +
 	"\vmax_seconds\x18\x05 \x01(\x03R\n" +
 	"maxSeconds\x12\x1d\n" +
 	"\n" +
-	"target_uri\x18\x06 \x01(\tR\ttargetUri\"*\n" +
+	"target_uri\x18\x06 \x01(\tR\ttargetUri\"R\n" +
+	"\x11AnswerCallRequest\x12\x17\n" +
+	"\acall_id\x18\x01 \x01(\tR\x06callId\x12$\n" +
+	"\x0eanswered_at_ms\x18\x02 \x01(\x03R\fansweredAtMs\"[\n" +
+	"\x12AnswerCallResponse\x12\x1a\n" +
+	"\banswered\x18\x01 \x01(\bR\banswered\x12)\n" +
+	"\x10already_answered\x18\x02 \x01(\bR\x0falreadyAnswered\"\x80\x01\n" +
 	"\x0fStopCallRequest\x12\x17\n" +
-	"\acall_id\x18\x01 \x01(\tR\x06callId\",\n" +
+	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12<\n" +
+	"\fanswer_state\x18\x03 \x01(\x0e2\x19.switching.v1.AnswerStateR\vanswerState\",\n" +
 	"\x10StopCallResponse\x12\x18\n" +
 	"\astopped\x18\x01 \x01(\bR\astopped\",\n" +
 	"\x11CallEventsRequest\x12\x17\n" +
-	"\acall_id\x18\x01 \x01(\tR\x06callId\"\xe0\x01\n" +
+	"\acall_id\x18\x01 \x01(\tR\x06callId\"\xee\x01\n" +
 	"\tCallEvent\x12\x17\n" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x120\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x1c.switching.v1.CallEvent.TypeR\x04type\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12'\n" +
-	"\x0fcharged_seconds\x18\x04 \x01(\x03R\x0echargedSeconds\"G\n" +
+	"\x0fcharged_seconds\x18\x04 \x01(\x03R\x0echargedSeconds\"U\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\v\n" +
 	"\aSTARTED\x10\x01\x12\x0e\n" +
 	"\n" +
 	"TERMINATED\x10\x02\x12\f\n" +
-	"\bRELEASED\x10\x03\"7\n" +
+	"\bRELEASED\x10\x03\x12\f\n" +
+	"\bANSWERED\x10\x04\"7\n" +
 	"\x14ListLiveCallsRequest\x12\x1f\n" +
 	"\vaccount_ids\x18\x01 \x03(\tR\n" +
 	"accountIds\"\xc7\x02\n" +
@@ -689,9 +870,16 @@ const file_switching_v1_switching_proto_rawDesc = "" +
 	"\x0fcharged_seconds\x18\n" +
 	" \x01(\x03R\x0echargedSeconds\"E\n" +
 	"\x15ListLiveCallsResponse\x12,\n" +
-	"\x05calls\x18\x01 \x03(\v2\x16.switching.v1.LiveCallR\x05calls2\xc8\x02\n" +
+	"\x05calls\x18\x01 \x03(\v2\x16.switching.v1.LiveCallR\x05calls*?\n" +
+	"\vAnswerState\x12\x12\n" +
+	"\x0eANSWER_UNKNOWN\x10\x00\x12\f\n" +
+	"\bANSWERED\x10\x01\x12\x0e\n" +
+	"\n" +
+	"UNANSWERED\x10\x022\x99\x03\n" +
 	"\tSwitching\x12L\n" +
-	"\tStartCall\x12\x1e.switching.v1.StartCallRequest\x1a\x1f.switching.v1.StartCallResponse\x12I\n" +
+	"\tStartCall\x12\x1e.switching.v1.StartCallRequest\x1a\x1f.switching.v1.StartCallResponse\x12O\n" +
+	"\n" +
+	"AnswerCall\x12\x1f.switching.v1.AnswerCallRequest\x1a .switching.v1.AnswerCallResponse\x12I\n" +
 	"\bStopCall\x12\x1d.switching.v1.StopCallRequest\x1a\x1e.switching.v1.StopCallResponse\x12H\n" +
 	"\n" +
 	"CallEvents\x12\x1f.switching.v1.CallEventsRequest\x1a\x17.switching.v1.CallEvent0\x01\x12X\n" +
@@ -709,36 +897,42 @@ func file_switching_v1_switching_proto_rawDescGZIP() []byte {
 	return file_switching_v1_switching_proto_rawDescData
 }
 
-var file_switching_v1_switching_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_switching_v1_switching_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_switching_v1_switching_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_switching_v1_switching_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_switching_v1_switching_proto_goTypes = []any{
-	(CallEvent_Type)(0),           // 0: switching.v1.CallEvent.Type
-	(*StartCallRequest)(nil),      // 1: switching.v1.StartCallRequest
-	(*StartCallResponse)(nil),     // 2: switching.v1.StartCallResponse
-	(*StopCallRequest)(nil),       // 3: switching.v1.StopCallRequest
-	(*StopCallResponse)(nil),      // 4: switching.v1.StopCallResponse
-	(*CallEventsRequest)(nil),     // 5: switching.v1.CallEventsRequest
-	(*CallEvent)(nil),             // 6: switching.v1.CallEvent
-	(*ListLiveCallsRequest)(nil),  // 7: switching.v1.ListLiveCallsRequest
-	(*LiveCall)(nil),              // 8: switching.v1.LiveCall
-	(*ListLiveCallsResponse)(nil), // 9: switching.v1.ListLiveCallsResponse
+	(AnswerState)(0),              // 0: switching.v1.AnswerState
+	(CallEvent_Type)(0),           // 1: switching.v1.CallEvent.Type
+	(*StartCallRequest)(nil),      // 2: switching.v1.StartCallRequest
+	(*StartCallResponse)(nil),     // 3: switching.v1.StartCallResponse
+	(*AnswerCallRequest)(nil),     // 4: switching.v1.AnswerCallRequest
+	(*AnswerCallResponse)(nil),    // 5: switching.v1.AnswerCallResponse
+	(*StopCallRequest)(nil),       // 6: switching.v1.StopCallRequest
+	(*StopCallResponse)(nil),      // 7: switching.v1.StopCallResponse
+	(*CallEventsRequest)(nil),     // 8: switching.v1.CallEventsRequest
+	(*CallEvent)(nil),             // 9: switching.v1.CallEvent
+	(*ListLiveCallsRequest)(nil),  // 10: switching.v1.ListLiveCallsRequest
+	(*LiveCall)(nil),              // 11: switching.v1.LiveCall
+	(*ListLiveCallsResponse)(nil), // 12: switching.v1.ListLiveCallsResponse
 }
 var file_switching_v1_switching_proto_depIdxs = []int32{
-	0, // 0: switching.v1.CallEvent.type:type_name -> switching.v1.CallEvent.Type
-	8, // 1: switching.v1.ListLiveCallsResponse.calls:type_name -> switching.v1.LiveCall
-	1, // 2: switching.v1.Switching.StartCall:input_type -> switching.v1.StartCallRequest
-	3, // 3: switching.v1.Switching.StopCall:input_type -> switching.v1.StopCallRequest
-	5, // 4: switching.v1.Switching.CallEvents:input_type -> switching.v1.CallEventsRequest
-	7, // 5: switching.v1.Switching.ListLiveCalls:input_type -> switching.v1.ListLiveCallsRequest
-	2, // 6: switching.v1.Switching.StartCall:output_type -> switching.v1.StartCallResponse
-	4, // 7: switching.v1.Switching.StopCall:output_type -> switching.v1.StopCallResponse
-	6, // 8: switching.v1.Switching.CallEvents:output_type -> switching.v1.CallEvent
-	9, // 9: switching.v1.Switching.ListLiveCalls:output_type -> switching.v1.ListLiveCallsResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0,  // 0: switching.v1.StopCallRequest.answer_state:type_name -> switching.v1.AnswerState
+	1,  // 1: switching.v1.CallEvent.type:type_name -> switching.v1.CallEvent.Type
+	11, // 2: switching.v1.ListLiveCallsResponse.calls:type_name -> switching.v1.LiveCall
+	2,  // 3: switching.v1.Switching.StartCall:input_type -> switching.v1.StartCallRequest
+	4,  // 4: switching.v1.Switching.AnswerCall:input_type -> switching.v1.AnswerCallRequest
+	6,  // 5: switching.v1.Switching.StopCall:input_type -> switching.v1.StopCallRequest
+	8,  // 6: switching.v1.Switching.CallEvents:input_type -> switching.v1.CallEventsRequest
+	10, // 7: switching.v1.Switching.ListLiveCalls:input_type -> switching.v1.ListLiveCallsRequest
+	3,  // 8: switching.v1.Switching.StartCall:output_type -> switching.v1.StartCallResponse
+	5,  // 9: switching.v1.Switching.AnswerCall:output_type -> switching.v1.AnswerCallResponse
+	7,  // 10: switching.v1.Switching.StopCall:output_type -> switching.v1.StopCallResponse
+	9,  // 11: switching.v1.Switching.CallEvents:output_type -> switching.v1.CallEvent
+	12, // 12: switching.v1.Switching.ListLiveCalls:output_type -> switching.v1.ListLiveCallsResponse
+	8,  // [8:13] is the sub-list for method output_type
+	3,  // [3:8] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_switching_v1_switching_proto_init() }
@@ -751,8 +945,8 @@ func file_switching_v1_switching_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_switching_v1_switching_proto_rawDesc), len(file_switching_v1_switching_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   9,
+			NumEnums:      2,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -322,11 +322,11 @@ func TestHTTPCSVCDRsAndSummary(t *testing.T) {
 	if len(lines) != 3 {
 		t.Fatalf("lines = %d (%q)", len(lines), body)
 	}
-	wantHeader := "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing"
+	wantHeader := "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing,answer_state,answered_at_ms,pdd_ms,acd_seconds"
 	if lines[0] != wantHeader {
 		t.Fatalf("header = %q", lines[0])
 	}
-	if !strings.HasPrefix(lines[1], "csv2,a1,27820002,") || !strings.HasSuffix(lines[1], ",5,false") {
+	if !strings.HasPrefix(lines[1], "csv2,a1,27820002,") || !strings.HasSuffix(lines[1], ",5,false,unknown,0,,") {
 		t.Fatalf("row = %q", lines[1])
 	}
 
@@ -350,6 +350,51 @@ func TestHTTPCSVCDRsAndSummary(t *testing.T) {
 
 	if code, _, _ := getRaw(t, srv.URL+"/reports/cdrs?"+window+"&format=bogus", "reseller"); code != http.StatusBadRequest {
 		t.Fatalf("bogus format = %d, want 400", code)
+	}
+}
+
+func TestHTTPCdrAnswerFields(t *testing.T) {
+	reset(t)
+	day := time.Date(2026, 11, 17, 8, 0, 0, 0, time.UTC)
+	ans := testRow("ans-http", "a1", "27820001", "trunk-1", "normal", day, 60, 10)
+	ans.AnswerState = answerAnswered
+	ans.AnsweredAt = day.Add(5 * time.Second)
+	unk := testRow("unk-http", "a1", "27820002", "trunk-1", "normal", day.Add(time.Minute), 10, 0)
+	seed(t, ans, unk)
+	srv := facade(t)
+	q := "from=2026-11-17&to=2026-11-18"
+
+	code, body := get(t, srv.URL+"/reports/cdrs?"+q, "reseller")
+	if code != http.StatusOK {
+		t.Fatalf("json = %d (%v)", code, body)
+	}
+	byID := map[string]map[string]any{}
+	for _, raw := range body["cdrs"].([]any) {
+		c := raw.(map[string]any)
+		byID[c["call_id"].(string)] = c
+	}
+	a := byID["ans-http"]
+	if a["answer_state"] != "answered" || a["answered_at_ms"].(float64) != float64(ans.AnsweredAt.UnixMilli()) ||
+		a["pdd_ms"].(float64) != 5000 || a["acd_seconds"].(float64) != 55 {
+		t.Fatalf("answered json = %v", a)
+	}
+	u := byID["unk-http"]
+	if u["answer_state"] != "unknown" || u["answered_at_ms"].(float64) != 0 ||
+		u["pdd_ms"] != nil || u["acd_seconds"] != nil {
+		t.Fatalf("unknown json = %v, want null timings", u)
+	}
+
+	code, _, csv := getRaw(t, srv.URL+"/reports/cdrs?"+q+"&format=csv", "reseller")
+	if code != http.StatusOK {
+		t.Fatalf("csv = %d (%s)", code, csv)
+	}
+	lines := strings.Split(strings.TrimSpace(csv), "\n")
+	if !strings.HasSuffix(lines[1], ",false,unknown,0,,") {
+		t.Fatalf("unknown csv row = %q", lines[1])
+	}
+	wantSuffix := fmt.Sprintf(",false,answered,%d,5000,55", ans.AnsweredAt.UnixMilli())
+	if !strings.HasSuffix(lines[2], wantSuffix) {
+		t.Fatalf("answered csv row = %q, want suffix %q", lines[2], wantSuffix)
 	}
 }
 

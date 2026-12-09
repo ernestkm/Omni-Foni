@@ -13,7 +13,17 @@ func cdrCSVRow(c *pb.Cdr) []string {
 		strconv.FormatInt(c.GetChargedSeconds(), 10), c.GetEndReason(), c.GetTrunkId(),
 		c.GetRatePerSec(), strconv.FormatInt(c.GetAmountMinor(), 10),
 		strconv.FormatBool(c.GetRateMissing()),
+		c.GetAnswerState(), strconv.FormatInt(c.GetAnsweredAtMs(), 10),
+		optionalInt64(c.PddMs), optionalInt64(c.AcdSeconds),
 	}
+}
+
+// optionalInt64 renders an absent timing as an empty CSV field, never zero.
+func optionalInt64(v *int64) string {
+	if v == nil {
+		return ""
+	}
+	return strconv.FormatInt(*v, 10)
 }
 
 func summaryCSVRow(r *pb.SummaryRow) []string {

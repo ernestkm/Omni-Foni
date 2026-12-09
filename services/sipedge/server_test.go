@@ -44,12 +44,17 @@ func TestSipCode(t *testing.T) {
 type fakeFacade struct {
 	started           startReq
 	stopped           []string
+	stopOutcomes      []stopOutcome
 	startRes          startResp
 	startErr          error
 	starts            int
 	stopErr           error
 	stopCalls         int
 	stopAlreadyAbsent bool
+	answerAnswered    bool
+	answerErr         error
+	answerCalls       int
+	answeredAt        []int64
 }
 
 func (f *fakeFacade) start(ctx context.Context, req startReq) (startResp, error) {
@@ -57,13 +62,19 @@ func (f *fakeFacade) start(ctx context.Context, req startReq) (startResp, error)
 	f.started = req
 	return f.startRes, f.startErr
 }
-func (f *fakeFacade) stop(ctx context.Context, id string) (bool, error) {
+func (f *fakeFacade) stop(ctx context.Context, id string, out stopOutcome) (bool, error) {
 	f.stopCalls++
 	f.stopped = append(f.stopped, id)
+	f.stopOutcomes = append(f.stopOutcomes, out)
 	if f.stopErr != nil {
 		return false, f.stopErr
 	}
 	return !f.stopAlreadyAbsent, nil
+}
+func (f *fakeFacade) answer(ctx context.Context, id string, atMs int64) (bool, error) {
+	f.answerCalls++
+	f.answeredAt = append(f.answeredAt, atMs)
+	return f.answerAnswered, f.answerErr
 }
 
 func newTestSipedge(t *testing.T, facade facade) (*httptest.Server, *store) {
@@ -89,7 +100,9 @@ func (f *gatedFacade) start(context.Context, startReq) (startResp, error) {
 	return f.startRes, nil
 }
 
-func (f *gatedFacade) stop(context.Context, string) (bool, error) { return true, nil }
+func (f *gatedFacade) stop(context.Context, string, stopOutcome) (bool, error) { return true, nil }
+
+func (f *gatedFacade) answer(context.Context, string, int64) (bool, error) { return true, nil }
 
 func TestInviteAllow(t *testing.T) {
 	f := &fakeFacade{startRes: startResp{Allowed: true, CallID: "sw-1", TargetURI: "sip:gw:5060", MaxSeconds: 300}}
@@ -458,5 +471,306 @@ func TestDecisionCacheEvictsOldestWhenFull(t *testing.T) {
 	}
 	if _, ok := c.items["ci-new"]; !ok {
 		t.Fatal("new decision is missing")
+	}
+}
+
+func postText(t *testing.T, url, body string) *http.Response {
+	t.Helper()
+	resp, err := http.Post(url, "text/plain", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp
+}
+
+func inviteTracked(t *testing.T, hs *httptest.Server, ci string) {
+	t.Helper()
+	resp := postText(t, hs.URL+"/invite", ci+"|172.28.0.1|27820000000|27821110000|27821110000|7|9")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("invite %s: want 200, got %d", ci, resp.StatusCode)
+	}
+}
+
+func TestAnswerCallbackRecordsAnswer(t *testing.T) {
+	f := &fakeFacade{
+		startRes:       startResp{Allowed: true, CallID: "sw-ans", TargetURI: "sip:gw:5060", MaxSeconds: 300},
+		answerAnswered: true,
+	}
+	hs, st := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-ans")
+
+	before := time.Now().UnixMilli()
+	resp := postText(t, hs.URL+"/answer", "ci-ans")
+	resp.Body.Close()
+	after := time.Now().UnixMilli()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("want 200, got %d", resp.StatusCode)
+	}
+	if f.answerCalls != 1 {
+		t.Fatalf("want one answer call, got %d", f.answerCalls)
+	}
+	if len(f.answeredAt) != 1 || f.answeredAt[0] < before || f.answeredAt[0] > after {
+		t.Fatalf("answer timestamp %v outside receive window [%d,%d]", f.answeredAt, before, after)
+	}
+	e, ok := st.get("ci-ans")
+	if !ok || !e.answered || e.answerUnknown {
+		t.Fatalf("answer not recorded: %+v (tracked=%t)", e, ok)
+	}
+}
+
+func TestAnswerReplayIsIdempotent(t *testing.T) {
+	f := &fakeFacade{
+		startRes:       startResp{Allowed: true, CallID: "sw-replay", TargetURI: "sip:gw:5060", MaxSeconds: 300},
+		answerAnswered: true,
+	}
+	hs, st := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-answer-replay")
+
+	for range 2 {
+		resp := postText(t, hs.URL+"/answer", "ci-answer-replay")
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("want 200, got %d", resp.StatusCode)
+		}
+	}
+	if f.answerCalls != 1 {
+		t.Fatalf("duplicate answer callback must not re-call switching, got %d", f.answerCalls)
+	}
+	e, _ := st.get("ci-answer-replay")
+	if !e.answered {
+		t.Fatalf("answer replay cleared the recorded answer: %+v", e)
+	}
+}
+
+func TestAnswerCallbackOutageLeavesUnknown(t *testing.T) {
+	f := &fakeFacade{
+		startRes:  startResp{Allowed: true, CallID: "sw-outage", TargetURI: "sip:gw:5060", MaxSeconds: 300},
+		answerErr: errors.New("switching down"),
+	}
+	hs, st := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-outage")
+
+	resp := postText(t, hs.URL+"/answer", "ci-outage")
+	resp.Body.Close()
+	e, ok := st.get("ci-outage")
+	if !ok || e.answered || !e.answerUnknown {
+		t.Fatalf("answer outage must leave answer_unknown: %+v (tracked=%t)", e, ok)
+	}
+
+	resp = postText(t, hs.URL+"/bye", "BYE ci-outage")
+	resp.Body.Close()
+	if len(f.stopOutcomes) != 1 || f.stopOutcomes[0] != (stopOutcome{Reason: "normal", AnswerState: "unknown"}) {
+		t.Fatalf("BYE after answer outage must stop unknown, got %+v", f.stopOutcomes)
+	}
+}
+
+func TestByeWithoutAnswerStopsUnknown(t *testing.T) {
+	f := &fakeFacade{startRes: startResp{Allowed: true, CallID: "sw-unanswered", TargetURI: "sip:gw:5060", MaxSeconds: 300}}
+	hs, _ := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-no-answer")
+
+	resp := postText(t, hs.URL+"/bye", "BYE ci-no-answer")
+	resp.Body.Close()
+	if len(f.stopOutcomes) != 1 || f.stopOutcomes[0] != (stopOutcome{Reason: "normal", AnswerState: "unknown"}) {
+		t.Fatalf("want normal/unknown, got %+v", f.stopOutcomes)
+	}
+}
+
+func TestAnswerOutageThenCancelStaysUnknown(t *testing.T) {
+	f := &fakeFacade{
+		startRes:  startResp{Allowed: true, CallID: "sw-out-cancel", TargetURI: "sip:gw:5060", MaxSeconds: 300},
+		answerErr: errors.New("switching down"),
+	}
+	hs, _ := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-out-cancel")
+	postText(t, hs.URL+"/answer", "ci-out-cancel").Body.Close()
+
+	resp := postText(t, hs.URL+"/bye", "CANCEL ci-out-cancel")
+	resp.Body.Close()
+	want := stopOutcome{Reason: "cancelled", AnswerState: "unknown"}
+	if len(f.stopOutcomes) != 1 || f.stopOutcomes[0] != want {
+		t.Fatalf("want %+v after answer outage, got %+v", want, f.stopOutcomes)
+	}
+}
+
+func TestAnswerOutageThenFailureStaysUnknown(t *testing.T) {
+	f := &fakeFacade{
+		startRes:  startResp{Allowed: true, CallID: "sw-out-fail", TargetURI: "sip:gw:5060", MaxSeconds: 300},
+		answerErr: errors.New("switching down"),
+	}
+	hs, _ := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-out-fail")
+	postText(t, hs.URL+"/answer", "ci-out-fail").Body.Close()
+
+	resp := postText(t, hs.URL+"/failure", "ci-out-fail|486")
+	resp.Body.Close()
+	want := stopOutcome{Reason: "busy", AnswerState: "unknown"}
+	if len(f.stopOutcomes) != 1 || f.stopOutcomes[0] != want {
+		t.Fatalf("want %+v after answer outage, got %+v", want, f.stopOutcomes)
+	}
+}
+
+func TestFailureAfterConfirmedAnswerKeepsAnswered(t *testing.T) {
+	f := &fakeFacade{
+		startRes:       startResp{Allowed: true, CallID: "sw-ans-fail", TargetURI: "sip:gw:5060", MaxSeconds: 300},
+		answerAnswered: true,
+		stopErr:        errors.New("switching down"),
+	}
+	hs, st := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-ans-fail")
+	postText(t, hs.URL+"/answer", "ci-ans-fail").Body.Close()
+
+	resp := postText(t, hs.URL+"/failure", "ci-ans-fail|486")
+	resp.Body.Close()
+	want := stopOutcome{Reason: "busy", AnswerState: "unanswered"}
+	if len(f.stopOutcomes) != 1 || f.stopOutcomes[0] != want {
+		t.Fatalf("want normal failure mapping %+v, got %+v", want, f.stopOutcomes)
+	}
+	e, ok := st.get("ci-ans-fail")
+	if !ok || !e.answered || e.answerUnknown {
+		t.Fatalf("confirmed answer was lost after failure callback: %+v (tracked=%t)", e, ok)
+	}
+}
+
+func TestByeAfterAnswerStopsAnswered(t *testing.T) {
+	f := &fakeFacade{
+		startRes:       startResp{Allowed: true, CallID: "sw-answered", TargetURI: "sip:gw:5060", MaxSeconds: 300},
+		answerAnswered: true,
+	}
+	hs, _ := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-answered")
+	postText(t, hs.URL+"/answer", "ci-answered").Body.Close()
+
+	resp := postText(t, hs.URL+"/bye", "BYE ci-answered")
+	resp.Body.Close()
+	if len(f.stopOutcomes) != 1 || f.stopOutcomes[0] != (stopOutcome{Reason: "normal", AnswerState: "answered"}) {
+		t.Fatalf("want normal/answered, got %+v", f.stopOutcomes)
+	}
+}
+
+func TestCancelMapsCancelledUnanswered(t *testing.T) {
+	f := &fakeFacade{startRes: startResp{Allowed: true, CallID: "sw-cancel2", TargetURI: "sip:gw:5060", MaxSeconds: 300}}
+	hs, st := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-cancel2")
+
+	resp := postText(t, hs.URL+"/bye", "CANCEL ci-cancel2")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("want 200, got %d", resp.StatusCode)
+	}
+	if len(f.stopOutcomes) != 1 || f.stopOutcomes[0] != (stopOutcome{Reason: "cancelled", AnswerState: "unanswered"}) {
+		t.Fatalf("want cancelled/unanswered, got %+v", f.stopOutcomes)
+	}
+	if _, ok := st.get("ci-cancel2"); ok {
+		t.Fatal("cancelled call still tracked")
+	}
+
+	// A late INVITE with the same Call-ID stays denied.
+	resp = postText(t, hs.URL+"/invite", "ci-cancel2|172.28.0.1|27820000000|27821110000|27821110000|1|2")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("late invite after CANCEL: want 403, got %d", resp.StatusCode)
+	}
+}
+
+func TestFailureCallbackMapsStatus(t *testing.T) {
+	cases := []struct {
+		status int
+		reason string
+	}{
+		{486, "busy"},
+		{408, "no_answer"},
+		{480, "no_answer"},
+		{487, "failed"},
+		{503, "failed"},
+		{603, "failed"},
+	}
+	for _, tc := range cases {
+		t.Run(fmt.Sprintf("%d", tc.status), func(t *testing.T) {
+			sw := fmt.Sprintf("sw-fail-%d", tc.status)
+			ci := fmt.Sprintf("ci-fail-%d", tc.status)
+			f := &fakeFacade{startRes: startResp{Allowed: true, CallID: sw, TargetURI: "sip:gw:5060", MaxSeconds: 300}}
+			hs, st := newTestSipedge(t, f)
+			inviteTracked(t, hs, ci)
+
+			resp := postText(t, hs.URL+"/failure", fmt.Sprintf("%s|%d", ci, tc.status))
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				t.Fatalf("want 200, got %d", resp.StatusCode)
+			}
+			want := stopOutcome{Reason: tc.reason, AnswerState: "unanswered"}
+			if len(f.stopOutcomes) != 1 || f.stopOutcomes[0] != want {
+				t.Fatalf("want %+v, got %+v", want, f.stopOutcomes)
+			}
+			if _, ok := st.get(ci); ok {
+				t.Fatal("failed call still tracked after stop")
+			}
+		})
+	}
+}
+
+func TestDuplicateStopKeepsFirstOutcome(t *testing.T) {
+	f := &fakeFacade{
+		startRes: startResp{Allowed: true, CallID: "sw-dup", TargetURI: "sip:gw:5060", MaxSeconds: 300},
+		stopErr:  errors.New("switching down"),
+	}
+	hs, st := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-dup")
+
+	postText(t, hs.URL+"/failure", "ci-dup|486").Body.Close()
+	// Duplicate failure and a following BYE must not replace or re-attempt the stop.
+	postText(t, hs.URL+"/failure", "ci-dup|408").Body.Close()
+	postText(t, hs.URL+"/bye", "BYE ci-dup").Body.Close()
+
+	if f.stopCalls != 1 {
+		t.Fatalf("duplicate callbacks re-attempted stop: %d calls, outcomes %+v", f.stopCalls, f.stopOutcomes)
+	}
+	want := stopOutcome{Reason: "busy", AnswerState: "unanswered"}
+	if f.stopOutcomes[0] != want {
+		t.Fatalf("want first outcome %+v, got %+v", want, f.stopOutcomes)
+	}
+	e, ok := st.get("ci-dup")
+	if !ok || !e.stopFailed || e.stop == nil || *e.stop != want {
+		t.Fatalf("stored stop metadata lost: %+v (tracked=%t)", e, ok)
+	}
+}
+
+func TestCallbackBadBodies(t *testing.T) {
+	f := &fakeFacade{startRes: startResp{Allowed: true, CallID: "sw-bad", TargetURI: "sip:gw:5060", MaxSeconds: 300}}
+	hs, _ := newTestSipedge(t, f)
+	inviteTracked(t, hs, "ci-bad")
+
+	for _, tc := range []struct{ path, body string }{
+		{"/answer", ""},
+		{"/failure", "ci-bad"},
+		{"/failure", "ci-bad|abc"},
+		{"/failure", "ci-bad|999"},
+		{"/bye", ""},
+		{"/bye", "BYE"},
+		{"/bye", "CANCEL"},
+	} {
+		resp := postText(t, hs.URL+tc.path, tc.body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("%s %q: want 400, got %d", tc.path, tc.body, resp.StatusCode)
+		}
+	}
+}
+
+func TestBeginStopKeepsFirstOutcome(t *testing.T) {
+	st := newStore()
+	st.put("ci", entry{switchingID: "sw"})
+	first := stopOutcome{Reason: "busy", AnswerState: "unanswered"}
+	if got, ok := st.beginStop("ci", "sw", first); !ok || got != first {
+		t.Fatalf("first beginStop = (%+v,%t), want (%+v,true)", got, ok, first)
+	}
+	second := stopOutcome{Reason: "normal", AnswerState: "unknown"}
+	if got, ok := st.beginStop("ci", "sw", second); ok || got != first {
+		t.Fatalf("second beginStop = (%+v,%t), want first outcome and no attempt", got, ok)
+	}
+	if got, ok := st.beginStop("ci", "other", second); ok {
+		t.Fatalf("stale switching id claimed stop: %+v", got)
 	}
 }

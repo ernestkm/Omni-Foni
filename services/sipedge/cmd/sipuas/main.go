@@ -1,6 +1,7 @@
 // Command sipuas is a scripted SIP user-agent server used by the SIP edge
-// smoke and end-to-end tests. It answers INVITE with 200 OK + SDP and BYE
-// with 200 OK. It is deliberately minimal: no registration, no re-INVITE.
+// smoke and end-to-end tests. It answers INVITE with 200 OK + SDP (default)
+// or a controllable outcome (SIPUAS_OUTCOME=busy|unanswered), and BYE with
+// 200 OK. It is deliberately minimal: no registration, no re-INVITE.
 package main
 
 import (
@@ -22,7 +23,14 @@ func main() {
 		slog.Error("listen", "err", err)
 		os.Exit(1)
 	}
-	slog.Info("sipuas up", "addr", addr)
+	// SIPUAS_OUTCOME controls the INVITE outcome for live probes:
+	// answer (default) replies 200 OK, busy replies 486 Busy Here, and
+	// unanswered stays silent so the edge hits its INVITE timeout.
+	outcome := os.Getenv("SIPUAS_OUTCOME")
+	if outcome == "" {
+		outcome = "answer"
+	}
+	slog.Info("sipuas up", "addr", addr, "outcome", outcome)
 	buf := make([]byte, 65535)
 	for {
 		n, from, err := pc.ReadFrom(buf)
@@ -32,8 +40,15 @@ func main() {
 		msg := string(buf[:n])
 		switch {
 		case strings.HasPrefix(msg, "INVITE"):
-			slog.Info("invite", "from", from.String())
-			_ = send(pc, from, reply(msg, "200", "OK", sdpBody(from)))
+			slog.Info("invite", "from", from.String(), "outcome", outcome)
+			switch outcome {
+			case "busy":
+				_ = send(pc, from, reply(msg, "486", "Busy Here", ""))
+			case "unanswered":
+				// Deliberately silent: the edge times the INVITE out.
+			default:
+				_ = send(pc, from, reply(msg, "200", "OK", sdpBody(from)))
+			}
 		case strings.HasPrefix(msg, "BYE"):
 			slog.Info("bye", "from", from.String())
 			_ = send(pc, from, reply(msg, "200", "OK", ""))
