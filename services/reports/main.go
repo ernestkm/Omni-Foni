@@ -22,6 +22,7 @@ import (
 	"omnifoni/observability"
 	paymentspb "omnifoni/payments/gen/paymentspb"
 	pb "omnifoni/reports/gen/reportspb"
+	"omnifoni/retention"
 	switchingpb "omnifoni/switching/gen/switchingpb"
 )
 
@@ -153,6 +154,14 @@ func main() {
 			slog.Error("sched migrate", "err", err)
 			os.Exit(1)
 		}
+		retentionOpts, err := retention.ParseOptions(os.Getenv)
+		if err != nil {
+			slog.Error("retention options", "err", err)
+			os.Exit(1)
+		}
+		if retentionOpts.Interval > 0 {
+			go RunArtifactRetentionTicker(ctx, schedStore.pool, retentionDays, retentionOpts)
+		}
 		prod, err := kgo.NewClient(kgo.SeedBrokers(brokers...), kgo.AllowAutoTopicCreation())
 		if err != nil {
 			slog.Error("kafka producer", "err", err)
@@ -184,14 +193,6 @@ func main() {
 				case now := <-t.C:
 					if err := sched.RunDueSchedules(context.Background(), now); err != nil {
 						slog.Error("scheduled reports", "err", err)
-					}
-					if now.Minute() == 0 {
-						before := time.Now().AddDate(0, 0, -retentionDays)
-						if n, err := schedStore.PruneArtifacts(context.Background(), before); err != nil {
-							slog.Error("sched prune", "err", err)
-						} else if n > 0 {
-							slog.Info("pruned report artifacts", "count", n)
-						}
 					}
 				}
 			}

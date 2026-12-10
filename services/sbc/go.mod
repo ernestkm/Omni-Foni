@@ -11,6 +11,7 @@ require (
 	omnifoni/changeaudit v0.0.0-00010101000000-000000000000
 	omnifoni/fraud v0.0.0-00010101000000-000000000000
 	omnifoni/observability v0.0.0-00010101000000-000000000000
+	omnifoni/retention v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -51,5 +52,7 @@ replace omnifoni/changeaudit => ../changeaudit
 replace omnifoni/fraud => ../fraud
 
 replace omnifoni/observability => ../observability
+
+replace omnifoni/retention => ../retention
 
 replace omnifoni/dbmigrate => ../dbmigrate

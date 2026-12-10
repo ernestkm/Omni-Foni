@@ -19,7 +19,8 @@
         "report_configuration",
         "notification_outbox",
         "configuration_catalogue_routing",
-        "itil_service_operations"
+        "itil_service_operations",
+        "legal_hold_record"
       ]
     },
     {
@@ -40,7 +41,8 @@
         "report_configuration",
         "notification_outbox",
         "configuration_catalogue_routing",
-        "itil_service_operations"
+        "itil_service_operations",
+        "legal_hold_record"
       ]
     },
     {
@@ -57,7 +59,8 @@
         "report_configuration",
         "notification_outbox",
         "configuration_catalogue_routing",
-        "itil_service_operations"
+        "itil_service_operations",
+        "legal_hold_record"
       ]
     },
     {
@@ -95,7 +98,8 @@
         "report_configuration",
         "notification_outbox",
         "configuration_catalogue_routing",
-        "itil_service_operations"
+        "itil_service_operations",
+        "legal_hold_record"
       ]
     },
     {
@@ -148,7 +152,8 @@
         "report_configuration",
         "notification_outbox",
         "configuration_catalogue_routing",
-        "itil_service_operations"
+        "itil_service_operations",
+        "legal_hold_record"
       ]
     },
     {
@@ -234,13 +239,21 @@
         "days": 90,
         "evidence": [
           "services/mediation/main.go",
+          "services/mediation/retention.go",
+          "services/mediation/retention_test.go",
+          "services/mediation/migrations/0002_legal_holds.sql",
+          "services/mediation/migrations/0003_retention_index.sql",
           "services/reports/main.go",
-          "services/switching/main.go"
+          "services/reports/store.go",
+          "services/reports/store_test.go",
+          "services/switching/main.go",
+          "services/switching/cdrs.go",
+          "services/switching/cdr_kafka_test.go"
         ],
         "counsel_required": true,
         "assumption": "Ninety days is an engineering default; statutory traffic-data and billing-retention periods need counsel confirmation."
       },
-      "enforcement_status": "documented_target"
+      "enforcement_status": "enforced"
     },
     {
       "id": "charging_financial",
@@ -270,8 +283,8 @@
           "table": "accounts",
           "columns": [
             "account_id",
-            "balance_minor",
-            "credit_limit_minor"
+            "balance",
+            "credit_limit"
           ]
         },
         {
@@ -281,7 +294,7 @@
           "columns": [
             "account_id",
             "session_id",
-            "delta_minor",
+            "amount_minor",
             "balance_after"
           ]
         }
@@ -291,13 +304,17 @@
         "days": 2555,
         "evidence": [
           "services/charging/migrations/0001_init.sql",
+          "services/charging/migrations/0002_legal_holds.sql",
+          "services/charging/migrations/0003_retention_index.sql",
           "services/charging/main.go",
+          "services/charging/retention.go",
+          "services/charging/retention_test.go",
           "services/reports/tmf_money.go"
         ],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."
       },
-      "enforcement_status": "documented_target"
+      "enforcement_status": "enforced"
     },
     {
       "id": "charging_session",
@@ -315,7 +332,7 @@
           "purpose": "Correlate ledger entries with a call."
         },
         {
-          "field": "max_seconds",
+          "field": "reserved_seconds",
           "classification": "financial",
           "purpose": "Record the authorised call duration."
         }
@@ -328,8 +345,8 @@
           "columns": [
             "session_id",
             "account_id",
-            "started_at",
-            "max_seconds"
+            "created_at",
+            "reserved_seconds"
           ]
         }
       ],
@@ -337,12 +354,16 @@
         "kind": "fixed_days",
         "days": 90,
         "evidence": [
-          "services/charging/migrations/0001_init.sql"
+          "services/charging/migrations/0001_init.sql",
+          "services/charging/migrations/0002_legal_holds.sql",
+          "services/charging/migrations/0003_retention_index.sql",
+          "services/charging/retention.go",
+          "services/charging/retention_test.go"
         ],
         "counsel_required": false,
         "assumption": ""
       },
-      "enforcement_status": "documented_target"
+      "enforcement_status": "enforced"
     },
     {
       "id": "billing_financial",
@@ -393,13 +414,17 @@
         "days": 2555,
         "evidence": [
           "services/billing/migrations/0001_init.sql",
+          "services/billing/migrations/0002_legal_holds.sql",
+          "services/billing/migrations/0003_retention_index.sql",
           "services/billing/biller.go",
+          "services/billing/retention.go",
+          "services/billing/retention_test.go",
           "services/reports/tmf_money.go"
         ],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."
       },
-      "enforcement_status": "documented_target"
+      "enforcement_status": "enforced"
     },
     {
       "id": "payment",
@@ -441,12 +466,16 @@
         "days": 2555,
         "evidence": [
           "services/payments/migrations/0001_init.sql",
-          "services/payments/main.go"
+          "services/payments/migrations/0002_legal_holds.sql",
+          "services/payments/migrations/0003_retention_index.sql",
+          "services/payments/main.go",
+          "services/payments/retention.go",
+          "services/payments/retention_test.go"
         ],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."
       },
-      "enforcement_status": "documented_target"
+      "enforcement_status": "enforced"
     },
     {
       "id": "identity",
@@ -681,12 +710,17 @@
         "days": 1,
         "evidence": [
           "services/identity/identity.go",
-          "services/identity/migrations/0001_init.sql"
+          "services/identity/main.go",
+          "services/identity/migrations/0001_init.sql",
+          "services/identity/migrations/0005_legal_holds.sql",
+          "services/identity/migrations/0006_retention_index.sql",
+          "services/identity/retention.go",
+          "services/identity/retention_test.go"
         ],
         "counsel_required": false,
         "assumption": ""
       },
-      "enforcement_status": "existing"
+      "enforcement_status": "enforced"
     },
     {
       "id": "fraud_security",
@@ -763,12 +797,17 @@
         "days": 365,
         "evidence": [
           "services/fraud/migrations/0001_init.sql",
-          "services/fraud/fraud.go"
+          "services/fraud/migrations/0002_legal_holds.sql",
+          "services/fraud/migrations/0003_retention_index.sql",
+          "services/fraud/fraud.go",
+          "services/fraud/main.go",
+          "services/fraud/retention.go",
+          "services/fraud/retention_test.go"
         ],
         "counsel_required": true,
         "assumption": "One year is an engineering default; counsel must confirm fraud-investigation retention needs."
       },
-      "enforcement_status": "documented_target"
+      "enforcement_status": "enforced"
     },
     {
       "id": "fraud_configuration",
@@ -870,7 +909,7 @@
           "table": "auth_failures",
           "columns": [
             "source_ip",
-            "occurred_at"
+            "failed_at"
           ]
         },
         {
@@ -889,12 +928,17 @@
         "days": 30,
         "evidence": [
           "services/sbc/migrations/0001_init.sql",
+          "services/sbc/migrations/0004_legal_holds.sql",
+          "services/sbc/migrations/0005_retention_index.sql",
+          "services/sbc/main.go",
+          "services/sbc/retention.go",
+          "services/sbc/retention_test.go",
           "services/sbc/sbc.go"
         ],
         "counsel_required": false,
         "assumption": ""
       },
-      "enforcement_status": "documented_target"
+      "enforcement_status": "enforced"
     },
     {
       "id": "report_artifact",
@@ -936,12 +980,16 @@
         "days": 90,
         "evidence": [
           "services/reports/main.go",
-          "services/reports/migrations/0001_init.sql"
+          "services/reports/migrations/0001_init.sql",
+          "services/reports/migrations/0003_legal_holds.sql",
+          "services/reports/migrations/0004_retention_index.sql",
+          "services/reports/retention.go",
+          "services/reports/retention_test.go"
         ],
         "counsel_required": true,
         "assumption": "Ninety days matches the current prune default; counsel must confirm artifact retention needs."
       },
-      "enforcement_status": "existing"
+      "enforcement_status": "enforced"
     },
     {
       "id": "report_configuration",
@@ -1029,12 +1077,16 @@
         "days": 90,
         "evidence": [
           "services/notifications/migrations/0001_init.sql",
-          "services/notifications/main.go"
+          "services/notifications/migrations/0002_legal_holds.sql",
+          "services/notifications/migrations/0003_retention_index.sql",
+          "services/notifications/main.go",
+          "services/notifications/retention.go",
+          "services/notifications/retention_test.go"
         ],
         "counsel_required": true,
         "assumption": "Ninety days is an engineering default; counsel must confirm outbox retention needs."
       },
-      "enforcement_status": "documented_target"
+      "enforcement_status": "enforced"
     },
     {
       "id": "configuration_catalogue_routing",
@@ -1636,6 +1688,172 @@
         ],
         "counsel_required": true,
         "assumption": "Retaining infrastructure topology and incident history indefinitely needs counsel validation against POPIA storage-limitation requirements."
+      },
+      "enforcement_status": "documented_target"
+    },
+    {
+      "id": "legal_hold_record",
+      "purpose": "Record legal holds that pause retention pruning for a data class or storage target until the hold is released.",
+      "lawful_basis": "POPIA s11(1)(c) legal obligation and s11(1)(f) legitimate interest",
+      "personal_data": [
+        {
+          "field": "created_by",
+          "classification": "identifier",
+          "purpose": "Attribute a hold to the operator or counsel who placed it."
+        }
+      ],
+      "storage": [
+        {
+          "system": "postgres",
+          "database": "mediation",
+          "table": "legal_holds",
+          "columns": [
+            "hold_id",
+            "class_id",
+            "storage_target",
+            "reference",
+            "reason",
+            "started_at",
+            "released_at",
+            "created_by"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "charging",
+          "table": "legal_holds",
+          "columns": [
+            "hold_id",
+            "class_id",
+            "storage_target",
+            "reference",
+            "reason",
+            "started_at",
+            "released_at",
+            "created_by"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "billing",
+          "table": "legal_holds",
+          "columns": [
+            "hold_id",
+            "class_id",
+            "storage_target",
+            "reference",
+            "reason",
+            "started_at",
+            "released_at",
+            "created_by"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "payments",
+          "table": "legal_holds",
+          "columns": [
+            "hold_id",
+            "class_id",
+            "storage_target",
+            "reference",
+            "reason",
+            "started_at",
+            "released_at",
+            "created_by"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "fraud",
+          "table": "legal_holds",
+          "columns": [
+            "hold_id",
+            "class_id",
+            "storage_target",
+            "reference",
+            "reason",
+            "started_at",
+            "released_at",
+            "created_by"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "sbc",
+          "table": "legal_holds",
+          "columns": [
+            "hold_id",
+            "class_id",
+            "storage_target",
+            "reference",
+            "reason",
+            "started_at",
+            "released_at",
+            "created_by"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "notifications",
+          "table": "legal_holds",
+          "columns": [
+            "hold_id",
+            "class_id",
+            "storage_target",
+            "reference",
+            "reason",
+            "started_at",
+            "released_at",
+            "created_by"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "reports_sched",
+          "table": "legal_holds",
+          "columns": [
+            "hold_id",
+            "class_id",
+            "storage_target",
+            "reference",
+            "reason",
+            "started_at",
+            "released_at",
+            "created_by"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "legal_holds",
+          "columns": [
+            "hold_id",
+            "class_id",
+            "storage_target",
+            "reference",
+            "reason",
+            "started_at",
+            "released_at",
+            "created_by"
+          ]
+        }
+      ],
+      "retention": {
+        "kind": "until_deleted",
+        "evidence": [
+          "services/mediation/migrations/0002_legal_holds.sql",
+          "services/charging/migrations/0002_legal_holds.sql",
+          "services/billing/migrations/0002_legal_holds.sql",
+          "services/payments/migrations/0002_legal_holds.sql",
+          "services/fraud/migrations/0002_legal_holds.sql",
+          "services/sbc/migrations/0004_legal_holds.sql",
+          "services/notifications/migrations/0002_legal_holds.sql",
+          "services/reports/migrations/0003_legal_holds.sql",
+          "services/identity/migrations/0005_legal_holds.sql"
+        ],
+        "counsel_required": true,
+        "assumption": "Hold metadata may outlive the held data; counsel must confirm who may release a hold and when a released hold record may be deleted."
       },
       "enforcement_status": "documented_target"
     }

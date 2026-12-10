@@ -109,6 +109,12 @@ var answerColumnDDL = []string{
 	`ALTER TABLE reports.cdrs ADD COLUMN IF NOT EXISTS answered_at DateTime64(3, 'UTC') DEFAULT toDateTime64(0, 3, 'UTC')`,
 }
 
+// cdrTTLDDL is the cdr data class retention (90 days) enforced by ClickHouse
+// instead of a Go pruner. MODIFY TTL is idempotent. ClickHouse 24.10 rejects
+// DateTime64 in a TTL expression, so started_at is cast to DateTime; second
+// precision is irrelevant for a 90-day delete.
+const cdrTTLDDL = `ALTER TABLE reports.cdrs MODIFY TTL toDateTime(started_at, 'UTC') + INTERVAL 90 DAY DELETE`
+
 func Open(ctx context.Context, dsn string) (*Store, error) {
 	opts, err := clickhouse.ParseDSN(dsn)
 	if err != nil {
@@ -138,6 +144,9 @@ func (s *Store) Migrate(ctx context.Context) error {
 		if err := s.db.Exec(ctx, ddl); err != nil {
 			return err
 		}
+	}
+	if err := s.db.Exec(ctx, cdrTTLDDL); err != nil {
+		return err
 	}
 	return nil
 }

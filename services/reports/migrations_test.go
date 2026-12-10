@@ -10,9 +10,9 @@ import (
 )
 
 // TestMigrationsAreLedgered pins the dbmigrate wiring on the scheduler's
-// Postgres database: the bootstrap migration plus the call-quality delta are
-// recorded once and a second boot applies nothing. (The ClickHouse CDR store
-// migrates separately.)
+// Postgres database: the bootstrap migration plus the call-quality,
+// legal-hold and retention-index deltas are recorded once and a second boot
+// applies nothing. (The ClickHouse CDR store migrates separately.)
 func TestMigrationsAreLedgered(t *testing.T) {
 	if schedDB == nil {
 		t.Fatal("sched store not initialized (see store_test.go TestMain)")
@@ -21,13 +21,13 @@ func TestMigrationsAreLedgered(t *testing.T) {
 	if err := schedDB.Migrate(ctx); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	if got := ledgerRows(t, ctx); got != 2 {
-		t.Fatalf("schema_migrations rows = %d, want 2", got)
+	if got := ledgerRows(t, ctx); got != 4 {
+		t.Fatalf("schema_migrations rows = %d, want 4", got)
 	}
 	if err := schedDB.Migrate(ctx); err != nil {
 		t.Fatalf("second migrate: %v", err)
 	}
-	if got := ledgerRows(t, ctx); got != 2 {
+	if got := ledgerRows(t, ctx); got != 4 {
 		t.Fatalf("second boot re-applied migrations: rows = %d", got)
 	}
 }

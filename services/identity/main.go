@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"omnifoni/observability"
+	"omnifoni/retention"
 
 	billingpb "omnifoni/billing/gen/billingpb"
 )
@@ -46,6 +47,15 @@ func main() {
 	if err := Migrate(ctx, pool); err != nil {
 		slog.Error("migrate", "err", err)
 		os.Exit(1)
+	}
+
+	retentionOpts, err := retention.ParseOptions(os.Getenv)
+	if err != nil {
+		slog.Error("retention options", "err", err)
+		os.Exit(1)
+	}
+	if retentionOpts.Interval > 0 {
+		go RunRetentionTicker(ctx, pool, retentionOpts)
 	}
 
 	billingAddr := env("IDENTITY_BILLING_ADDR", "localhost:50054")

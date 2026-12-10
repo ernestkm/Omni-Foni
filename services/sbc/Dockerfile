@@ -4,6 +4,7 @@ COPY observability/ ./observability/
 COPY changeaudit/ ./changeaudit/
 COPY fraud/ ./fraud/
 COPY dbmigrate/ ./dbmigrate/
+COPY retention/ ./retention/
 COPY sbc/ ./sbc/
 RUN cd sbc && CGO_ENABLED=0 go build -o /sbc .
 

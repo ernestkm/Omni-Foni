@@ -51,6 +51,8 @@ func main() {
 	}
 	defer prod.Close()
 
+	ensureCDRTopicsAtBoot(context.Background(), prod, "cdrs.raw")
+
 	cc, err := grpc.NewClient(chargingAddr, append([]grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	}, observability.ClientOptions()...)...)

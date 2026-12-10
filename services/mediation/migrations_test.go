@@ -6,7 +6,7 @@ import (
 )
 
 // TestMigrationsAreLedgered pins the dbmigrate wiring: the extracted bootstrap
-// migration is recorded once and a second boot applies nothing.
+// migrations are recorded once and a second boot applies nothing.
 func TestMigrationsAreLedgered(t *testing.T) {
 	ctx := context.Background()
 	pool := newPool(t)
@@ -15,8 +15,8 @@ func TestMigrationsAreLedgered(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations`).Scan(&n); err != nil {
 		t.Fatalf("read ledger: %v", err)
 	}
-	if n != 1 {
-		t.Fatalf("schema_migrations rows = %d, want 1", n)
+	if n != 3 {
+		t.Fatalf("schema_migrations rows = %d, want 3", n)
 	}
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatalf("second migrate: %v", err)
@@ -24,7 +24,7 @@ func TestMigrationsAreLedgered(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations`).Scan(&n); err != nil {
 		t.Fatalf("read ledger: %v", err)
 	}
-	if n != 1 {
+	if n != 3 {
 		t.Fatalf("second boot re-applied migrations: rows = %d", n)
 	}
 }

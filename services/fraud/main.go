@@ -18,6 +18,7 @@ import (
 
 	fraudpb "omnifoni/fraud/gen/fraudpb"
 	"omnifoni/observability"
+	"omnifoni/retention"
 )
 
 type kafkaPublisher struct {
@@ -89,6 +90,15 @@ func main() {
 	if err := store.Migrate(ctx); err != nil {
 		slog.Error("migrate", "err", err)
 		os.Exit(1)
+	}
+
+	retentionOpts, err := retention.ParseOptions(os.Getenv)
+	if err != nil {
+		slog.Error("retention options", "err", err)
+		os.Exit(1)
+	}
+	if retentionOpts.Interval > 0 {
+		go RunRetentionTicker(ctx, store.pool, retentionOpts)
 	}
 
 	consumer, err := kgo.NewClient(

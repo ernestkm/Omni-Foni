@@ -11,6 +11,7 @@ import (
 	kgo "github.com/twmb/franz-go/pkg/kgo"
 
 	"omnifoni/observability"
+	"omnifoni/retention"
 )
 
 func env(key, def string) string {
@@ -47,6 +48,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	retentionOpts, err := retention.ParseOptions(os.Getenv)
+	if err != nil {
+		slog.Error("retention options", "err", err)
+		os.Exit(1)
+	}
+	if retentionOpts.Interval > 0 {
+		go RunRetentionTicker(ctx, pool, retentionOpts)
+	}
+
 	// ponytail: dev default; production resolves the mesh identity
 	cl, err := kgo.NewClient(
 		kgo.SeedBrokers(brokers...),
@@ -61,6 +71,8 @@ func main() {
 		os.Exit(1)
 	}
 	defer cl.Close()
+
+	ensureCDRTopicsAtBoot(ctx, cl, raw, normalized)
 
 	slog.Info("mediation up", "brokers", brokers, "raw", raw)
 	Run(ctx, cl, NewProcessor(pool, cl, normalized, rejected))

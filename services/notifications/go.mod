@@ -7,6 +7,7 @@ require (
 	github.com/twmb/franz-go v1.22.3
 	google.golang.org/protobuf v1.36.12
 	omnifoni/observability v0.0.0-00010101000000-000000000000
+	omnifoni/retention v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -45,5 +46,7 @@ require (
 )
 
 replace omnifoni/observability => ../observability
+
+replace omnifoni/retention => ../retention
 
 replace omnifoni/dbmigrate => ../dbmigrate

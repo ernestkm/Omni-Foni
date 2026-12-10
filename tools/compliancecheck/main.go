@@ -72,6 +72,7 @@ var allowedRetentionKinds = map[string]bool{
 
 var allowedEnforcementStatuses = map[string]bool{
 	"existing":          true,
+	"enforced":          true,
 	"documented_target": true,
 }
 
@@ -79,6 +80,7 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00charging\x00accounts":                 true,
 	"postgres\x00charging\x00sessions":                 true,
 	"postgres\x00charging\x00ledger":                   true,
+	"postgres\x00charging\x00legal_holds":              true,
 	"postgres\x00catalogue\x00rates":                   true,
 	"postgres\x00catalogue\x00product_specifications":  true,
 	"postgres\x00catalogue\x00product_offerings":       true,
@@ -114,6 +116,7 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00sbc\x00trunk_limits":                  true,
 	"postgres\x00sbc\x00auth_failures":                 true,
 	"postgres\x00sbc\x00change_events":                 true,
+	"postgres\x00sbc\x00legal_holds":                   true,
 	"postgres\x00identity\x00tenants":                  true,
 	"postgres\x00identity\x00users":                    true,
 	"postgres\x00identity\x00sessions":                 true,
@@ -123,9 +126,12 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00identity\x00billing_accounts":         true,
 	"postgres\x00identity\x00account_access":           true,
 	"postgres\x00identity\x00commission_rules":         true,
+	"postgres\x00identity\x00legal_holds":              true,
 	"postgres\x00billing\x00invoice_lines":             true,
 	"postgres\x00billing\x00cdr_period_totals":         true,
+	"postgres\x00billing\x00legal_holds":               true,
 	"postgres\x00payments\x00payments":                 true,
+	"postgres\x00payments\x00legal_holds":              true,
 	"postgres\x00fraud\x00fraud_controls":              true,
 	"postgres\x00fraud\x00prefix_blocks":               true,
 	"postgres\x00fraud\x00cli_blocks":                  true,
@@ -134,10 +140,14 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00fraud\x00reservations":                true,
 	"postgres\x00fraud\x00processed_cdrs":              true,
 	"postgres\x00fraud\x00alerts":                      true,
+	"postgres\x00fraud\x00legal_holds":                 true,
 	"postgres\x00reports_sched\x00schedules":           true,
 	"postgres\x00reports_sched\x00report_artifacts":    true,
+	"postgres\x00reports_sched\x00legal_holds":         true,
 	"postgres\x00notifications\x00outbox":              true,
+	"postgres\x00notifications\x00legal_holds":         true,
 	"postgres\x00mediation\x00cdrs":                    true,
+	"postgres\x00mediation\x00legal_holds":             true,
 	"clickhouse\x00reports\x00cdrs":                    true,
 	"kafka\x00\x00cdrs.raw":                            true,
 	"kafka\x00\x00cdrs.normalized":                     true,
@@ -266,6 +276,9 @@ func (m manifest) validate(root string) error {
 		}
 		if !allowedEnforcementStatuses[c.EnforcementStatus] {
 			errs = append(errs, fmt.Sprintf("%s.enforcement_status: invalid status %q", label, c.EnforcementStatus))
+		}
+		if c.EnforcementStatus == "enforced" && c.Retention.Kind != "fixed_days" {
+			errs = append(errs, label+".enforcement_status: enforced requires retention kind fixed_days")
 		}
 	}
 

@@ -12,6 +12,7 @@ require (
 	google.golang.org/protobuf v1.36.12
 	omnifoni/dbmigrate v0.0.0-00010101000000-000000000000
 	omnifoni/observability v0.0.0-00010101000000-000000000000
+	omnifoni/retention v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -48,3 +49,5 @@ require (
 replace omnifoni/dbmigrate => ../dbmigrate
 
 replace omnifoni/observability => ../observability
+
+replace omnifoni/retention => ../retention

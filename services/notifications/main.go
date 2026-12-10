@@ -14,6 +14,7 @@ import (
 	kgo "github.com/twmb/franz-go/pkg/kgo"
 
 	"omnifoni/observability"
+	"omnifoni/retention"
 )
 
 func env(key, def string) string {
@@ -69,6 +70,15 @@ func main() {
 	if err := store.Migrate(ctx); err != nil {
 		slog.Error("notifications migrate", "err", err)
 		os.Exit(1)
+	}
+
+	retentionOpts, err := retention.ParseOptions(os.Getenv)
+	if err != nil {
+		slog.Error("retention options", "err", err)
+		os.Exit(1)
+	}
+	if retentionOpts.Interval > 0 {
+		go RunRetentionTicker(ctx, store.pool, retentionOpts)
 	}
 
 	brokers := strings.Split(env("NOTIFICATIONS_KAFKA", "kafka:9092"), ",")

@@ -8,6 +8,7 @@ require (
 	google.golang.org/grpc v1.85.0
 	omnifoni/billing v0.0.0-00010101000000-000000000000
 	omnifoni/observability v0.0.0-00010101000000-000000000000
+	omnifoni/retention v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -49,5 +50,7 @@ require (
 replace omnifoni/billing => ../billing
 
 replace omnifoni/observability => ../observability
+
+replace omnifoni/retention => ../retention
 
 replace omnifoni/dbmigrate => ../dbmigrate

@@ -138,6 +138,15 @@ func TestValidateManifestRejectsInvalidFixtures(t *testing.T) {
 			want: "references unknown class",
 		},
 		{
+			name: "enforced without fixed days",
+			mutate: func(m *manifest) {
+				m.Classes[0].Retention.Kind = "until_deleted"
+				m.Classes[0].Retention.Days = nil
+				m.Classes[0].EnforcementStatus = "enforced"
+			},
+			want: "enforced requires retention kind fixed_days",
+		},
+		{
 			name: "missing counsel assumption",
 			mutate: func(m *manifest) {
 				m.Classes[0].Retention.CounselRequired = true
@@ -174,8 +183,8 @@ func TestCheckedInManifest(t *testing.T) {
 	if err := m.validate("../.."); err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Classes) != 15 {
-		t.Fatalf("got %d classes, want 15", len(m.Classes))
+	if len(m.Classes) != 16 {
+		t.Fatalf("got %d classes, want 16", len(m.Classes))
 	}
 }
 

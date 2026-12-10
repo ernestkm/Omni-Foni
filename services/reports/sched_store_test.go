@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"omnifoni/retention"
 )
 
 var schedDB *SchedStore
@@ -144,7 +146,11 @@ func TestSchedStoreCascadeAndPrune(t *testing.T) {
 		"UPDATE report_artifacts SET created_at = now() - interval '100 days' WHERE schedule_id = $1", sch.ScheduleID); err != nil {
 		t.Fatal(err)
 	}
-	n, err := schedDB.PruneArtifacts(ctx, time.Now().AddDate(0, 0, -90))
+	n, err := func() (int64, error) {
+		res, err := RunArtifactRetention(ctx, schedDB.pool, 90,
+			retention.Options{Interval: time.Hour, BatchSize: 1000})
+		return res.Counts["report_artifacts"], err
+	}()
 	if err != nil || n != 1 {
 		t.Fatalf("prune = %d, %v", n, err)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -83,6 +84,24 @@ func TestMigrateAddsAnswerColumnsIdempotently(t *testing.T) {
 	}
 	if n != 2 {
 		t.Fatalf("answer columns = %d, want 2", n)
+	}
+}
+
+func TestMigrateAppliesCDRRetentionTTL(t *testing.T) {
+	ctx := context.Background()
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var createQuery string
+	if err := store.db.QueryRow(ctx, `SELECT create_table_query FROM system.tables
+		WHERE database = 'reports' AND name = 'cdrs'`).Scan(&createQuery); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(createQuery, "TTL toDateTime(started_at, 'UTC') + toIntervalDay(90)") {
+		t.Fatalf("reports.cdrs has no 90-day TTL: %s", createQuery)
 	}
 }
 

@@ -17,6 +17,7 @@ import (
 	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 	pb "omnifoni/billing/gen/billingpb"
 	"omnifoni/observability"
+	"omnifoni/retention"
 )
 
 func env(key, def string) string {
@@ -52,6 +53,15 @@ func main() {
 	if err := Migrate(ctx, pool); err != nil {
 		slog.Error("migrate", "err", err)
 		os.Exit(1)
+	}
+
+	retentionOpts, err := retention.ParseOptions(os.Getenv)
+	if err != nil {
+		slog.Error("retention options", "err", err)
+		os.Exit(1)
+	}
+	if retentionOpts.Interval > 0 {
+		go RunRetentionTicker(ctx, pool, retentionOpts)
 	}
 
 	catConn, err := grpc.NewClient(catAddr, append([]grpc.DialOption{
@@ -94,8 +104,21 @@ func main() {
 		reflection.Register(srv)
 	}
 	slog.Info("billing up", "addr", addr, "brokers", brokers)
-	if err := srv.Serve(lis); err != nil {
-		slog.Error("serve failed", "err", err)
-		os.Exit(1)
+	// Serve blocks, so the signal context must stop it explicitly.
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- srv.Serve(lis) }()
+	select {
+	case err := <-serveErr:
+		if err != nil {
+			slog.Error("serve failed", "err", err)
+			os.Exit(1)
+		}
+	case <-ctx.Done():
+		slog.Info("billing shutting down")
+		srv.GracefulStop()
+		if err := <-serveErr; err != nil {
+			slog.Error("serve failed", "err", err)
+			os.Exit(1)
+		}
 	}
 }

@@ -16,6 +16,7 @@ import (
 
 	fraudpb "omnifoni/fraud/gen/fraudpb"
 	"omnifoni/observability"
+	"omnifoni/retention"
 	sbcpb "omnifoni/sbc/gen/sbcpb"
 )
 
@@ -49,6 +50,15 @@ func main() {
 	if err := Migrate(ctx, pool); err != nil {
 		slog.Error("migrate", "err", err)
 		os.Exit(1)
+	}
+
+	retentionOpts, err := retention.ParseOptions(os.Getenv)
+	if err != nil {
+		slog.Error("retention options", "err", err)
+		os.Exit(1)
+	}
+	if retentionOpts.Interval > 0 {
+		go RunRetentionTicker(ctx, pool, retentionOpts)
 	}
 
 	// Admin-only HTTP facade for the operator console (gRPC stays the call

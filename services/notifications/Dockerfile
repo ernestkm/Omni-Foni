@@ -2,6 +2,7 @@ FROM golang:1.27 AS build
 WORKDIR /src
 COPY observability/ /src/observability/
 COPY dbmigrate/ /src/dbmigrate/
+COPY retention/ /src/retention/
 COPY notifications/ /src/notifications/
 WORKDIR /src/notifications
 RUN CGO_ENABLED=0 go build -trimpath -o /out/notifications .

@@ -5,19 +5,19 @@ import (
 	"testing"
 )
 
-// TestMigrationsAreLedgered pins the dbmigrate wiring: the embedded bootstrap
-// migration is recorded once and a second boot applies nothing.
+// TestMigrationsAreLedgered pins the dbmigrate wiring: the embedded
+// migrations are recorded once and a second boot applies nothing.
 func TestMigrationsAreLedgered(t *testing.T) {
 	s := newTestStore(t)
 	ctx := context.Background()
 
-	if got := ledgerRows(t, ctx, s); got != 1 {
-		t.Fatalf("schema_migrations rows = %d, want 1", got)
+	if got := ledgerRows(t, ctx, s); got != 3 {
+		t.Fatalf("schema_migrations rows = %d, want 3", got)
 	}
 	if err := s.Migrate(ctx); err != nil {
 		t.Fatalf("second migrate: %v", err)
 	}
-	if got := ledgerRows(t, ctx, s); got != 1 {
+	if got := ledgerRows(t, ctx, s); got != 3 {
 		t.Fatalf("second boot re-applied migrations: rows = %d", got)
 	}
 }

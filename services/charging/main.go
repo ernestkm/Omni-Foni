@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
@@ -14,6 +16,7 @@ import (
 	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 	pb "omnifoni/charging/gen/chargingpb"
 	"omnifoni/observability"
+	"omnifoni/retention"
 )
 
 func main() {
@@ -54,6 +57,20 @@ func main() {
 		os.Exit(1)
 	}
 
+	// One signal context serves both the retention ticker and graceful gRPC
+	// shutdown: Serve blocks, so cancellation must be observed explicitly.
+	rctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	retentionOpts, err := retention.ParseOptions(os.Getenv)
+	if err != nil {
+		slog.Error("retention options", "err", err)
+		os.Exit(1)
+	}
+	if retentionOpts.Interval > 0 {
+		go RunRetentionTicker(rctx, pool, retentionOpts)
+	}
+
 	catConn, err := grpc.NewClient(catAddr, append([]grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	}, observability.ClientOptions()...)...)
@@ -74,8 +91,20 @@ func main() {
 		reflection.Register(srv)
 	}
 	slog.Info("charging up", "addr", addr)
-	if err := srv.Serve(lis); err != nil {
-		slog.Error("serve failed", "err", err)
-		os.Exit(1)
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- srv.Serve(lis) }()
+	select {
+	case err := <-serveErr:
+		if err != nil {
+			slog.Error("serve failed", "err", err)
+			os.Exit(1)
+		}
+	case <-rctx.Done():
+		slog.Info("charging shutting down")
+		srv.GracefulStop()
+		if err := <-serveErr; err != nil {
+			slog.Error("serve failed", "err", err)
+			os.Exit(1)
+		}
 	}
 }

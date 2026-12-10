@@ -4,6 +4,8 @@ go 1.27.4
 
 replace omnifoni/observability => ../observability
 
+replace omnifoni/retention => ../retention
+
 replace omnifoni/catalogue => ../catalogue
 
 replace omnifoni/mediation => ../mediation
@@ -29,6 +31,7 @@ require (
 	omnifoni/mediation v0.0.0-00010101000000-000000000000
 	omnifoni/observability v0.0.0-00010101000000-000000000000
 	omnifoni/payments v0.0.0-00010101000000-000000000000
+	omnifoni/retention v0.0.0-00010101000000-000000000000
 	omnifoni/switching v0.0.0-00010101000000-000000000000
 )
 

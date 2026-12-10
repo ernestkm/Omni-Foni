@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -69,17 +71,140 @@ func TestPipelineTopicsAreIsolated(t *testing.T) {
 }
 
 type recordingTopicCreator struct {
-	created []string
-	topics  kadm.TopicDetails
+	created   []string
+	configs   []map[string]*string
+	topics    kadm.TopicDetails
+	retention map[string]string
+	altered   []string
 }
 
-func (r *recordingTopicCreator) CreateTopics(_ context.Context, _ int32, _ int16, _ map[string]*string, topics ...string) (kadm.CreateTopicResponses, error) {
+func (r *recordingTopicCreator) CreateTopics(_ context.Context, _ int32, _ int16, configs map[string]*string, topics ...string) (kadm.CreateTopicResponses, error) {
 	r.created = append(r.created, topics...)
+	r.configs = append(r.configs, configs)
+	if r.topics == nil {
+		r.topics = kadm.TopicDetails{}
+	}
+	if r.retention == nil {
+		r.retention = map[string]string{}
+	}
+	for _, topic := range topics {
+		r.topics[topic] = kadm.TopicDetail{}
+		if v, ok := configs["retention.ms"]; ok && v != nil {
+			r.retention[topic] = *v
+		}
+	}
 	return kadm.CreateTopicResponses{}, nil
 }
 
 func (r *recordingTopicCreator) ListTopics(_ context.Context, _ ...string) (kadm.TopicDetails, error) {
 	return r.topics, nil
+}
+
+func (r *recordingTopicCreator) DescribeTopicConfigs(_ context.Context, topics ...string) (kadm.ResourceConfigs, error) {
+	var out kadm.ResourceConfigs
+	for _, topic := range topics {
+		value := r.retention[topic]
+		out = append(out, kadm.ResourceConfig{Name: topic, Configs: []kadm.Config{
+			{Key: "retention.ms", Value: &value},
+		}})
+	}
+	return out, nil
+}
+
+func (r *recordingTopicCreator) AlterTopicConfigs(_ context.Context, configs []kadm.AlterConfig, topics ...string) (kadm.AlterConfigsResponses, error) {
+	if r.retention == nil {
+		r.retention = map[string]string{}
+	}
+	var resps kadm.AlterConfigsResponses
+	for _, topic := range topics {
+		for _, c := range configs {
+			if c.Name == "retention.ms" && c.Value != nil {
+				r.retention[topic] = *c.Value
+			}
+		}
+		r.altered = append(r.altered, topic)
+		resps = append(resps, kadm.AlterConfigsResponse{Name: topic})
+	}
+	return resps, nil
+}
+
+// TestEnsureCDRTopicsAppliesRetention: the first ensure creates the topic with
+// the 90-day cdr retention; the second is a no-op.
+func TestEnsureCDRTopicsAppliesRetention(t *testing.T) {
+	normalized, _ := pipelineTopics(t)
+	admin := &recordingTopicCreator{}
+	if err := ensureCDRTopics(context.Background(), admin, normalized); err != nil {
+		t.Fatal(err)
+	}
+	if len(admin.created) != 1 || admin.created[0] != normalized {
+		t.Fatalf("created = %v, want [%q]", admin.created, normalized)
+	}
+	if len(admin.configs) != 1 {
+		t.Fatalf("configs recorded = %d, want 1", len(admin.configs))
+	}
+	if got := admin.configs[0]["retention.ms"]; got == nil || *got != cdrTopicRetentionMS {
+		t.Fatalf("retention.ms = %v, want %q", got, cdrTopicRetentionMS)
+	}
+
+	if err := ensureCDRTopics(context.Background(), admin, normalized); err != nil {
+		t.Fatal(err)
+	}
+	if len(admin.created) != 1 {
+		t.Fatalf("second ensure created %v, want no-op", admin.created[1:])
+	}
+}
+
+// TestEnsureCDRTopicsReconcilesExisting: an existing topic with a different
+// retention is aligned, unless RETENTION_KAFKA_HOLD pauses native retention.
+func TestEnsureCDRTopicsReconcilesExisting(t *testing.T) {
+	topic := "cdrs.normalized-test-" + uuid.New().String()
+	admin := &recordingTopicCreator{
+		topics:    kadm.TopicDetails{topic: {}},
+		retention: map[string]string{topic: "123456"},
+	}
+	if err := ensureCDRTopics(context.Background(), admin, topic); err != nil {
+		t.Fatal(err)
+	}
+	if got := admin.retention[topic]; got != cdrTopicRetentionMS {
+		t.Fatalf("reconciled retention.ms = %q, want %q", got, cdrTopicRetentionMS)
+	}
+	if len(admin.altered) != 1 || admin.altered[0] != topic {
+		t.Fatalf("altered = %v, want [%q]", admin.altered, topic)
+	}
+
+	t.Setenv(cdrRetentionHoldEnv, "true")
+	held := "cdrs.normalized-test-" + uuid.New().String()
+	admin.topics[held] = kadm.TopicDetail{}
+	admin.retention[held] = "123456"
+	if err := ensureCDRTopics(context.Background(), admin, held); err != nil {
+		t.Fatal(err)
+	}
+	if got := admin.retention[held]; got != "123456" {
+		t.Fatalf("held retention.ms = %q, want 123456 untouched", got)
+	}
+	if len(admin.altered) != 1 {
+		t.Fatalf("held topic was altered: %v", admin.altered[1:])
+	}
+}
+
+// failingTopicAdmin makes ListTopics fail like an unreachable broker.
+type failingTopicAdmin struct{ topicAdmin }
+
+func (failingTopicAdmin) ListTopics(context.Context, ...string) (kadm.TopicDetails, error) {
+	return nil, errors.New("kafka unreachable")
+}
+
+// TestEnsureCDRTopicsBootIsNonFatal: a Kafka outage at boot only logs.
+func TestEnsureCDRTopicsBootIsNonFatal(t *testing.T) {
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	ensureCDRTopicsBestEffort(context.Background(), failingTopicAdmin{}, "cdrs.raw")
+	if !strings.Contains(buf.String(), "not ensured") {
+		t.Fatalf("expected a warning, got: %s", buf.String())
+	}
 }
 
 func TestEnsureTopicsUsesOnlyRequestedNames(t *testing.T) {

@@ -14,8 +14,10 @@ require (
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
 	omnifoni/catalogue v0.0.0-00010101000000-000000000000
+	omnifoni/dbmigrate v0.0.0-00010101000000-000000000000
 	omnifoni/mediation v0.0.0-00010101000000-000000000000
 	omnifoni/observability v0.0.0-00010101000000-000000000000
+	omnifoni/retention v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -47,9 +49,10 @@ require (
 	golang.org/x/text v0.42.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20260928230214-8a89bd6388cc // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc // indirect
-	omnifoni/dbmigrate v0.0.0-00010101000000-000000000000
 )
 
 replace omnifoni/observability => ../observability
 
 replace omnifoni/dbmigrate => ../dbmigrate
+
+replace omnifoni/retention => ../retention

@@ -202,11 +202,3 @@ func (s *SchedStore) GetArtifact(ctx context.Context, scheduleID, artifactID str
 			&a.RowCount, &body, &a.CreatedAt)
 	return a, body, err
 }
-
-func (s *SchedStore) PruneArtifacts(ctx context.Context, before time.Time) (int64, error) {
-	tag, err := s.pool.Exec(ctx, `DELETE FROM report_artifacts WHERE created_at < $1`, before)
-	if err != nil {
-		return 0, err
-	}
-	return tag.RowsAffected(), nil
-}

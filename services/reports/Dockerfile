@@ -2,6 +2,7 @@ FROM golang:1.27 AS build
 WORKDIR /src
 COPY observability/ ./observability/
 COPY dbmigrate/ ./dbmigrate/
+COPY retention/ ./retention/
 COPY catalogue/ ./catalogue/
 COPY mediation/ ./mediation/
 COPY payments/ ./payments/

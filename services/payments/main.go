@@ -12,8 +12,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"omnifoni/observability"
 	"google.golang.org/grpc"
+	"omnifoni/observability"
+	"omnifoni/retention"
 
 	pb "omnifoni/payments/gen/paymentspb"
 )
@@ -51,6 +52,15 @@ func main() {
 	if err := Migrate(ctx, pool); err != nil {
 		slog.Error("migrate", "err", err)
 		os.Exit(1)
+	}
+
+	retentionOpts, err := retention.ParseOptions(os.Getenv)
+	if err != nil {
+		slog.Error("retention options", "err", err)
+		os.Exit(1)
+	}
+	if retentionOpts.Interval > 0 {
+		go RunRetentionTicker(ctx, pool, retentionOpts)
 	}
 
 	mux := http.NewServeMux()
