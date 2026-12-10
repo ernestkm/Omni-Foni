@@ -91,6 +91,15 @@ func main() {
 		slog.Error("catalogue client", "err", err)
 		os.Exit(1)
 	}
+	// Backfill mode re-ingests a Kafka window into ClickHouse and exits; it is
+	// a one-off operator tool, not a server.
+	if opts, ok, err := backfillOptions(os.Getenv); err != nil {
+		slog.Error("backfill options", "err", err)
+		os.Exit(1)
+	} else if ok {
+		RunBackfillMode(ctx, brokers, topic, store, catConn, opts)
+		return
+	}
 	payConn, err := grpc.NewClient(payAddr, append([]grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	}, observability.ClientOptions()...)...)

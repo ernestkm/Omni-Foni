@@ -211,6 +211,11 @@ sip:freeswitch:5080` gets bridged to the carrier gateway
 - **notifications** consumes `report.ready`, dedups per artifact+recipient in
   an outbox, sends plain-text SMTP with bounded retries and exponential
   backoff, and marks terminal validation failures `failed`.
+- **Backfill**: setting `REPORTS_BACKFILL_FROM` (with optional `_TO` and
+  `_LIMIT`) runs the reports process once, re-ingesting `cdrs.normalized`
+  records from Kafka into ClickHouse and exiting. The window is by Kafka
+  publish time and the write is idempotent, so a rerun is safe; it only
+  reaches data still inside Kafka retention.
 
 ## 11. Change control
 
@@ -294,9 +299,8 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
 8. **Orders**: the background worker is opt-in and never retries failed
    orders automatically; there is no order editing or completed-order
    compensation.
-9. **Reports**: ingestion is forward-only (no backfill); QoS HTTP CSV is not
-   capped like other CSV endpoints; 10M-row p95 is measured by
-   `ops/bench-reports.sh` but not gated.
+9. **Reports**: QoS HTTP CSV is not capped like other CSV endpoints;
+   10M-row p95 is measured by `ops/bench-reports.sh` but not gated.
 10. **Identity**: no user↔account link, so role `user` cannot use money/CDR
     reports; commission payouts and settlement are not implemented.
 11. **Payments**: only the Stripe-style signature scheme is verified; the
