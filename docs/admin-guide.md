@@ -148,7 +148,9 @@ sip:freeswitch:5080` gets bridged to the carrier gateway
   manually creatable, with a `created → active ↔ suspended → terminated`
   lifecycle and links to the service, offering and specification.
 - **Assurance**: idempotent alarms, alarm groups, SLA policies, trouble
-  tickets with response/resolution breaches computed on read.
+  tickets with response/resolution breaches computed on read. An opt-in
+  scheduler (`CATALOGUE_SLA_INTERVAL`, default off) appends one breach event
+  per ticket and kind so a miss is recorded even when nobody reads the ticket.
 - **ITIL**: configuration items with dependency impact analysis, incidents and
   problems with their own append-only event logs.
 
@@ -294,8 +296,8 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    prune job.
 6. **TMF**: no conformance claim, no TMF events/subscriptions/hubs, no TMF alarm
    or SLA resources, no TMF customer-bill persistence (bills are derived).
-7. **Assurance**: SLA is evaluated on read/transition only (no background
-   scheduler); runtime alarm collectors and ticket notifications are unwired.
+7. **Assurance**: the SLA breach scheduler is opt-in and tickets send no
+   notifications; runtime alarm collectors are unwired.
 8. **Orders**: the background worker is opt-in and never retries failed
    orders automatically; there is no order editing or completed-order
    compensation.

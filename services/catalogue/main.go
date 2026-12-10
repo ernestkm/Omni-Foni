@@ -56,6 +56,18 @@ func main() {
 		slog.Info("catalogue order worker up", "interval", workerOpts.Interval, "batch", workerOpts.Batch)
 	}
 
+	// Opt-in background SLA evaluation: records one breach event per ticket
+	// and kind instead of only computing the status on read.
+	slaEvery, err := slaInterval(os.Getenv)
+	if err != nil {
+		slog.Error("sla scheduler options", "err", err)
+		os.Exit(1)
+	}
+	if slaEvery > 0 {
+		go RunSLAScheduler(ctx, pool, slaEvery)
+		slog.Info("catalogue sla scheduler up", "interval", slaEvery)
+	}
+
 	// Admin-only HTTP facade for the operator console (gRPC stays the API for
 	// Charging). Empty CATALOGUE_HTTP_ADDR disables it.
 	if httpAddr := os.Getenv("CATALOGUE_HTTP_ADDR"); httpAddr != "" {

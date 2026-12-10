@@ -23,6 +23,8 @@ services:
       # Opt-in background provisioning; empty means disabled.
       CATALOGUE_ORDER_WORKER_INTERVAL: ${CATALOGUE_ORDER_WORKER_INTERVAL:-}
       CATALOGUE_ORDER_WORKER_BATCH: ${CATALOGUE_ORDER_WORKER_BATCH:-}
+      # Opt-in background SLA breach evaluation; empty means disabled.
+      CATALOGUE_SLA_INTERVAL: ${CATALOGUE_SLA_INTERVAL:-}
       CATALOGUE_REFLECTION: "1"
       OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
       OBS_SAMPLE_RATIO: "1.0"
