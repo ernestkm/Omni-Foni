@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the caller's password
+         * @description Requires the current password. On success every other session of the user is revoked; the caller's session stays valid.
+         */
+        post: operations["identity_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -87,6 +107,26 @@ export interface paths {
         put?: never;
         /** Create a user and open its first session (admin only) */
         post: operations["identity_createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset another user's password (admin)
+         * @description Admin-only recovery path. All sessions of the target user are revoked.
+         */
+        post: operations["identity_resetUserPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -534,6 +574,13 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             session_token: string;
+        };
+        ChangePasswordRequest: {
+            current_password: string;
+            new_password: string;
+        };
+        ResetPasswordRequest: {
+            new_password: string;
         };
         LoginRequest: {
             /** Format: email */
@@ -1090,6 +1137,31 @@ export interface operations {
             500: components["responses"]["TextInternalError"];
         };
     };
+    identity_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password changed; other sessions revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
     identity_listUsers: {
         parameters: {
             query?: {
@@ -1142,6 +1214,35 @@ export interface operations {
             401: components["responses"]["TextUnauthorized"];
             403: components["responses"]["TextForbidden"];
             409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_resetUserPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password reset; every session of the target revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
             500: components["responses"]["TextInternalError"];
         };
     };

@@ -51,6 +51,11 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 - **Sessions** are opaque 32-byte bearer tokens stored in Postgres with a 24h
   expiry. `POST /sessions` signs in; `GET /me` returns email, role, tenant and
   user id. Unknown email and wrong password return the same 401.
+- **Passwords** can be changed with `POST /me/password` (current password
+  required; every other session of the user is revoked) or reset by an admin
+  with `POST /users/{user_id}/password` (all target sessions revoked). The
+  console's Directory page hosts both forms. There is no email-based
+  self-service reset.
 - **Parties** (`individual`/`organisation`) with effective-dated **party roles**
   (`customer`/`reseller`/`supplier`).
 - **Billing accounts** are lifecycle-managed (`active` ↔ `suspended` → terminal
@@ -84,7 +89,7 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 | Routes | Network (admin) | Dial plan, LCR candidates, trunks |
 | SBC policy | Network (admin) | Barring rules and trunk call limits |
 | Operations | Assurance (admin) | Incidents, problems and CMDB |
-| Directory | main | Tenants, users and accounts (billing accounts, parties and access grants are API-only) |
+| Directory | main | Tenants, users and accounts, plus password change/reset (billing accounts, parties and access grants are API-only) |
 
 Money is shown in integer minor units (1/10000), rates with six decimals, all
 timestamps UTC. Admins see every tenant; resellers are pinned to their own;
@@ -265,8 +270,8 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
 
 1. **SIP registration/registrar** is absent; endpoints authenticate by trunk
    source IP. No SUBSCRIBE/NOTIFY, no SBC media relay.
-2. **OIDC/SSO** is not implemented; there is no password reset or change flow,
-   no MFA.
+2. **OIDC/SSO** and MFA are not implemented, and there is no email-based
+   password reset (only the authenticated change and the admin reset).
 3. **Media plane**: no transcoding policy, no media HA; FreeSWITCH is a single
    instance.
 4. **Notifications** speak plain SMTP only (no STARTTLS/AUTH); Mailpit is dev.

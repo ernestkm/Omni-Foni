@@ -128,6 +128,15 @@ export const identity = {
     post<Identity["TenantCreated"]>(`${IDENTITY}/tenants`, { name }),
   createUser: (body: Identity["CreateUserRequest"]) =>
     post<Identity["UserCreated"]>(`${IDENTITY}/users`, body),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    post<void>(`${IDENTITY}/me/password`, {
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
+  resetUserPassword: (userId: string, newPassword: string) =>
+    post<void>(`${IDENTITY}/users/${userId}/password`, {
+      new_password: newPassword,
+    }),
   createAccount: (accountId: string, tenantId: string) =>
     post<Identity["Account"]>(`${IDENTITY}/accounts`, {
       account_id: accountId,

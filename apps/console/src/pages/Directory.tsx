@@ -28,6 +28,8 @@ export function Directory() {
     role: "reseller" as Role,
   });
   const [newAccountId, setNewAccountId] = useState("");
+  const [myPassword, setMyPassword] = useState({ current: "", next: "", confirm: "" });
+  const [resetUser, setResetUser] = useState({ user_id: "", password: "" });
   const [busy, setBusy] = useState("");
 
   const tenantOptions = tenants.data ?? [];
@@ -84,6 +86,41 @@ export function Directory() {
       setNewAccountId("");
       accounts.reload();
       setNotice("Account registered to tenant.");
+    } catch (err) {
+      report(err);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function changePassword(event: FormEvent) {
+    event.preventDefault();
+    if (myPassword.next !== myPassword.confirm) {
+      setNotice("");
+      setError("The new passwords do not match.");
+      return;
+    }
+    setBusy("password");
+    setError("");
+    try {
+      await identity.changePassword(myPassword.current, myPassword.next);
+      setMyPassword({ current: "", next: "", confirm: "" });
+      setNotice("Password changed. Your other sessions were signed out.");
+    } catch (err) {
+      report(err);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function resetPassword(event: FormEvent) {
+    event.preventDefault();
+    setBusy("reset");
+    setError("");
+    try {
+      await identity.resetUserPassword(resetUser.user_id, resetUser.password);
+      setResetUser({ user_id: "", password: "" });
+      setNotice("Password reset. That user's sessions were signed out.");
     } catch (err) {
       report(err);
     } finally {
@@ -238,6 +275,41 @@ export function Directory() {
           </p>
         )}
 
+        {isAdmin ? (
+          <form className="inline-form inline-form-wrap" onSubmit={resetPassword}>
+            <Field label="Operator" htmlFor="reset-user">
+              <select
+                id="reset-user"
+                className="input"
+                value={resetUser.user_id}
+                onChange={(e) => setResetUser({ ...resetUser, user_id: e.target.value })}
+                required
+              >
+                <option value="">Select an operator…</option>
+                {(users.data ?? []).map((user) => (
+                  <option key={user.user_id} value={user.user_id}>
+                    {user.email}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="New password" htmlFor="reset-password" hint="≥ 8 characters">
+              <input
+                id="reset-password"
+                className="input"
+                type="password"
+                minLength={8}
+                value={resetUser.password}
+                onChange={(e) => setResetUser({ ...resetUser, password: e.target.value })}
+                required
+              />
+            </Field>
+            <Button type="submit" disabled={busy === "reset"}>
+              {busy === "reset" ? "Resetting…" : "Reset password"}
+            </Button>
+          </form>
+        ) : null}
+
         {users.loading && !users.data ? (
           <Spinner label="Reading operators" />
         ) : users.data && users.data.length > 0 ? (
@@ -270,6 +342,49 @@ export function Directory() {
         ) : (
           <Empty title="No operators visible" />
         )}
+      </Panel>
+
+      <Panel title="My password" meta={me?.email ?? ""}>
+        <form className="inline-form inline-form-wrap" onSubmit={changePassword}>
+          <Field label="Current password" htmlFor="pw-current">
+            <input
+              id="pw-current"
+              className="input"
+              type="password"
+              autoComplete="current-password"
+              value={myPassword.current}
+              onChange={(e) => setMyPassword({ ...myPassword, current: e.target.value })}
+              required
+            />
+          </Field>
+          <Field label="New password" htmlFor="pw-next" hint="≥ 8 characters">
+            <input
+              id="pw-next"
+              className="input"
+              type="password"
+              minLength={8}
+              autoComplete="new-password"
+              value={myPassword.next}
+              onChange={(e) => setMyPassword({ ...myPassword, next: e.target.value })}
+              required
+            />
+          </Field>
+          <Field label="Confirm new password" htmlFor="pw-confirm">
+            <input
+              id="pw-confirm"
+              className="input"
+              type="password"
+              minLength={8}
+              autoComplete="new-password"
+              value={myPassword.confirm}
+              onChange={(e) => setMyPassword({ ...myPassword, confirm: e.target.value })}
+              required
+            />
+          </Field>
+          <Button variant="primary" type="submit" disabled={busy === "password"}>
+            {busy === "password" ? "Changing…" : "Change password"}
+          </Button>
+        </form>
       </Panel>
 
       <Panel

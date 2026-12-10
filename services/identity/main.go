@@ -105,11 +105,13 @@ func main() {
 func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("POST /bootstrap", id.Bootstrap)
 	mux.HandleFunc("POST /users", id.CreateUser)
+	mux.HandleFunc("POST /users/{user_id}/password", id.ResetUserPassword)
 	mux.HandleFunc("GET /users", id.ListUsers)
 	mux.HandleFunc("POST /tenants", id.CreateTenant)
 	mux.HandleFunc("GET /tenants", id.ListTenants)
 	mux.HandleFunc("POST /sessions", id.Login)
 	mux.HandleFunc("GET /me", id.Me)
+	mux.HandleFunc("POST /me/password", id.ChangePassword)
 	mux.HandleFunc("GET /me/accounts", id.MyAccounts)
 	mux.HandleFunc("POST /parties", id.CreateParty)
 	mux.HandleFunc("GET /parties", id.ListParties)
