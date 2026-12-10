@@ -88,6 +88,7 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 | Rates | Network (admin) | Catalogue rate card |
 | Routes | Network (admin) | Dial plan, LCR candidates, trunks |
 | SBC policy | Network (admin) | Barring rules and trunk call limits |
+| Inventory | Network (admin) | Product specifications/offerings, service specifications/services, resource specifications/resources, with create forms and lifecycle changes |
 | Operations | Assurance (admin) | Incidents, problems and CMDB |
 | Directory | main | Tenants, users and accounts, plus password change/reset (billing accounts, parties and access grants are API-only) |
 
@@ -290,13 +291,9 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    `ops/bench-reports.sh` but not gated.
 10. **Identity**: no user↔account link, so role `user` cannot use money/CDR
     reports; commission payouts and settlement are not implemented.
-11. **Inventory UI**: product/service/resource specs and services are API-only
-    (no console page).
-12. **Payments**: only the Stripe-style signature scheme is verified; the
+11. **Payments**: only the Stripe-style signature scheme is verified; the
     PayFast/PayPal adapters are open.
-13. **Reconciliation** treats payment deltas as information, not drift.
-14. **gVisor** sandbox is opt-in with a manual positive-path gate; the install
+12. **Reconciliation** treats payment deltas as information, not drift.
+13. **gVisor** sandbox is opt-in with a manual positive-path gate; the install
     timing gate is manual.
-15. **Compliance**: legal sign-off cells in the POPIA matrix are blank.
-16. **Operations**: the production console and services must be redeployed from
-    the current branch to expose recent features (see the deployment note).
+14. **Compliance**: legal sign-off cells in the POPIA matrix are blank.

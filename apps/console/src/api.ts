@@ -345,6 +345,71 @@ export const catalogue = {
     }),
 };
 
+// -------------------------------------------------------------- inventory
+// SID inventory on the catalogue facade: product catalogue, service inventory
+// and resource inventory. Every route is admin-only at the service.
+
+export type ProductSpecification = Catalogue["ProductSpecification"];
+export type ProductOffering = Catalogue["ProductOffering"];
+export type ServiceSpecification = Catalogue["ServiceSpecification"];
+export type ResourceSpecification = Catalogue["ResourceSpecification"];
+export type ServiceRow = Catalogue["Service"];
+export type ResourceRow = Catalogue["Resource"];
+export type SpecificationState = Catalogue["SpecificationState"];
+export type ServiceState = Catalogue["ServiceState"];
+export type ResourceState = Catalogue["ResourceState"];
+
+const INVENTORY = {
+  productSpecifications: `${CATALOGUE}/product-specifications`,
+  productOfferings: `${CATALOGUE}/product-offerings`,
+  serviceSpecifications: `${CATALOGUE}/service-specifications`,
+  resourceSpecifications: `${CATALOGUE}/resource-specifications`,
+  services: `${CATALOGUE}/services`,
+  resources: `${CATALOGUE}/resources`,
+};
+
+export const inventory = {
+  productSpecifications: () =>
+    call<ProductSpecification[]>(INVENTORY.productSpecifications),
+  createProductSpecification: (body: Catalogue["ProductSpecificationCreate"]) =>
+    post<ProductSpecification>(INVENTORY.productSpecifications, body),
+  patchProductSpecification: (id: string, body: Catalogue["ProductSpecificationPatch"]) =>
+    patch<ProductSpecification>(`${INVENTORY.productSpecifications}/${id}`, body),
+
+  productOfferings: () =>
+    call<ProductOffering[]>(INVENTORY.productOfferings),
+  createProductOffering: (body: Catalogue["ProductOfferingCreate"]) =>
+    post<ProductOffering>(INVENTORY.productOfferings, body),
+  patchProductOffering: (id: string, body: Catalogue["ProductOfferingPatch"]) =>
+    patch<ProductOffering>(`${INVENTORY.productOfferings}/${id}`, body),
+
+  serviceSpecifications: () =>
+    call<ServiceSpecification[]>(INVENTORY.serviceSpecifications),
+  createServiceSpecification: (body: Catalogue["ServiceSpecificationCreate"]) =>
+    post<ServiceSpecification>(INVENTORY.serviceSpecifications, body),
+  patchServiceSpecification: (id: string, body: Catalogue["ServiceSpecificationPatch"]) =>
+    patch<ServiceSpecification>(`${INVENTORY.serviceSpecifications}/${id}`, body),
+
+  resourceSpecifications: () =>
+    call<ResourceSpecification[]>(INVENTORY.resourceSpecifications),
+  createResourceSpecification: (body: Catalogue["ResourceSpecificationCreate"]) =>
+    post<ResourceSpecification>(INVENTORY.resourceSpecifications, body),
+  patchResourceSpecification: (id: string, body: Catalogue["ResourceSpecificationPatch"]) =>
+    patch<ResourceSpecification>(`${INVENTORY.resourceSpecifications}/${id}`, body),
+
+  services: () => call<ServiceRow[]>(INVENTORY.services),
+  createService: (body: Catalogue["ServiceCreate"]) =>
+    post<ServiceRow>(INVENTORY.services, body),
+  patchService: (id: string, body: Catalogue["ServicePatch"]) =>
+    patch<ServiceRow>(`${INVENTORY.services}/${id}`, body),
+
+  resources: () => call<ResourceRow[]>(INVENTORY.resources),
+  createResource: (body: Catalogue["ResourceCreate"]) =>
+    post<ResourceRow>(INVENTORY.resources, body),
+  patchResource: (id: string, body: Catalogue["ResourcePatch"]) =>
+    patch<ResourceRow>(`${INVENTORY.resources}/${id}`, body),
+};
+
 // ------------------------------------------------------------------- ITIL
 // Configuration management plus incident and problem management live on the
 // catalogue facade; the contract is api/openapi/catalogue.json.
