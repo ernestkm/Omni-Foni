@@ -1,7 +1,7 @@
 # Path A edge override: the host already runs a shared nginx on 80/443 that
 # terminates TLS for the other *.hostedservices.cloud vhosts. Caddy must not
 # bind those ports, so this overlay disables the Caddy service and publishes
-# the console + the four API facades on loopback, where the nginx vhost
+# the console + the five API facades on loopback, where the nginx vhost
 # (deploy/nginx/ofcf.hostedservices.cloud.conf) proxies to them. The console
 # publishes on 127.0.0.1:8888 because 8080 is taken on this host.
 #
@@ -45,6 +45,11 @@ services:
   routing:
     ports: !override
       - "127.0.0.1:50066:50066"
+    networks: [data, sip]
+
+  sbc:
+    ports: !override
+      - "127.0.0.1:50067:50067"
     networks: [data, sip]
 
   # The host runs its own FreeSWITCH systemd service on 0.0.0.0:5060, so

@@ -1,6 +1,6 @@
 # Omni-Foní
 
-Omni-Foní is a clean-room BSS/OCS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy, routing and LCR, session-border policy, fraud controls, reporting, scheduled reports and notifications, a FreeSWITCH media/B2BUA hop behind Kamailio, plus a browser operator console for the identity, CDR, money, rates and routes surfaces. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
+Omni-Foní is a clean-room BSS/OSS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy with a reseller hierarchy, routing and LCR, session-border and fraud controls, reporting with call-quality (QoS) and SLO evaluation, scheduled reports and notifications, ITIL assurance (alarms, SLA tickets, incidents, problems, CMDB), transactional change audit, TMF-aligned product/party/order/assurance APIs, POPIA data-classification and retention controls, a FreeSWITCH media/B2BUA hop behind Kamailio, plus a browser operator console for the identity, CDR, money, rate, route, SBC policy, call-quality and operations surfaces. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
 
 Developed by Ernest Manamela. The project belongs to Hosted Cloud Services (Pty) Ltd.
 
@@ -53,7 +53,7 @@ The install path below is a local Docker Compose stack for development and evalu
    make smoke
    ```
 
-   The smoke test checks infrastructure health, creates smoke tenant/account/rate/route data, places SIP calls, checks denial and balance-exhaustion paths, exercises reports, scheduled reports, notifications and fraud, and prints `ok:` lines as each check passes.
+   The smoke test checks infrastructure health, creates smoke tenant/account/rate/route data, places SIP calls, checks denial and balance-exhaustion paths, exercises reports, scheduled reports, notifications, fraud and the identity retention closure, and prints `ok:` lines as each check passes.
 
 If you change service code after the first install, `make up` will reuse the existing images. Rebuild the affected images with `docker compose build <service>` or restart with `docker compose up -d --build`.
 
@@ -62,13 +62,13 @@ If you change service code after the first install, `make up` will reuse the exi
 | Service | Local address |
 |---|---|
 | Charging (gRPC) | `localhost:50051` |
-| Switching (gRPC / HTTP) | `localhost:50052` / `localhost:50070` |
+| Switching (gRPC) | `localhost:50052` (HTTP facade `:50070` inside the network) |
 | Catalogue (gRPC) | `localhost:50053` |
 | Billing (gRPC) | `localhost:50054` |
 | Payments (webhook HTTP / gRPC) | `localhost:50055` / `localhost:50060` |
 | Identity (HTTP) | `localhost:50056` |
 | Routing (gRPC) | `localhost:50057` |
-| SBC (gRPC) | `localhost:50058` |
+| SBC (gRPC / HTTP) | `localhost:50058` / `localhost:50067` |
 | Reconciliation (gRPC) | `localhost:50059` |
 | Reports (gRPC / HTTP) | `localhost:50061` / `localhost:50062` |
 | Fraud (gRPC) | `localhost:50063` |
@@ -87,14 +87,14 @@ Do not bind another service to host port 9000; it is ClickHouse's native protoco
 
 ## Operator console
 
-`apps/console` is a React/Vite single-page console served as static files. It talks only to the HTTP facades — identity (`:50056`), reports (`:50062`), catalogue (`:50065`) and routing (`:50066`) — through the same-origin prefixes `/api/identity/*`, `/api/reports/*`, `/api/catalogue/*` and `/api/routing/*`; it has no CORS configuration and no direct gRPC access.
+`apps/console` is a React/Vite single-page console served as static files. It talks only to the HTTP facades — identity (`:50056`), reports (`:50062`), catalogue (`:50065`), routing (`:50066`) and SBC (`:50067`) — through the same-origin prefixes `/api/identity/*`, `/api/reports/*`, `/api/catalogue/*`, `/api/routing/*` and `/api/sbc/*`; it has no CORS configuration and no direct gRPC access.
 
 ```sh
 make console-dev     # http://localhost:5173, proxies /api/* to the local facades
 make console-build   # typecheck + production bundle in apps/console/dist
 ```
 
-Sign in with an identity user. Admins pick a tenant in the top bar and can see every tenant's reports; resellers are pinned to their own tenant; role `user` cannot open money or CDR reports. The **Directory** page manages tenants, users and accounts, and exposes the tenant IDs that report calls need. Admins also get the **Network** group: **Rates** (catalogue rate card) and **Routes** (dial plan, LCR candidates and trunks). Both pages are backed by admin-only HTTP facades; the gRPC APIs (`PutRate`, `PutRule`/`PutLcrRoute`/`PutTrunk`) remain available for automation.
+Sign in with an identity user. Admins pick a tenant in the top bar and can see every tenant's reports; resellers are pinned to their own tenant; role `user` cannot open money or CDR reports. The **Directory** page manages tenants, users, accounts, billing accounts, parties and access grants, and exposes the tenant IDs that report calls need. **Reports** covers CDRs, summaries, payments, charges, low-balance, live calls and call quality (QoS with optional SLO targets); **Scheduled reports** lists the recurring report schedules and their downloadable artifacts. Admins also get the **Network** group: **Rates** (catalogue rate card), **Routes** (dial plan, LCR candidates and trunks) and **SBC policy** (barring rules and trunk limits), the **Telemetry** group with **Call quality**, and the **Assurance** group with **Operations** (incidents, problems and the CMDB). Every page is backed by an admin-only HTTP facade; the gRPC APIs (`PutRate`, `PutRule`/`PutLcrRoute`/`PutTrunk`, SBC policy calls) remain available for automation.
 
 The console reads money in integer minor units (1/10000 of a currency unit), shows rates with six decimals, and renders all timestamps in UTC.
 
@@ -102,7 +102,7 @@ The console reads money in integer minor units (1/10000 of a currency unit), sho
 
 The production shape is a single host running Docker Compose. Two edge modes are supported; pick the one that matches the host.
 
-**Mode 1 — Caddy owns 80/443 (default).** Caddy terminates TLS, serves the console and proxies the four `/api/*` prefixes:
+**Mode 1 — Caddy owns 80/443 (default).** Caddy terminates TLS, serves the console and proxies the five `/api/*` prefixes:
 
 ```sh
 cp deploy/.env.production.example deploy/.env.production
@@ -111,7 +111,7 @@ make prod-config                   # validate the merged compose file
 make prod-up                       # build, start, wait for health
 ```
 
-**Mode 2 — shared nginx owns 80/443.** Use this when the host already terminates TLS for other sites. Caddy is disabled and the console plus the four API facades publish on loopback for the host nginx to proxy:
+**Mode 2 — shared nginx owns 80/443.** Use this when the host already terminates TLS for other sites. Caddy is disabled and the console plus the five API facades publish on loopback for the host nginx to proxy:
 
 ```sh
 make prod-edge-config              # validate docker-compose.ofcf-edge.yml
@@ -145,6 +145,10 @@ Host-side Go tests connect to the broker at `kafka:9092`, as advertised by the c
 127.0.0.1 kafka
 ```
 
+## Compliance and retention
+
+Data classes are declared in [`docs/compliance/data-classification.json`](docs/compliance/data-classification.json) and validated by `make compliance`; the clean-room policy is audited by `make cleanroom`. Runtime pruning deletes each class at its documented period, including Kafka topic retention and the ClickHouse reports TTL, and honours class-scoped legal holds. Identity account-closure runs are recorded in `retention_runs`, and `RETENTION_INTERVAL=0` disables the Postgres pruners (and the report-artifact prune). The operator procedure is in [`docs/compliance/runbooks/retention-legal-hold.md`](docs/compliance/runbooks/retention-legal-hold.md).
+
 ## Tests and checks
 
 Run these with the stack up and `COMPOSE_PROJECT_NAME=omni-fon` set:
@@ -152,8 +156,11 @@ Run these with the stack up and `COMPOSE_PROJECT_NAME=omni-fon` set:
 ```sh
 make compliance    # data-classification validator
 make cleanroom     # blocking clean-room audit, writes artifacts/cleanroom/
-make test          # compliance + cleanroom, then every service's go vet and go test
+make apicheck      # OpenAPI contracts vs registered routes
+make api-check     # apicheck, then generated console types vs the specs
+make test          # compliance + cleanroom + apicheck, then every service's go vet and go test
 make smoke         # end-to-end smoke test
+make console-build # typecheck and production bundle of the operator console
 ```
 
 `make test` requires the running stack because service tests use real PostgreSQL and Kafka. `make cleanroom` exits `1` on findings and `2` on policy or I/O errors; reports are written under `artifacts/cleanroom/` and are not committed.
@@ -192,7 +199,8 @@ Health status must be read with `docker inspect --format '{{.State.Health.Status
 
 - [`docs/master-plan.md`](docs/master-plan.md) — feature inventory, architecture, technology choices and roadmap
 - [`docs/production-runbook.md`](docs/production-runbook.md) — single-host production deploy, both edge modes, backups, rotation and known gaps
+- [`api/openapi/`](api/openapi/) and [`docs/api/`](docs/api/) — the console-facing HTTP contracts and their semantics (change audit, call quality, ITIL, TMF mappings, SBC policy)
 - [`ops/freeswitch/README.md`](ops/freeswitch/README.md) — media/B2BUA config tree, carrier gateway and env rendering
-- [`docs/compliance/`](docs/compliance/) — data classification, POPIA control pack and clean-room policy/audit guide
+- [`docs/compliance/`](docs/compliance/) — data classification, POPIA control pack, retention and clean-room policy/audit guide
 - [`docs/governance/`](docs/governance/) — contribution, release, onboarding and RFC material
 - [`AGENTS.md`](AGENTS.md) — implementation status and repository conventions
