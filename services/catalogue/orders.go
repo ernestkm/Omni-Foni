@@ -449,49 +449,44 @@ func (a *httpAPI) provisionCustomerOrder(w http.ResponseWriter, r *http.Request)
 	a.provisionOrder(w, r, writeErr, a.writeCustomerOrder)
 }
 
-func (a *httpAPI) provisionOrder(w http.ResponseWriter, r *http.Request, writeError orderErrorWriter, writeOrder orderResponseWriter) {
-	writeErr := writeError
-	orderID := r.PathValue("id")
+// provisionOrderState provisions one customer order and reports the HTTP
+// status a facade would return plus the failure reason. The on-demand route
+// and the background worker share it, so both follow one behaviour.
+func (a *httpAPI) provisionOrderState(ctx context.Context, orderID string) (int, string) {
 	if !validInventoryUUID(orderID) {
-		writeErr(w, http.StatusBadRequest, "invalid id")
-		return
+		return http.StatusBadRequest, "invalid id"
 	}
-	tx, err := a.pool.Begin(r.Context())
+	tx, err := a.pool.Begin(ctx)
 	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "provision order failed")
-		return
+		return http.StatusInternalServerError, "provision order failed"
 	}
 	defer func() { _ = tx.Rollback(context.Background()) }()
 	var state string
-	if err := tx.QueryRow(r.Context(),
+	if err := tx.QueryRow(ctx,
 		`SELECT state FROM customer_orders WHERE customer_order_id = $1::uuid FOR UPDATE`, orderID).Scan(&state); errors.Is(err, pgx.ErrNoRows) {
-		writeErr(w, http.StatusNotFound, "customer order not found")
-		return
+		return http.StatusNotFound, "customer order not found"
 	} else if err != nil {
-		writeErr(w, http.StatusInternalServerError, "provision order failed")
-		return
+		return http.StatusInternalServerError, "provision order failed"
 	}
 	if state == "completed" {
 		_ = tx.Rollback(context.Background())
-		writeOrder(w, r, orderID, http.StatusOK)
-		return
+		return http.StatusOK, ""
 	}
 	if state != "acknowledged" && state != "failed" {
-		writeErr(w, http.StatusConflict, "order cannot be provisioned from "+state)
-		return
+		return http.StatusConflict, "order cannot be provisioned from " + state
 	}
 	failure := ""
-	if err := updateCustomerOrderState(r.Context(), tx, orderID, state, "in_progress", nil); err != nil {
+	if err := updateCustomerOrderState(ctx, tx, orderID, state, "in_progress", nil); err != nil {
 		failure = "start provisioning failed"
 	}
 	if failure == "" {
-		if _, err := tx.Exec(r.Context(),
+		if _, err := tx.Exec(ctx,
 			`UPDATE service_orders SET state = 'provisioning', attempt_count = attempt_count + 1,
 			 last_error = NULL, updated_at = now() WHERE customer_order_id = $1::uuid`, orderID); err != nil {
 			failure = "start service orders failed"
 		}
 	}
-	rows, err := tx.Query(r.Context(),
+	rows, err := tx.Query(ctx,
 		`SELECT service_order_id::text, service_id::text FROM service_orders
 		 WHERE customer_order_id = $1::uuid ORDER BY position`, orderID)
 	if err != nil && failure == "" {
@@ -513,27 +508,34 @@ func (a *httpAPI) provisionOrder(w http.ResponseWriter, r *http.Request, writeEr
 			if failure != "" {
 				break
 			}
-			if err := provisionOneService(r.Context(), tx, ref.serviceOrderID, ref.serviceID); err != nil {
+			if err := provisionOneService(ctx, tx, ref.serviceOrderID, ref.serviceID); err != nil {
 				failure = err.Error()
 			}
 		}
 	}
 	if failure == "" {
-		if err := updateCustomerOrderState(r.Context(), tx, orderID, "in_progress", "completed", nil); err != nil {
+		if err := updateCustomerOrderState(ctx, tx, orderID, "in_progress", "completed", nil); err != nil {
 			failure = "complete order failed"
 		}
 	}
 	if failure != "" {
 		_ = tx.Rollback(context.Background())
-		if err := a.markOrderFailed(r.Context(), orderID, state, failure); err != nil {
-			writeErr(w, http.StatusInternalServerError, "record order failure failed")
-			return
+		if err := a.markOrderFailed(ctx, orderID, state, failure); err != nil {
+			return http.StatusInternalServerError, "record order failure failed"
 		}
-		writeErr(w, http.StatusConflict, failure)
-		return
+		return http.StatusConflict, failure
 	}
-	if err := tx.Commit(r.Context()); err != nil {
-		writeErr(w, http.StatusInternalServerError, "provision order failed")
+	if err := tx.Commit(ctx); err != nil {
+		return http.StatusInternalServerError, "provision order failed"
+	}
+	return http.StatusOK, ""
+}
+
+func (a *httpAPI) provisionOrder(w http.ResponseWriter, r *http.Request, writeError orderErrorWriter, writeOrder orderResponseWriter) {
+	orderID := r.PathValue("id")
+	code, message := a.provisionOrderState(r.Context(), orderID)
+	if code != http.StatusOK {
+		writeError(w, code, message)
 		return
 	}
 	writeOrder(w, r, orderID, http.StatusOK)

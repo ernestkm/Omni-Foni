@@ -30,6 +30,9 @@ services:
     networks: [edge, data]
     environment:
       CATALOGUE_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/catalogue
+      # Opt-in background provisioning; empty means disabled.
+      CATALOGUE_ORDER_WORKER_INTERVAL: ${CATALOGUE_ORDER_WORKER_INTERVAL:-}
+      CATALOGUE_ORDER_WORKER_BATCH: ${CATALOGUE_ORDER_WORKER_BATCH:-}
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
 

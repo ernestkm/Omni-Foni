@@ -44,6 +44,18 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Opt-in background provisioning: acknowledged orders are provisioned
+	// oldest first. A zero interval (the default) keeps on-demand behaviour.
+	workerOpts, err := orderWorkerOptions(os.Getenv)
+	if err != nil {
+		slog.Error("order worker options", "err", err)
+		os.Exit(1)
+	}
+	if workerOpts.Interval > 0 {
+		go RunOrderWorker(ctx, pool, workerOpts)
+		slog.Info("catalogue order worker up", "interval", workerOpts.Interval, "batch", workerOpts.Batch)
+	}
+
 	// Admin-only HTTP facade for the operator console (gRPC stays the API for
 	// Charging). Empty CATALOGUE_HTTP_ADDR disables it.
 	if httpAddr := os.Getenv("CATALOGUE_HTTP_ADDR"); httpAddr != "" {

@@ -140,7 +140,9 @@ sip:freeswitch:5080` gets bridged to the carrier gateway
 - **Orders**: customer orders and service orders with idempotency keys,
   synchronous provisioning (`POST /customer-orders/{id}/provision`), atomic
   rollback on failure, retry, cancel from acknowledged/failed. A completed
-  provisioning creates one active product inventory record per service.
+  provisioning creates one active product inventory record per service. An
+  opt-in worker (`CATALOGUE_ORDER_WORKER_INTERVAL`, default off) provisions
+  acknowledged orders oldest-first in the background.
 - **Product inventory**: `product_inventory` records with the TMF637 API
   (`/tmf-api/productInventoryManagement/v4/product`): created at provisioning,
   manually creatable, with a `created → active ↔ suspended → terminated`
@@ -289,8 +291,9 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    or SLA resources, no TMF customer-bill persistence (bills are derived).
 7. **Assurance**: SLA is evaluated on read/transition only (no background
    scheduler); runtime alarm collectors and ticket notifications are unwired.
-8. **Orders**: synchronous provisioning only; no async worker, order editing
-   or completed-order compensation.
+8. **Orders**: the background worker is opt-in and never retries failed
+   orders automatically; there is no order editing or completed-order
+   compensation.
 9. **Reports**: ingestion is forward-only (no backfill); QoS HTTP CSV is not
    capped like other CSV endpoints; 10M-row p95 is measured by
    `ops/bench-reports.sh` but not gated.
