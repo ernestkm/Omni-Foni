@@ -652,6 +652,22 @@
             "effective_to",
             "created_by"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "retention_runs",
+          "columns": [
+            "run_id",
+            "class_id",
+            "actor",
+            "dry_run",
+            "held",
+            "deleted",
+            "started_at",
+            "finished_at",
+            "error"
+          ]
         }
       ],
       "retention": {
@@ -665,12 +681,15 @@
           "services/identity/commission_rules.go",
           "services/identity/commission.go",
           "services/identity/migrations/0004_tmf_party_api.sql",
-          "services/identity/tmf_party.go"
+          "services/identity/tmf_party.go",
+          "services/identity/migrations/0007_retention_runs.sql",
+          "services/identity/closure.go",
+          "services/identity/closure_test.go"
         ],
         "counsel_required": true,
         "assumption": "Closure criteria and post-closure retention need counsel validation."
       },
-      "enforcement_status": "documented_target"
+      "enforcement_status": "enforced"
     },
     {
       "id": "identity_session",

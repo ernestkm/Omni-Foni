@@ -48,9 +48,10 @@ func RunRetention(ctx context.Context, pool *pgxpool.Pool, opts retention.Option
 	return res, nil
 }
 
-// RunRetentionTicker runs RunRetention every opts.Interval until ctx ends. A
-// zero interval disables pruning, so the ticker is never started then.
-func RunRetentionTicker(ctx context.Context, pool *pgxpool.Pool, opts retention.Options) {
+// RunRetentionTicker runs the session prune and then the account-closure job
+// every opts.Interval until ctx ends. A zero interval disables both, so the
+// ticker is never started then.
+func RunRetentionTicker(ctx context.Context, pool *pgxpool.Pool, opts retention.Options, closureGraceDays int) {
 	if opts.Interval <= 0 {
 		return
 	}
@@ -63,6 +64,9 @@ func RunRetentionTicker(ctx context.Context, pool *pgxpool.Pool, opts retention.
 		case <-t.C:
 			if _, err := RunRetention(ctx, pool, opts); err != nil {
 				slog.Error("retention run failed", "class", identitySessionClass.ID, "err", err)
+			}
+			if _, err := RunClosure(ctx, pool, closureGraceDays, "system", opts.DryRun); err != nil {
+				slog.Error("retention run failed", "class", identityClassID, "err", err)
 			}
 		}
 	}

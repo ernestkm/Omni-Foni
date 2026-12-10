@@ -482,10 +482,44 @@ export interface paths {
         patch: operations["identity_patchTMFCustomer"];
         trace?: never;
     };
+    "/retention/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run identity account-closure deletion
+         * @description Deletes closed billing accounts past the configured grace window and the identity rows they orphan. Admin only. A legal hold freezes the class; a dry run counts candidates and deletes nothing. Every run is recorded in retention_runs.
+         */
+        post: operations["identity_runRetention"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RetentionRunRequest: {
+            /** @description Count candidates and delete nothing; defaults to false. */
+            dry_run?: boolean;
+        };
+        RetentionRunResult: {
+            class: string;
+            dry_run: boolean;
+            held: boolean;
+            deleted: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            run_id: number;
+        };
         /** @enum {string} */
         Role: "admin" | "reseller" | "user";
         BootstrapRequest: {
@@ -2031,6 +2065,42 @@ export interface operations {
             403: components["responses"]["TMFForbidden"];
             404: components["responses"]["TMFNotFound"];
             500: components["responses"]["TMFInternalError"];
+        };
+    };
+    identity_runRetention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RetentionRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Run summary with per-step counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionRunResult"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            /** @description The retention run failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
         };
     };
 }

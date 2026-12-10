@@ -9,7 +9,8 @@ Status: engineering-ready draft. This runbook is not legal advice.
 - `until_deleted`: retain until an operator or customer deletes the record.
   There is no prune job for these classes.
 - `until_account_closure`: retain until the account-closure process completes.
-  The identity closure job lands in a later commit.
+  Identity enforces it through the closure job described in
+  [Account-closure deletion](#account-closure-deletion-identity).
 
 ## Runtime pruners
 
@@ -36,6 +37,9 @@ durations only.
 | `identity_session` | identity / identity | expired `sessions` | 1 day |
 | `report_artifact` | reports / reports_sched | `report_artifacts` | 90 days (`REPORTS_SCHED_RETENTION_DAYS`) |
 
+The `identity` class is not a fixed-days pruner: it is enforced by the
+account-closure job in its own section below.
+
 Native retention for `cdr` (the stores cannot read the hold table):
 
 - Kafka `cdrs.raw` and `cdrs.normalized` carry `retention.ms=7776000000`
@@ -55,6 +59,7 @@ prunes; `RETENTION_KAFKA_HOLD` is read by switching and mediation at boot):
 | `RETENTION_BATCH_SIZE` | `1000` | Rows per delete statement. Must be positive. |
 | `RETENTION_DRY_RUN` | `false` | Count candidates without deleting. Holds are still honoured. |
 | `RETENTION_KAFKA_HOLD` | `false` | `1`/`true`/`yes` makes switching and mediation skip Kafka retention reconciliation at boot. |
+| `IDENTITY_CLOSURE_GRACE_DAYS` | `30` | Identity only. A closed billing account is deleted once its `effective_to` is older than this many days. Non-negative integer; invalid values fail boot. |
 
 `REPORTS_SCHED_RETENTION_DAYS` (reports, default `90`) overrides the
 `report_artifact` period. Invalid values fail boot rather than deleting with
@@ -155,6 +160,74 @@ the 90-day class period. Native deletion runs in the background (Kafka log
 segments, ClickHouse merges) and is irreversible: pausing stops future
 deletion but restores nothing.
 
+## Account-closure deletion (identity)
+
+`until_account_closure` is enforced by the identity closure job
+(`services/identity/closure.go`, ledger migration
+`services/identity/migrations/0007_retention_runs.sql`). It runs from the
+identity retention ticker (`RETENTION_INTERVAL`) and on demand through
+`POST /retention/run`, and it deletes every billing account whose state is
+`closed` and whose `effective_to` is older than
+`IDENTITY_CLOSURE_GRACE_DAYS`, together with the identity rows that closure
+orphans.
+
+The endpoint is admin-only against the identity facade (`:50056`); the optional
+body is `{"dry_run": true}`:
+
+```sh
+curl -fsS -X POST -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{}' \
+  http://identity:50056/retention/run
+```
+
+The response carries `class` (`identity`), `dry_run`, `held`, `deleted` (counts
+per step) and `run_id`. Counts are the only run detail ever stored or logged;
+row values are never recorded.
+
+One run is a single transaction, in dependency order:
+
+1. `account_access` grants of the accounts on a closure-target billing account,
+   then those `accounts`, then the `billing_accounts` themselves.
+2. `customer` party roles belonging to a target party that has no billing
+   account left.
+3. The target parties that now have no role and no billing account.
+4. `commission_rules` whose window ended before the cutoff, only for a tenant
+   the earlier steps emptied (a live tenant keeps its commission history).
+5. The last user's `sessions`, then that user — only when the user is the
+   tenant's only member and created no account, granted no access and created no
+   commission rule.
+6. The tenant itself, only when no user, account, billing account, party,
+   commission rule or child tenant remains. The root tenant is never deleted.
+
+Any error rolls the whole transaction back. Closing a billing account is the
+only entry point: an `active` or `suspended` billing account is never a target,
+and the grace window is measured from its `effective_to`.
+
+The `identity` legal-hold class interlocks the job like every other pruner: an
+active row in `identity.legal_holds` makes the run report `held` and delete
+nothing, and a dry run is also blocked by it. See [Legal holds](#legal-holds).
+
+Every run — real, dry or held — appends one `retention_runs` row, so the ledger
+is the audit trail of what happened and when:
+
+```sql
+SELECT run_id, actor, dry_run, held, deleted, started_at, finished_at, error
+FROM retention_runs
+ORDER BY run_id DESC
+LIMIT 5;
+```
+
+Rollback:
+
+- `RETENTION_INTERVAL=0` stops the ticker but **not** `POST /retention/run`; an
+  operator can still trigger a run.
+- Raise `IDENTITY_CLOSURE_GRACE_DAYS` and restart identity to delay deletion for
+  accounts that are already closed. Accounts closed in the meantime are covered
+  by the new window too.
+- Deleted rows are only recoverable from backups. There is no undelete.
+- Place an `identity` hold before the grace window elapses; a hold cannot
+  restore rows already deleted.
+
 ## Dry-run rollout
 
 1. Deploy with `RETENTION_DRY_RUN=true` (normal interval) and inspect the
@@ -180,7 +253,5 @@ a held class.
 
 ## Follow-up work
 
-- Identity account-closure deletion and its `retention_runs` ledger land in a
-  later commit; `until_account_closure` is not yet enforced.
 - `until_deleted` classes (configuration, report schedules, ITIL records,
   released hold records) still have no prune job.

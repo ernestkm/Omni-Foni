@@ -139,13 +139,18 @@ qos_cancel_dest="27829991$(date +%s%N)"
 wait_cdr "$qos_cancel_dest" "answer_state='unanswered' AND end_reason='cancelled'" >/dev/null || fail "cancelled CDR not mediated/stored"
 echo "ok: qos cancelled cdr"
 
-ch "INSERT INTO reports.cdrs (call_id,account_id,destination,cli,started_at,ended_at,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing) VALUES ('smoke-legacy-unknown','acc-sip-smoke','27820000009','',toDateTime64('2020-01-01 00:00:00',3,'UTC'),toDateTime64('2020-01-01 00:01:00',3,'UTC'),60,'normal','',0.01,0,false)" >/dev/null
-legacy=$(ch "SELECT answer_state, toUnixTimestamp64Milli(answered_at) FROM reports.cdrs FINAL WHERE call_id='smoke-legacy-unknown'")
+# The row is a day old, not a 2020 row: the reports table carries a 90-day TTL
+# now, so an expired row would never be readable and the defaults would go
+# untested. Inserted without the answer columns, exactly as a pre-slice row
+# would look, under a fresh call id so repeated smoke runs never collide.
+legacy_call="smoke-legacy-unknown-$(date +%s%N)"
+ch "INSERT INTO reports.cdrs (call_id,account_id,destination,cli,started_at,ended_at,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing) VALUES ('$legacy_call','acc-sip-smoke','27820000009','',now64(3) - INTERVAL 1 DAY,now64(3) - INTERVAL 1 DAY + INTERVAL 1 MINUTE,60,'normal','',0.01,0,false)" >/dev/null
+legacy=$(ch "SELECT answer_state, toUnixTimestamp64Milli(answered_at) FROM reports.cdrs FINAL WHERE call_id='$legacy_call'")
 [ "$legacy" = $'unknown\t0' ] || fail "legacy CDR is not unknown/zero ($legacy)"
 echo "ok: qos historical unknown cdr"
 
 # gRPC, HTTP JSON and CSV must agree on the same account/window. The window
-# spans the smoke calls and the 2020 legacy row, so all three states count.
+# spans the smoke calls and the day-old legacy row, so all three states count.
 (cd services/reports && REPORTS_ADDR=localhost:50061 SMOKE_QOS_FROM="$qos_from" SMOKE_QOS_TO="$qos_to" SMOKE_QOS_ACCOUNT=acc-sip-smoke go run ./cmd/smokeqos >/tmp/qos-grpc.txt) || fail "qos grpc probe"
 curl -fsS -H 'Authorization: Bearer tok-smoke' "http://localhost:50062/reports/qos?from=$qos_from&to=$qos_to&tenant_id=$tid&account_id=acc-sip-smoke&group_by=account" -o /tmp/qos-http.json || fail "qos http probe"
 curl -fsS -H 'Authorization: Bearer tok-smoke' "http://localhost:50062/reports/qos?from=$qos_from&to=$qos_to&tenant_id=$tid&account_id=acc-sip-smoke&group_by=account&format=csv" -o /tmp/qos.csv || fail "qos csv probe"
@@ -252,6 +257,120 @@ curl -fsS "$qlink" -o /tmp/qos-notified.csv || fail "qos notification link downl
 hdr=$(head -n 1 /tmp/qos-notified.csv)
 [ "$hdr" = "key,attempts,answered_calls,unanswered_calls,unknown_calls,known_attempts,asr,acd_seconds,pdd_avg_ms,pdd_p95_ms,status,breaches,insufficient,target_asr,target_acd_min_seconds,target_pdd_p95_max_ms" ] || fail "qos notification csv"
 echo "ok: qos notification email"
+
+# retention: identity account closure
+# Proves the identity closure job end to end through POST /retention/run: the
+# full chain for one closed account, the shared-user/tenant guard, the identity
+# legal hold, and a dry run. Every seeded tenant is a child of the smoke tenant
+# so the root-tenant guard never applies; every account is created by the smoke
+# admin ($uid) because a creator can never be closure-eligible, and no access
+# grant is seeded because a grant has the same effect.
+psqlq() { docker exec omni-fon-postgres-1 psql -qAt -U postgres -d identity -c "$1"; }
+idport=$(docker port omni-fon-identity-1 50056/tcp 2>/dev/null | tail -n1 | sed 's/.*://' || true)
+if [ -n "$idport" ]; then
+  idurl="http://localhost:$idport"
+else
+  # The container predates the published port: reach the facade on its own
+  # address instead of assuming host port 50056 is bound.
+  idip=$(docker inspect omni-fon-identity-1 --format '{{range .NetworkSettings.Networks}}{{if .IPAddress}}{{println .IPAddress}}{{end}}{{end}}' | sed -n '1p')
+  [ -n "$idip" ] || fail "identity publishes no 50056 and has no container address"
+  idurl="http://$idip:50056"
+fi
+ret_run() {
+  curl -fsS -X POST -H 'Authorization: Bearer tok-smoke' -H 'Content-Type: application/json' \
+    -d "$1" "$idurl/retention/run" || fail "retention run at $idurl"
+}
+rs=$(date +%s%N)
+
+t1=$(psqlq "INSERT INTO tenants (name, parent_tenant_id) VALUES ('smoke-closure-$rs', '$tid') RETURNING tenant_id")
+u1=$(psqlq "INSERT INTO users (tenant_id, email, password_hash, role) VALUES ('$t1', 'smoke-closure-$rs@local', 'x', 'admin') RETURNING user_id")
+psqlq "INSERT INTO sessions (token, user_id, expires_at) VALUES ('tok-closure-$rs', '$u1', now() + interval '1 hour')" >/dev/null
+p1=$(psqlq "INSERT INTO parties (tenant_id, party_type, display_name) VALUES ('$t1', 'individual', 'smoke closure party $rs') RETURNING party_id")
+psqlq "INSERT INTO party_roles (party_id, tenant_id, role_type) VALUES ('$p1', '$t1', 'customer')" >/dev/null
+b1=$(psqlq "INSERT INTO billing_accounts (tenant_id, party_id, name, state, effective_from, effective_to) VALUES ('$t1', '$p1', 'smoke closure billing $rs', 'closed', now() - interval '70 days', now() - interval '40 days') RETURNING billing_account_id")
+psqlq "INSERT INTO accounts (account_id, tenant_id, created_by, billing_account_id) VALUES ('acc-closure-$rs', '$t1', '$uid', '$b1')" >/dev/null
+ret_run '{}' >/dev/null
+[ "$(psqlq "SELECT count(*) FROM accounts WHERE account_id = 'acc-closure-$rs'")" = "0" ] || fail "closure: account survived"
+[ "$(psqlq "SELECT count(*) FROM billing_accounts WHERE billing_account_id = '$b1'")" = "0" ] || fail "closure: billing account survived"
+[ "$(psqlq "SELECT count(*) FROM party_roles WHERE party_id = '$p1'")" = "0" ] || fail "closure: party role survived"
+[ "$(psqlq "SELECT count(*) FROM parties WHERE party_id = '$p1'")" = "0" ] || fail "closure: party survived"
+[ "$(psqlq "SELECT count(*) FROM users WHERE user_id = '$u1'")" = "0" ] || fail "closure: user survived"
+[ "$(psqlq "SELECT count(*) FROM sessions WHERE token = 'tok-closure-$rs'")" = "0" ] || fail "closure: session survived"
+[ "$(psqlq "SELECT count(*) FROM tenants WHERE tenant_id = '$t1'")" = "0" ] || fail "closure: tenant survived"
+row=$(psqlq "SELECT CASE WHEN held THEN 'true' ELSE 'false' END, CASE WHEN dry_run THEN 'true' ELSE 'false' END, CASE WHEN (deleted->>'tenants')::int >= 1 THEN 't' ELSE 'f' END FROM retention_runs ORDER BY run_id DESC LIMIT 1")
+[ "$row" = "false|false|t" ] || fail "closure: retention_runs row is '$row'"
+echo "ok: retention closure"
+
+# A tenant with a live and a closed chain keeps its user, session and tenant
+# until the last chain closes; closing that one releases the whole guard.
+t2=$(psqlq "INSERT INTO tenants (name, parent_tenant_id) VALUES ('smoke-shared-$rs', '$tid') RETURNING tenant_id")
+u2=$(psqlq "INSERT INTO users (tenant_id, email, password_hash, role) VALUES ('$t2', 'smoke-shared-$rs@local', 'x', 'admin') RETURNING user_id")
+psqlq "INSERT INTO sessions (token, user_id, expires_at) VALUES ('tok-shared-$rs', '$u2', now() + interval '1 hour')" >/dev/null
+pl=$(psqlq "INSERT INTO parties (tenant_id, party_type, display_name) VALUES ('$t2', 'individual', 'smoke shared live party $rs') RETURNING party_id")
+psqlq "INSERT INTO party_roles (party_id, tenant_id, role_type) VALUES ('$pl', '$t2', 'customer')" >/dev/null
+bl=$(psqlq "INSERT INTO billing_accounts (tenant_id, party_id, name, state, effective_from) VALUES ('$t2', '$pl', 'smoke shared live billing $rs', 'active', now() - interval '70 days') RETURNING billing_account_id")
+psqlq "INSERT INTO accounts (account_id, tenant_id, created_by, billing_account_id) VALUES ('acc-shared-live-$rs', '$t2', '$uid', '$bl')" >/dev/null
+pc=$(psqlq "INSERT INTO parties (tenant_id, party_type, display_name) VALUES ('$t2', 'individual', 'smoke shared closed party $rs') RETURNING party_id")
+psqlq "INSERT INTO party_roles (party_id, tenant_id, role_type) VALUES ('$pc', '$t2', 'customer')" >/dev/null
+bc=$(psqlq "INSERT INTO billing_accounts (tenant_id, party_id, name, state, effective_from, effective_to) VALUES ('$t2', '$pc', 'smoke shared closed billing $rs', 'closed', now() - interval '70 days', now() - interval '40 days') RETURNING billing_account_id")
+psqlq "INSERT INTO accounts (account_id, tenant_id, created_by, billing_account_id) VALUES ('acc-shared-closed-$rs', '$t2', '$uid', '$bc')" >/dev/null
+ret_run '{}' >/dev/null
+[ "$(psqlq "SELECT count(*) FROM accounts WHERE account_id = 'acc-shared-closed-$rs'")" = "0" ] || fail "closure guard: closed account survived"
+[ "$(psqlq "SELECT count(*) FROM billing_accounts WHERE billing_account_id = '$bc'")" = "0" ] || fail "closure guard: closed billing account survived"
+[ "$(psqlq "SELECT count(*) FROM parties WHERE party_id = '$pc'")" = "0" ] || fail "closure guard: closed party survived"
+[ "$(psqlq "SELECT count(*) FROM accounts WHERE account_id = 'acc-shared-live-$rs'")" = "1" ] || fail "closure guard: live account deleted"
+[ "$(psqlq "SELECT count(*) FROM billing_accounts WHERE billing_account_id = '$bl'")" = "1" ] || fail "closure guard: live billing account deleted"
+[ "$(psqlq "SELECT count(*) FROM parties WHERE party_id = '$pl'")" = "1" ] || fail "closure guard: live party deleted"
+[ "$(psqlq "SELECT count(*) FROM users WHERE user_id = '$u2'")" = "1" ] || fail "closure guard: user deleted"
+[ "$(psqlq "SELECT count(*) FROM sessions WHERE token = 'tok-shared-$rs'")" = "1" ] || fail "closure guard: session deleted"
+[ "$(psqlq "SELECT count(*) FROM tenants WHERE tenant_id = '$t2'")" = "1" ] || fail "closure guard: tenant deleted"
+psqlq "UPDATE billing_accounts SET state = 'closed', effective_to = now() - interval '40 days' WHERE billing_account_id = '$bl'" >/dev/null
+ret_run '{}' >/dev/null
+[ "$(psqlq "SELECT count(*) FROM users WHERE user_id = '$u2'")" = "0" ] || fail "closure guard: user survived the closing tenant"
+[ "$(psqlq "SELECT count(*) FROM sessions WHERE token = 'tok-shared-$rs'")" = "0" ] || fail "closure guard: session survived the closing tenant"
+[ "$(psqlq "SELECT count(*) FROM tenants WHERE tenant_id = '$t2'")" = "0" ] || fail "closure guard: tenant survived once empty"
+echo "ok: retention closure guard"
+
+# An active identity hold freezes the class and records a held run; releasing
+# it lets the next run finish the job.
+hold="smoke-$rs"
+t3=$(psqlq "INSERT INTO tenants (name, parent_tenant_id) VALUES ('smoke-hold-$rs', '$tid') RETURNING tenant_id")
+p3=$(psqlq "INSERT INTO parties (tenant_id, party_type, display_name) VALUES ('$t3', 'individual', 'smoke held party $rs') RETURNING party_id")
+psqlq "INSERT INTO party_roles (party_id, tenant_id, role_type) VALUES ('$p3', '$t3', 'customer')" >/dev/null
+b3=$(psqlq "INSERT INTO billing_accounts (tenant_id, party_id, name, state, effective_from, effective_to) VALUES ('$t3', '$p3', 'smoke held billing $rs', 'closed', now() - interval '70 days', now() - interval '40 days') RETURNING billing_account_id")
+psqlq "INSERT INTO accounts (account_id, tenant_id, created_by, billing_account_id) VALUES ('acc-hold-$rs', '$t3', '$uid', '$b3')" >/dev/null
+psqlq "INSERT INTO legal_holds (class_id, reference, reason, created_by) VALUES ('identity', '$hold', 'smoke held prune', 'smoke')" >/dev/null
+ret_run '{}' >/tmp/ret-hold.json
+grep -q '"held":true' /tmp/ret-hold.json || fail "hold: response is not held ($(cat /tmp/ret-hold.json))"
+[ "$(psqlq "SELECT count(*) FROM accounts WHERE account_id = 'acc-hold-$rs'")" = "1" ] || fail "hold: account deleted"
+[ "$(psqlq "SELECT count(*) FROM billing_accounts WHERE billing_account_id = '$b3'")" = "1" ] || fail "hold: billing account deleted"
+[ "$(psqlq "SELECT count(*) FROM parties WHERE party_id = '$p3'")" = "1" ] || fail "hold: party deleted"
+[ "$(psqlq "SELECT count(*) FROM tenants WHERE tenant_id = '$t3'")" = "1" ] || fail "hold: tenant deleted"
+row=$(psqlq "SELECT CASE WHEN held THEN 'true' ELSE 'false' END, deleted->>'accounts' FROM retention_runs ORDER BY run_id DESC LIMIT 1")
+[ "$row" = "true|0" ] || fail "hold: retention_runs row is '$row'"
+psqlq "UPDATE legal_holds SET released_at = now() WHERE reference = '$hold'" >/dev/null
+ret_run '{}' >/dev/null
+[ "$(psqlq "SELECT count(*) FROM accounts WHERE account_id = 'acc-hold-$rs'")" = "0" ] || fail "hold release: account survived"
+[ "$(psqlq "SELECT count(*) FROM billing_accounts WHERE billing_account_id = '$b3'")" = "0" ] || fail "hold release: billing account survived"
+[ "$(psqlq "SELECT count(*) FROM parties WHERE party_id = '$p3'")" = "0" ] || fail "hold release: party survived"
+[ "$(psqlq "SELECT count(*) FROM tenants WHERE tenant_id = '$t3'")" = "0" ] || fail "hold release: tenant survived"
+row=$(psqlq "SELECT CASE WHEN held THEN 'true' ELSE 'false' END FROM retention_runs ORDER BY run_id DESC LIMIT 1")
+[ "$row" = "false" ] || fail "hold release: retention_runs row is '$row'"
+echo "ok: retention hold"
+
+# A dry run counts the same candidates and deletes nothing.
+t4=$(psqlq "INSERT INTO tenants (name, parent_tenant_id) VALUES ('smoke-dry-$rs', '$tid') RETURNING tenant_id")
+p4=$(psqlq "INSERT INTO parties (tenant_id, party_type, display_name) VALUES ('$t4', 'individual', 'smoke dry party $rs') RETURNING party_id")
+b4=$(psqlq "INSERT INTO billing_accounts (tenant_id, party_id, name, state, effective_from, effective_to) VALUES ('$t4', '$p4', 'smoke dry billing $rs', 'closed', now() - interval '70 days', now() - interval '40 days') RETURNING billing_account_id")
+psqlq "INSERT INTO accounts (account_id, tenant_id, created_by, billing_account_id) VALUES ('acc-dry-$rs', '$t4', '$uid', '$b4')" >/dev/null
+ret_run '{"dry_run":true}' >/dev/null
+[ "$(psqlq "SELECT count(*) FROM accounts WHERE account_id = 'acc-dry-$rs'")" = "1" ] || fail "dry run: account deleted"
+[ "$(psqlq "SELECT count(*) FROM billing_accounts WHERE billing_account_id = '$b4'")" = "1" ] || fail "dry run: billing account deleted"
+row=$(psqlq "SELECT CASE WHEN dry_run THEN 'true' ELSE 'false' END, CASE WHEN (deleted->>'accounts')::int >= 1 THEN 't' ELSE 'f' END FROM retention_runs ORDER BY run_id DESC LIMIT 1")
+[ "$row" = "true|t" ] || fail "dry run: retention_runs row is '$row'"
+ret_run '{}' >/dev/null
+[ "$(psqlq "SELECT count(*) FROM tenants WHERE tenant_id = '$t4'")" = "0" ] || fail "dry run cleanup: tenant survived"
+echo "ok: retention dry run"
 
 # The probes call reconciliation, reports and fraud, so the trace backend must
 # have spans for all of them; otherwise tracing is broken.

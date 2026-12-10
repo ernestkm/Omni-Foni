@@ -54,8 +54,13 @@ func main() {
 		slog.Error("retention options", "err", err)
 		os.Exit(1)
 	}
+	closureGraceDays, err := parseClosureGraceDays(os.Getenv)
+	if err != nil {
+		slog.Error("closure options", "err", err)
+		os.Exit(1)
+	}
 	if retentionOpts.Interval > 0 {
-		go RunRetentionTicker(ctx, pool, retentionOpts)
+		go RunRetentionTicker(ctx, pool, retentionOpts, closureGraceDays)
 	}
 
 	billingAddr := env("IDENTITY_BILLING_ADDR", "localhost:50054")
@@ -66,6 +71,7 @@ func main() {
 	}
 
 	id := NewIdentityServer(pool)
+	id.closureGraceDays = closureGraceDays
 	depth, err := strconv.Atoi(env("IDENTITY_MAX_TENANT_DEPTH", "3"))
 	if err != nil || depth < 0 {
 		slog.Error("IDENTITY_MAX_TENANT_DEPTH must be a non-negative integer")
@@ -119,6 +125,7 @@ func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("POST /commission/rules", id.CreateCommissionRule)
 	mux.HandleFunc("GET /commission/rules", id.ListCommissionRules)
 	mux.HandleFunc("PATCH /commission/rules/{commission_rule_id}", id.PatchCommissionRule)
+	mux.HandleFunc("POST /retention/run", id.RetentionRun)
 	// TMF-aligned party/customer resources (Phase 3 slice one).
 	mux.HandleFunc("POST /tmf-api/party/v5/individual", id.CreateTMFIndividual)
 	mux.HandleFunc("GET /tmf-api/party/v5/individual", id.ListTMFIndividuals)

@@ -138,13 +138,13 @@ func TestValidateManifestRejectsInvalidFixtures(t *testing.T) {
 			want: "references unknown class",
 		},
 		{
-			name: "enforced without fixed days",
+			name: "enforced without a runtime retention kind",
 			mutate: func(m *manifest) {
 				m.Classes[0].Retention.Kind = "until_deleted"
 				m.Classes[0].Retention.Days = nil
 				m.Classes[0].EnforcementStatus = "enforced"
 			},
-			want: "enforced requires retention kind fixed_days",
+			want: "enforced requires a runtime retention kind",
 		},
 		{
 			name: "missing counsel assumption",

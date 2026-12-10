@@ -126,6 +126,7 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00identity\x00billing_accounts":         true,
 	"postgres\x00identity\x00account_access":           true,
 	"postgres\x00identity\x00commission_rules":         true,
+	"postgres\x00identity\x00retention_runs":           true,
 	"postgres\x00identity\x00legal_holds":              true,
 	"postgres\x00billing\x00invoice_lines":             true,
 	"postgres\x00billing\x00cdr_period_totals":         true,
@@ -277,8 +278,8 @@ func (m manifest) validate(root string) error {
 		if !allowedEnforcementStatuses[c.EnforcementStatus] {
 			errs = append(errs, fmt.Sprintf("%s.enforcement_status: invalid status %q", label, c.EnforcementStatus))
 		}
-		if c.EnforcementStatus == "enforced" && c.Retention.Kind != "fixed_days" {
-			errs = append(errs, label+".enforcement_status: enforced requires retention kind fixed_days")
+		if c.EnforcementStatus == "enforced" && c.Retention.Kind != "fixed_days" && c.Retention.Kind != "until_account_closure" {
+			errs = append(errs, label+".enforcement_status: enforced requires a runtime retention kind (fixed_days or until_account_closure)")
 		}
 	}
 

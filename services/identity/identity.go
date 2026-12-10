@@ -30,12 +30,13 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 // IdentityServer serves the admin/portal REST surface (stdlib net/http; HTTPS
 // terminates at the mesh edge per plan section 3.3).
 type IdentityServer struct {
-	pool           *pgxpool.Pool
-	maxTenantDepth int
+	pool             *pgxpool.Pool
+	maxTenantDepth   int
+	closureGraceDays int
 }
 
 func NewIdentityServer(pool *pgxpool.Pool) *IdentityServer {
-	return &IdentityServer{pool: pool, maxTenantDepth: 3}
+	return &IdentityServer{pool: pool, maxTenantDepth: 3, closureGraceDays: defaultClosureGraceDays}
 }
 
 const sessionTTL = 24 * time.Hour

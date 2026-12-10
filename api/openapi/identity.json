@@ -1864,6 +1864,57 @@
             }
           }
         }
+      },
+      "/retention/run": {
+        "post": {
+          "operationId": "identity_runRetention",
+          "tags": [
+            "identity"
+          ],
+          "summary": "Run identity account-closure deletion",
+          "description": "Deletes closed billing accounts past the configured grace window and the identity rows they orphan. Admin only. A legal hold freezes the class; a dry run counts candidates and deletes nothing. Every run is recorded in retention_runs.",
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionRunRequest"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Run summary with per-step counts",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/RetentionRunResult"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/TextBadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/TextUnauthorized"
+            },
+            "403": {
+              "$ref": "#/components/responses/TextForbidden"
+            },
+            "503": {
+              "description": "The retention run failed",
+              "content": {
+                "text/plain": {
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
   },
   "components": {
@@ -1997,6 +2048,41 @@
         }
     },
     "schemas": {
+      "RetentionRunRequest": {
+        "type": "object",
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "description": "Count candidates and delete nothing; defaults to false."
+          }
+        }
+      },
+      "RetentionRunResult": {
+        "type": "object",
+        "required": ["class", "dry_run", "held", "deleted", "run_id"],
+        "properties": {
+          "class": {
+            "type": "string"
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "deleted": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "run_id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Role": {
         "type": "string",
         "enum": ["admin", "reseller", "user"]

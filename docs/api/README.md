@@ -31,6 +31,12 @@ Catalogue, routing and SBC also expose an admin-only `GET /changes`
 change-control trail. Its transaction boundary, actor attribution, filters,
 and retention semantics are documented in [`change-audit.md`](change-audit.md).
 
+Identity also exposes the admin-only `POST /retention/run` account-closure
+pruner (optional body `{"dry_run":true}`). The deletion order, the `identity`
+legal-hold interlock, the grace window and the `retention_runs` ledger are
+documented in
+[`../compliance/runbooks/retention-legal-hold.md`](../compliance/runbooks/retention-legal-hold.md).
+
 Reports also exposes the call-quality (QoS) report `GET /reports/qos` with
 optional SLO evaluation. Its exact ASR/ACD/PDD formulas, unknown-outcome
 behaviour, SLO states, and JSON/CSV null semantics are documented in
