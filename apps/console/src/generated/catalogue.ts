@@ -839,6 +839,54 @@ export interface paths {
         patch: operations["catalogue_patchTMFResource"];
         trace?: never;
     };
+    "/tmf-api/productInventoryManagement/v4/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF637 Products
+         * @description Paginated product inventory ordered by creation time.
+         */
+        get: operations["catalogue_listTMFProducts"];
+        put?: never;
+        /**
+         * Create a TMF637 Product
+         * @description Creates a product in created state. relatedParty must contain exactly one tenant role; an optional customer role becomes the account identifier. Optional productSpecification, productOffering and realizingService references are validated. Idempotency keys are scoped per tenant.
+         */
+        post: operations["catalogue_createTMFProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/productInventoryManagement/v4/product/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a TMF637 Product
+         * @description Reads one product with its specification, offering, realizing service and related parties.
+         */
+        get: operations["catalogue_getTMFProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a TMF637 Product
+         * @description Updates name, description, status and endDate. The lifecycle is created→active or terminated, active↔suspended and any non-terminal→terminated; terminated is terminal and immutable. Terminating without endDate closes the product now.
+         */
+        patch: operations["catalogue_patchTMFProduct"];
+        trace?: never;
+    };
     "/tmf-api/productOrderingManagement/v4/productOrder": {
         parameters: {
             query?: never;
@@ -1898,6 +1946,55 @@ export interface components {
             endDate?: string | null;
             /** @constant */
             "@type": "Resource";
+        };
+        /**
+         * @description Modelled TMF637 statuses; the SID product machine is created, active, suspended, terminated.
+         * @enum {string}
+         */
+        TMFProductStatus: "created" | "active" | "suspended" | "terminated";
+        TMFProduct: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            name: string;
+            description: string;
+            status: components["schemas"]["TMFProductStatus"];
+            productSpecification?: components["schemas"]["TMFProductSpecificationRef"];
+            productOffering?: components["schemas"]["TMFProductOfferingRef"];
+            realizingService?: components["schemas"]["TMFServiceRef"][];
+            relatedParty: components["schemas"]["TMFRelatedPartyRef"][];
+            /** Format: date-time */
+            startDate: string;
+            /** Format: date-time */
+            endDate?: string | null;
+            /** @constant */
+            "@type": "Product";
+        };
+        TMFProductCreate: {
+            name: string;
+            description?: string;
+            /**
+             * @description Optional on create; new products always start created.
+             * @enum {string}
+             */
+            status?: "created";
+            productSpecification?: components["schemas"]["TMFProductSpecificationRef"];
+            productOffering?: components["schemas"]["TMFProductOfferingRef"];
+            realizingService?: components["schemas"]["TMFServiceRef"][];
+            /** @description Must contain exactly one tenant role; an optional customer role sets the account identifier. */
+            relatedParty: components["schemas"]["TMFRelatedPartyRef"][];
+            /** Format: date-time */
+            startDate?: string;
+            /** Format: date-time */
+            endDate?: string | null;
+        };
+        /** @description Only the supplied fields change. The lifecycle is created to active or terminated, active and suspended between each other, and any non-terminal to terminated; terminated is terminal. */
+        TMFProductPatch: {
+            name?: string;
+            description?: string;
+            status?: components["schemas"]["TMFProductStatus"];
+            /** Format: date-time */
+            endDate?: string | null;
         };
         /** @enum {string} */
         TMFProductOrderState: "acknowledged" | "inProgress" | "completed" | "failed" | "cancelled";
@@ -4604,6 +4701,145 @@ export interface operations {
             409: components["responses"]["TMFConflict"];
             500: components["responses"]["TMFInternalError"];
             502: components["responses"]["TMFDependencyError"];
+        };
+    };
+    catalogue_listTMFProducts: {
+        parameters: {
+            query?: {
+                /** @description TMF product status filter. */
+                status?: components["schemas"]["TMFProductStatus"];
+                /** @description Exact display-name match. */
+                name?: string;
+                /** @description Filter by owning tenant UUID. */
+                tenantId?: string;
+                /** @description Filter by product specification UUID. */
+                productSpecificationId?: string;
+                /** @description Number of records to skip (default 0). */
+                offset?: number;
+                /** @description Page size (default 100, maximum 1000). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Products ordered by creation time; X-Total-Count carries the filtered total. */
+            200: {
+                headers: {
+                    "X-Total-Count"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProduct"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_createTMFProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409. Product keys are scoped per tenant. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFProductCreate"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay of the same payload */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProduct"];
+                };
+            };
+            /** @description Created TMFProduct */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProduct"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_getTMFProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reads one product. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProduct"];
+                };
+            };
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_patchTMFProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product identifier. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TMFProductPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated product */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFProduct"];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            409: components["responses"]["TMFConflict"];
+            500: components["responses"]["TMFInternalError"];
         };
     };
     catalogue_listTMFProductOrders: {

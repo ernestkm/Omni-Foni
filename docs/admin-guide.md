@@ -139,7 +139,12 @@ sip:freeswitch:5080` gets bridged to the carrier gateway
   service-resource links; effective-dated, lifecycle-managed, no hard deletes.
 - **Orders**: customer orders and service orders with idempotency keys,
   synchronous provisioning (`POST /customer-orders/{id}/provision`), atomic
-  rollback on failure, retry, cancel from acknowledged/failed.
+  rollback on failure, retry, cancel from acknowledged/failed. A completed
+  provisioning creates one active product inventory record per service.
+- **Product inventory**: `product_inventory` records with the TMF637 API
+  (`/tmf-api/productInventoryManagement/v4/product`): created at provisioning,
+  manually creatable, with a `created → active ↔ suspended → terminated`
+  lifecycle and links to the service, offering and specification.
 - **Assurance**: idempotent alarms, alarm groups, SLA policies, trouble
   tickets with response/resolution breaches computed on read.
 - **ITIL**: configuration items with dependency impact analysis, incidents and
@@ -220,9 +225,9 @@ All admin-only, under `/tmf-api/...`, with the TMF JSON error envelope and
 required `Idempotency-Key` on creates:
 
 - TMF632 Individual/Organization and TMF629 Customer (identity)
-- TMF620 ProductSpecification/ProductOffering, TMF638 Service inventory,
-  TMF639 Resource inventory, TMF622 ProductOrder, TMF641 ServiceOrder,
-  TMF621 TroubleTicket, TMF688 Event (catalogue)
+- TMF620 ProductSpecification/ProductOffering, TMF637 Product inventory,
+  TMF638 Service inventory, TMF639 Resource inventory, TMF622 ProductOrder,
+  TMF641 ServiceOrder, TMF621 TroubleTicket, TMF688 Event (catalogue)
 - TMF654 Balance and TMF678 CustomerBill read views (reports)
 
 Lifecycle names map onto the SID state machines; no TMF conformance claim is
@@ -284,8 +289,8 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    or SLA resources, no TMF customer-bill persistence (bills are derived).
 7. **Assurance**: SLA is evaluated on read/transition only (no background
    scheduler); runtime alarm collectors and ticket notifications are unwired.
-8. **Orders**: synchronous provisioning only; no async worker, order editing,
-   completed-order compensation or product inventory.
+8. **Orders**: synchronous provisioning only; no async worker, order editing
+   or completed-order compensation.
 9. **Reports**: ingestion is forward-only (no backfill); QoS HTTP CSV is not
    capped like other CSV endpoints; 10M-row p95 is measured by
    `ops/bench-reports.sh` but not gated.

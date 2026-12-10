@@ -84,6 +84,7 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00catalogue\x00rates":                   true,
 	"postgres\x00catalogue\x00product_specifications":  true,
 	"postgres\x00catalogue\x00product_offerings":       true,
+	"postgres\x00catalogue\x00product_inventory":       true,
 	"postgres\x00catalogue\x00service_specifications":  true,
 	"postgres\x00catalogue\x00services":                true,
 	"postgres\x00catalogue\x00resource_specifications": true,

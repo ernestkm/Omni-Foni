@@ -310,6 +310,39 @@ writes leave them null and are unaffected.
 Service/resource topology beyond `service_resources` links, TMF638/639 events,
 and CTK conformance remain out of scope.
 
+## TMF-aligned product inventory (TMF637)
+
+`services/catalogue` exposes Product inventory on the same admin-only HTTP
+facade (`:50065`). Base path:
+`/tmf-api/productInventoryManagement/v4/product`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/tmf-api/productInventoryManagement/v4/product` | Create a Product |
+| `GET` | `/tmf-api/productInventoryManagement/v4/product` | List Products |
+| `GET` | `/tmf-api/productInventoryManagement/v4/product/{id}` | Read a Product |
+| `PATCH` | `/tmf-api/productInventoryManagement/v4/product/{id}` | Update name, description, status or endDate |
+
+### Storage mapping and lifecycle
+
+| TMF resource | SID storage |
+| --- | --- |
+| Product | `product_inventory` row |
+
+Provisioning a product order creates one active Product per activated service;
+`service_id` is unique, so a retried provisioning is a no-op. Manual creation
+starts `created`. The lifecycle is `created → active|terminated`,
+`active ↔ suspended` and any non-terminal → `terminated`; `terminated` is
+terminal and immutable, and terminating without `endDate` closes the product at
+the transition time. `realizingService` references the SID service,
+`productSpecification`/`productOffering` the catalog entries, and
+`relatedParty` the owning tenant plus an optional customer account.
+
+Creates require `Idempotency-Key`, scoped per tenant: an identical replay
+returns 200 and a changed payload 409. Lists page with `offset`/`limit`, return
+`X-Total-Count`, and filter on `status`, exact `name`, `tenantId` and
+`productSpecificationId`.
+
 ## TMF-aligned product and service ordering (TMF622/TMF641)
 
 `services/catalogue` exposes ProductOrder and ServiceOrder on the same

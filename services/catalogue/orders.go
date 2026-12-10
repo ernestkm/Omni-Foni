@@ -611,6 +611,21 @@ func provisionOneService(ctx context.Context, tx pgx.Tx, serviceOrderID, service
 	if _, err := tx.Exec(ctx, `UPDATE services SET state = 'active' WHERE service_id = $1::uuid`, serviceID); err != nil {
 		return fmt.Errorf("activate service: %w", err)
 	}
+	// One product inventory record realizes each provisioned service. The
+	// service id is unique, so a retried provisioning is a no-op.
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO product_inventory
+		     (tenant_id, account_id, name, product_specification_id, product_offering_id,
+		      service_id, customer_order_id, state, effective_from)
+		 SELECT s.tenant_id, s.account_id, s.name, po.product_specification_id,
+		        s.product_offering_id, s.service_id, so.customer_order_id, 'active', now()
+		 FROM services s
+		 LEFT JOIN product_offerings po ON po.product_offering_id = s.product_offering_id
+		 JOIN service_orders so ON so.service_order_id = $2::uuid
+		 WHERE s.service_id = $1::uuid
+		 ON CONFLICT (service_id) DO NOTHING`, serviceID, serviceOrderID); err != nil {
+		return fmt.Errorf("create product inventory: %w", err)
+	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE service_orders SET state = 'completed', updated_at = now() WHERE service_order_id = $1::uuid`, serviceOrderID); err != nil {
 		return fmt.Errorf("complete service order: %w", err)

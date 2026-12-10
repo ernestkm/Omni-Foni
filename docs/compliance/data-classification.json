@@ -1307,6 +1307,24 @@
         {
           "system": "postgres",
           "database": "catalogue",
+          "table": "product_inventory",
+          "columns": [
+            "product_id",
+            "tenant_id",
+            "account_id",
+            "name",
+            "product_specification_id",
+            "product_offering_id",
+            "service_id",
+            "customer_order_id",
+            "state",
+            "idempotency_key",
+            "request_hash"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
           "table": "resource_specifications",
           "columns": [
             "resource_specification_id",
@@ -1701,6 +1719,7 @@
         "kind": "until_deleted",
         "evidence": [
           "services/catalogue/migrations/0009_incident_cmdb.sql",
+          "services/catalogue/migrations/0010_product_inventory.sql",
           "services/catalogue/cmdb.go",
           "services/catalogue/incidents.go",
           "services/catalogue/problems.go"
