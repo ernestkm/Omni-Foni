@@ -1,0 +1,297 @@
+# Omni-Foní admin guide
+
+A functional inventory of the platform as implemented, for operators and
+administrators. The authoritative architecture and roadmap remain in
+[`master-plan.md`](master-plan.md); implementation status and conventions are in
+[`../AGENTS.md`](../AGENTS.md).
+
+Omni-Foní is a clean-room BSS/OSS for VoIP operators: call control, charging,
+rating, mediation, billing, payments, reconciliation, identity and tenancy,
+routing/LCR, session-border and fraud controls, reporting with QoS/SLO,
+scheduled reports and notifications, ITIL assurance, change audit,
+TMF-aligned APIs and POPIA retention, on a Docker Compose stack.
+
+## 1. Runtime topology
+
+| Service | Dev port | Role | Storage |
+|---|---|---|---|
+| `sipedge` | `:50071` (internal) | SIP admission shim in front of Kamailio | none (calls switching) |
+| `switching` | `:50052` gRPC, `:50070` HTTP (internal) | Call lifecycle, OCS orchestration, live-call registry | Postgres `switching` |
+| `charging` | `:50051` | Online charging (OCS): authorize, charge, release, balances, ledger | Postgres `charging` |
+| `catalogue` | `:50053` gRPC, `:50065` HTTP | Rates, SID inventory, orders, assurance, ITIL, CMDB | Postgres `catalogue` |
+| `billing` | `:50054` | CDR rating into invoices and the period ledger | Postgres `billing` |
+| `payments` | `:50055` webhook, `:50060` gRPC | Payment webhook ingestion and totals | Postgres `payments` |
+| `identity` | `:50056` | Users, tenancy, parties, billing accounts, commissions, TMF party APIs, closure | Postgres `identity` |
+| `routing` | `:50057` gRPC, `:50066` HTTP | Dial plan, LCR candidates, trunks | Postgres `routing` |
+| `sbc` | `:50058` gRPC, `:50067` HTTP | Session-border policy: IP/barring, fraud hook, trunk limits | Postgres `sbc` |
+| `reconciliation` | `:50059` | Read-only money-triangle reconciliation and drift sweep | none |
+| `reports` | `:50061` gRPC, `:50062` HTTP | CDR search, summaries, QoS, money mirrors, live calls, schedules | ClickHouse `reports` + Postgres `reports_sched` |
+| `fraud` | `:50063` | Deterministic blocks, velocity caps, advisory score, alerts | Postgres `fraud` |
+| `notifications` | `:50064` | `report.ready` → email outbox over SMTP | Postgres `notifications` |
+| `mediation` | none | Raw CDR validation, dedup, normalisation | Postgres `mediation`, Kafka |
+| `dbmigrate` | none | Forward-only SQL migrations with a SHA-256 ledger | every Postgres context |
+| `retention` | none | Shared legal-hold-aware retention pruner | every Postgres context |
+| `changeaudit` | none | Transactional configuration change trail | catalogue/routing/sbc |
+| `observability` | none | OTLP tracing, JSON logs, redaction | Jaeger |
+| Kamailio | `:5060` UDP/TCP | SIP proxy | none |
+| FreeSWITCH | `:5080` internal, RTP `16384-16484/udp` | Media/B2BUA behind Kamailio | none |
+| Console | `:5173` dev / `:8888` prod loopback | React/Vite operator console | static files |
+
+Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
+24.10, Jaeger (UI `:16686`, OTLP `:4317`), Mailpit (`:1025`/`:8025`).
+
+## 2. Identity, tenancy and access
+
+- **Tenants** (`tenants`) form a hierarchy through `parent_tenant_id`; the
+  reseller model is a parent tenant with child tenants. Depth is capped by
+  `IDENTITY_MAX_TENANT_DEPTH` (default 3, inclusive).
+- **Users** have role `admin`, `reseller` or `user`, scoped to one tenant.
+  `POST /bootstrap` creates the first tenant+admin only while no user exists
+  (409 afterwards); `POST /users` is admin-only.
+- **Sessions** are opaque 32-byte bearer tokens stored in Postgres with a 24h
+  expiry. `POST /sessions` signs in; `GET /me` returns email, role, tenant and
+  user id. Unknown email and wrong password return the same 401.
+- **Parties** (`individual`/`organisation`) with effective-dated **party roles**
+  (`customer`/`reseller`/`supplier`).
+- **Billing accounts** are lifecycle-managed (`active` ↔ `suspended` → terminal
+  `closed`) with an effective window, linked from charging **accounts**.
+- **Account access grants** (`owner`/`viewer`) control which users see which
+  accounts; `GET /me/accounts` lists them and `GET /accounts` is scoped by them.
+- **Commission rules** are versioned (`rate_bps` 0–10000, effective window);
+  `GET /commission?tenant_id=&period=` joins tenant → accounts → billing and
+  returns billed totals, the applied rate and commission per account and per
+  tenant, including descendant tenants.
+- Every Postgres context declares its tables in
+  [`compliance/data-classification.json`](compliance/data-classification.json).
+
+## 3. The operator console
+
+`apps/console` talks only to the five HTTP facades through `/api/identity`,
+`/api/reports`, `/api/catalogue`, `/api/routing`, `/api/sbc`. Fourteen pages:
+
+| Page | Group | What it does |
+|---|---|---|
+| Overview | main | Tenant/account snapshot and shortcuts |
+| Live calls | Reports | In-flight calls from the switching registry |
+| CDRs | Reports | Call detail search (date window, destination, account) |
+| Rating summary | Reports | Aggregated calls, seconds and amount by day/account/trunk/destination/prefix |
+| Call quality | Reports | ASR, ACD, PDD average/p95 grouped five ways, with optional SLO status |
+| Payments | Reports | Recorded gateway payments |
+| OCS charges | Reports | Per-session charge aggregates and balances |
+| Low balance | Reports | Accounts at or below a threshold |
+| Scheduled reports | Reports | Create/edit/delete schedules, run now, list/download artifacts |
+| Rates | Network (admin) | Catalogue rate card |
+| Routes | Network (admin) | Dial plan, LCR candidates, trunks |
+| SBC policy | Network (admin) | Barring rules and trunk call limits |
+| Operations | Assurance (admin) | Incidents, problems and CMDB |
+| Directory | main | Tenants, users and accounts (billing accounts, parties and access grants are API-only) |
+
+Money is shown in integer minor units (1/10000), rates with six decimals, all
+timestamps UTC. Admins see every tenant; resellers are pinned to their own;
+plain users have no money/CDR access.
+
+## 4. Call path
+
+1. **Kamailio** receives SIP. On INVITE it asks `sipedge` `POST /invite`; the
+   shim maps the source IP to an account (`SIPEDGE_TRUNK_ACCOUNTS`; unknown IP
+   → `ip_blocked`), resolves the LCR target and returns it for relay.
+2. **switching** `StartCall` runs, in order: **routing** `ResolveLcr`
+   (`no_route`, `routing_unavailable`) → **SBC** `CheckCall`
+   (`barring_destination`, `barring_cli`, `ip_blocked`, `trunk_limit_exceeded`,
+   `sbc_unavailable`) → **fraud** `CheckCall` (`fraud_destination`,
+   `fraud_cli`, `fraud_velocity_account`, `fraud_velocity_prefix`,
+   `fraud_unavailable`) → **charging** `Authorize` (`no_rate`,
+   `insufficient_funds`, `ocs_unavailable`). Every dependency fails closed.
+3. During the call switching charges every whole second, and stops within one
+   tick of exhaustion.
+4. On BYE/CANCEL Kamailio calls `POST /bye`; `POST /answer`/`POST /failure`
+   record the outcome (`answered`, `unanswered`, `busy`, `no_answer`,
+   `cancelled`, `failed`, `unknown`). A 1-second reaper ends orphaned dialogs.
+5. On call end switching publishes a `CallCdr` to `cdrs.raw`.
+
+FreeSWITCH is the media/B2BUA hop: a trunk with `target_uri =
+sip:freeswitch:5080` gets bridged to the carrier gateway
+(`FREESWITCH_CARRIER_*`); without a carrier it answers `404 No Route`.
+
+## 5. Charging and money
+
+- Money is integer minor units (1/10000 of a currency unit); rate per second is
+  `numeric(14,6)`; per-event cost is `ROUND(delta*rate)`, half away from zero.
+- Prepaid balances cannot go below zero; postpaid balances can go negative down
+  to `-credit_limit`.
+- `Authorize` reserves, `Charge` settles per second, `Release` returns the
+  remainder. Every session has a ledger of deltas and a balance.
+- `ListCharges` (per-session aggregate, cursor paginated) and `ListLowBalance`
+  (all accounts at/below a threshold) feed the money reports.
+
+## 6. Catalogue and rating
+
+- **Rates**: `PutRate`/`GetRate` with longest-prefix match; the console rate card
+  is `GET/POST /rates`, `DELETE /rates/{prefix}`.
+- **SID inventory**: product specifications/offerings, service
+  specifications/services, resource specifications/resources and
+  service-resource links; effective-dated, lifecycle-managed, no hard deletes.
+- **Orders**: customer orders and service orders with idempotency keys,
+  synchronous provisioning (`POST /customer-orders/{id}/provision`), atomic
+  rollback on failure, retry, cancel from acknowledged/failed.
+- **Assurance**: idempotent alarms, alarm groups, SLA policies, trouble
+  tickets with response/resolution breaches computed on read.
+- **ITIL**: configuration items with dependency impact analysis, incidents and
+  problems with their own append-only event logs.
+
+## 7. Mediation and billing
+
+- **mediation** consumes `cdrs.raw`, validates, dedups by `call_id` in its
+  ledger, publishes `cdrs.normalized`, sends rejects with a reason to
+  `cdrs.rejected`, and commits Kafka offsets only after the work.
+- **billing** consumes `cdrs.normalized` (manual commit per batch), rates each
+  CDR via catalogue, writes one `invoice_lines` row per call (`call_id` is the
+  dedup and the insert carries final values, so crash replays are idempotent),
+  maintains `cdr_period_totals` transactionally, dead-letters missing rates to
+  `cdrs.billing.rejected`, and serves `GetInvoice`,
+  `GetInvoicesByAccounts`, `GetPeriodLedger`, `ListAccountsForPeriod`.
+
+## 8. Payments and reconciliation
+
+- **payments** verifies the Stripe-signature scheme (HMAC-SHA256 over
+  `t.<payload>`, ±5 min window) on `POST /webhook/{gateway}/payment`, records
+  each gateway event once (`event_id` unique; replays 200 without a second
+  row), and serves totals, account lists and a keyset-paginated payment list.
+- **reconciliation** privately reads billing and payments over gRPC and
+  reconciles per account or per period. The 15-minute sweep (current and
+  previous month) warns and publishes `DriftEvent`s to
+  `reconciliation.drift` on ledger-vs-invoice drift; payment deltas are
+  informational AR states, not drift.
+
+## 9. Session border and fraud
+
+- **SBC** playbook, in order: source-IP block (5 auth failures within a minute),
+  destination barring, caller-id barring, fraud check, then one trunk slot
+  reserved under an advisory lock (`max_calls`). A denied call never reserves a
+  slot; `EndCall` releases it on every path.
+- **fraud** combines deterministic prefix/CLI blocks and per-account/per-prefix
+  velocity caps with a versioned advisory score (`v1`) that never blocks.
+  Alerts at or above `FRAUD_ALERT_THRESHOLD` (default 60) are stored and
+  published on `fraud.alerts`; the fraud consumer completes usage from
+  `cdrs.normalized`. `cmd/fraudreplay` scores the bundled case set and writes
+  `docs/fraud-baseline.md` (CI gate: precision ≥ 0.80, recall ≥ 0.70).
+
+## 10. Reporting, QoS and notifications
+
+- **reports** ingests `cdrs.normalized` into ClickHouse (`ReplacingMergeTree`,
+  read with `FINAL`, at-least-once with engine dedup), rating each CDR through
+  catalogue (`rate_missing` when absent).
+- gRPC `ListCdrs`, `Summarize`, `ListPayments`, `ListCharges`,
+  `ListLowBalance`, `ListLiveCalls`, `GetCallQuality`; HTTP mirrors with
+  optional `format=csv` (10,000-row cap; QoS is the exception).
+- **QoS**: ASR = answered/known attempts, ACD and average PDD over answered
+  calls, exact p95 PDD; grouped by `day|account|trunk|destination|prefix`.
+  Optional SLO targets (`REPORTS_QOS_ASR_TARGET`,
+  `REPORTS_QOS_ACD_MIN_SECONDS`, `REPORTS_QOS_PDD_P95_MAX_MS`) produce
+  `met|breached|insufficient_data|not_configured`.
+- **Scheduled reports**: daily/weekly/monthly at `at_hour:at_minute` UTC with a
+  `last_day|last_week|last_month|previous_month` window; each due slot renders
+  a CSV artifact (unique per schedule+slot), publishes
+  `scheduling.v1.ReportReadyEvent` to `report.ready`, prunes past
+  `REPORTS_SCHED_RETENTION_DAYS` (90), and serves HMAC-signed download links.
+  `POST /scheduled-reports/{id}/run` backfills one slot manually.
+- **notifications** consumes `report.ready`, dedups per artifact+recipient in
+  an outbox, sends plain-text SMTP with bounded retries and exponential
+  backoff, and marks terminal validation failures `failed`.
+
+## 11. Change control
+
+Catalogue, routing and SBC route every configuration mutation through
+`services/changeaudit`: the audit row is written in the same transaction as the
+change, append-only, with actor attribution (identity user for HTTP, `system`
+for internal gRPC), before/after JSON and a request id. Upserts read the prior
+row `FOR UPDATE` so create-vs-update is derived, not trusted. Admin-only
+`GET /changes` filters by entity, action and actor with offset/limit.
+
+## 12. TMF-aligned APIs
+
+All admin-only, under `/tmf-api/...`, with the TMF JSON error envelope and
+required `Idempotency-Key` on creates:
+
+- TMF632 Individual/Organization and TMF629 Customer (identity)
+- TMF620 ProductSpecification/ProductOffering, TMF638 Service inventory,
+  TMF639 Resource inventory, TMF622 ProductOrder, TMF641 ServiceOrder,
+  TMF621 TroubleTicket, TMF688 Event (catalogue)
+- TMF654 Balance and TMF678 CustomerBill read views (reports)
+
+Lifecycle names map onto the SID state machines; no TMF conformance claim is
+made. Semantics: [`api/tmf.md`](api/tmf.md).
+
+## 13. Observability
+
+Every service emits OTLP/gRPC traces (Jaeger by default, `off` disables,
+`OBS_SAMPLE_RATIO` default 1.0), JSON structured logs with service, trace/span
+and request ids, and key-based redaction of phone/email/token/password/secret
+values. Telemetry is fail-open: an exporter outage never fails a call.
+
+## 14. Data protection and retention
+
+- Data classes are declared in `docs/compliance/data-classification.json` and
+  validated by `make compliance`; each has an owner, retention, evidence paths
+  and counsel flags.
+- Runtime pruning per class honours class-scoped **legal holds**
+  (`legal_holds`): CDRs 90 days, charging sessions 90 days, financial records
+  2555 days, security records (fraud) 365 days, SBC security 30 days,
+  notification outbox 90 days, expired sessions 1 day, report artifacts 90
+  days.
+- Native retention: Kafka `cdrs.raw`/`cdrs.normalized` at 90 days and the
+  ClickHouse reports TTL at 90 days.
+- **Account closure** (`until_account_closure`): closed billing accounts past
+  `IDENTITY_CLOSURE_GRACE_DAYS` (default 30) are deleted with the rows they
+  orphan, in one transaction that also writes a `retention_runs` row; dry run
+  `{"dry_run":true}`; `POST /retention/run` admin-only. Runbook:
+  [`compliance/runbooks/retention-legal-hold.md`](compliance/runbooks/retention-legal-hold.md).
+- Clean-room policy is audited by `make cleanroom`.
+
+## 15. Deployment
+
+- **Development**: `make up` (Docker Compose with dev credentials), `make smoke`,
+  `make test`.
+- **Production**: single host, `deploy/.env.production`, either Caddy owning
+  80/443 (`make prod-up`) or a shared host nginx (`make prod-edge-up` plus the
+  vhost in `deploy/nginx/`). Only the edge, Kamailio SIP and FreeSWITCH RTP are
+  published; everything else stays on an internal network. Backups:
+  `make prod-backup` (Postgres dump + ClickHouse backup). Runbook:
+  [`production-runbook.md`](production-runbook.md).
+
+## 16. Not yet implemented (outstanding)
+
+Product and platform gaps, tracked in `AGENTS.md` and the plan:
+
+1. **SIP registration/registrar** is absent; endpoints authenticate by trunk
+   source IP. No SUBSCRIBE/NOTIFY, no SBC media relay.
+2. **OIDC/SSO** is not implemented; there is no password reset or change flow,
+   no MFA.
+3. **Media plane**: no transcoding policy, no media HA; FreeSWITCH is a single
+   instance.
+4. **Notifications** speak plain SMTP only (no STARTTLS/AUTH); Mailpit is dev.
+5. **Legal holds** have no UI; native stores (Kafka, ClickHouse) are paused by
+   the operator, not by code; `until_deleted` classes (configuration change
+   events, report schedules, ITIL records, released hold records) still have no
+   prune job.
+6. **TMF**: no conformance claim, no TMF events/subscriptions/hubs, no TMF alarm
+   or SLA resources, no TMF customer-bill persistence (bills are derived).
+7. **Assurance**: SLA is evaluated on read/transition only (no background
+   scheduler); runtime alarm collectors and ticket notifications are unwired.
+8. **Orders**: synchronous provisioning only; no async worker, order editing,
+   completed-order compensation or product inventory.
+9. **Reports**: ingestion is forward-only (no backfill); QoS HTTP CSV is not
+   capped like other CSV endpoints; 10M-row p95 is measured by
+   `ops/bench-reports.sh` but not gated.
+10. **Identity**: no user↔account link, so role `user` cannot use money/CDR
+    reports; commission payouts and settlement are not implemented.
+11. **Inventory UI**: product/service/resource specs and services are API-only
+    (no console page).
+12. **Payments**: only the Stripe-style signature scheme is verified; the
+    PayFast/PayPal adapters are open.
+13. **Reconciliation** treats payment deltas as information, not drift.
+14. **gVisor** sandbox is opt-in with a manual positive-path gate; the install
+    timing gate is manual.
+15. **Compliance**: legal sign-off cells in the POPIA matrix are blank.
+16. **Operations**: the production console and services must be redeployed from
+    the current branch to expose recent features (see the deployment note).
