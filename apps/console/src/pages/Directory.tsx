@@ -30,7 +30,11 @@ export function Directory() {
   const [newAccountId, setNewAccountId] = useState("");
   const [myPassword, setMyPassword] = useState({ current: "", next: "", confirm: "" });
   const [resetUser, setResetUser] = useState({ user_id: "", password: "" });
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaPassword, setMfaPassword] = useState("");
+  const [mfaEnrollment, setMfaEnrollment] = useState<{ secret: string; otpauth_uri: string } | null>(null);
   const [busy, setBusy] = useState("");
+  const mfa = useAsync(() => identity.getMFA(), []);
 
   const tenantOptions = tenants.data ?? [];
 
@@ -121,6 +125,52 @@ export function Directory() {
       await identity.resetUserPassword(resetUser.user_id, resetUser.password);
       setResetUser({ user_id: "", password: "" });
       setNotice("Password reset. That user's sessions were signed out.");
+    } catch (err) {
+      report(err);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function enrollMFA() {
+    setBusy("mfa-enroll");
+    setError("");
+    try {
+      setMfaEnrollment(await identity.enrollMFA());
+      mfa.reload();
+    } catch (err) {
+      report(err);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function confirmMFA(event: FormEvent) {
+    event.preventDefault();
+    setBusy("mfa-confirm");
+    setError("");
+    try {
+      await identity.confirmMFA(mfaCode.trim());
+      setMfaCode("");
+      setMfaEnrollment(null);
+      mfa.reload();
+      setNotice("Two-factor authentication enabled.");
+    } catch (err) {
+      report(err);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function disableMFA(event: FormEvent) {
+    event.preventDefault();
+    setBusy("mfa-disable");
+    setError("");
+    try {
+      await identity.disableMFA(mfaPassword);
+      setMfaPassword("");
+      mfa.reload();
+      setNotice("Two-factor authentication disabled.");
     } catch (err) {
       report(err);
     } finally {
@@ -385,6 +435,55 @@ export function Directory() {
             {busy === "password" ? "Changing…" : "Change password"}
           </Button>
         </form>
+      </Panel>
+
+      <Panel title="Two-factor authentication" meta={mfa.data?.enabled ? "enabled" : "disabled"}>
+        {mfa.data?.enabled ? (
+          <form className="inline-form inline-form-wrap" onSubmit={disableMFA}>
+            <Field label="Password" htmlFor="mfa-password" hint="Required to disable.">
+              <input
+                id="mfa-password"
+                className="input"
+                type="password"
+                autoComplete="current-password"
+                value={mfaPassword}
+                onChange={(e) => setMfaPassword(e.target.value)}
+                required
+              />
+            </Field>
+            <Button type="submit" disabled={busy === "mfa-disable"}>
+              {busy === "mfa-disable" ? "Disabling…" : "Disable MFA"}
+            </Button>
+          </form>
+        ) : mfaEnrollment ? (
+          <>
+            <p className="form-note">
+              Add the secret to your authenticator app, then confirm with a six-digit code.
+            </p>
+            <p className="mono">{mfaEnrollment.secret}</p>
+            <p className="mono muted">{mfaEnrollment.otpauth_uri}</p>
+            <form className="inline-form inline-form-wrap" onSubmit={confirmMFA}>
+              <Field label="Code" htmlFor="mfa-code">
+                <input
+                  id="mfa-code"
+                  className="input"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                  required
+                />
+              </Field>
+              <Button variant="primary" type="submit" disabled={busy === "mfa-confirm"}>
+                {busy === "mfa-confirm" ? "Confirming…" : "Confirm"}
+              </Button>
+            </form>
+          </>
+        ) : (
+          <Button onClick={enrollMFA} disabled={busy === "mfa-enroll"}>
+            {busy === "mfa-enroll" ? "Starting…" : "Enable MFA"}
+          </Button>
+        )}
       </Panel>
 
       <Panel

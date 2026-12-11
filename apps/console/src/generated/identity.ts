@@ -92,6 +92,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report the caller's second factor */
+        get: operations["identity_getMFA"];
+        put?: never;
+        /**
+         * Start TOTP enrollment
+         * @description Creates or replaces an unconfirmed secret. A confirmed factor must be disabled first (409).
+         */
+        post: operations["identity_enrollMFA"];
+        /**
+         * Remove the second factor
+         * @description Requires the account password, so a stolen session alone cannot disable it.
+         */
+        delete: operations["identity_disableMFA"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/mfa/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm TOTP enrollment
+         * @description Proves the pending secret with one code from the authenticator.
+         */
+        post: operations["identity_confirmMFA"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -630,6 +675,8 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+            /** @description Required once the user has confirmed TOTP; a 401 with X-MFA-Required: 1 says so. */
+            totp_code?: string;
         };
         Session: {
             /** Format: uuid */
@@ -710,6 +757,21 @@ export interface components {
             billing_account_id: string | null;
             /** Format: uuid */
             party_id: string | null;
+        };
+        MFAStatus: {
+            enabled: boolean;
+            /** Format: date-time */
+            confirmed_at?: string | null;
+        };
+        MFAEnrollment: {
+            secret: string;
+            otpauth_uri: string;
+        };
+        MFAConfirm: {
+            code: string;
+        };
+        MFADisable: {
+            password: string;
         };
         CommissionPayout: {
             /** Format: uuid */
@@ -1233,6 +1295,104 @@ export interface operations {
             };
             400: components["responses"]["TextBadRequest"];
             401: components["responses"]["TextUnauthorized"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_getMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether a confirmed TOTP factor exists */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MFAStatus"];
+                };
+            };
+            401: components["responses"]["TextUnauthorized"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_enrollMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pending secret and otpauth URI */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MFAEnrollment"];
+                };
+            };
+            401: components["responses"]["TextUnauthorized"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_disableMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFADisable"];
+            };
+        };
+        responses: {
+            /** @description Second factor removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_confirmMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFAConfirm"];
+            };
+        };
+        responses: {
+            /** @description Confirmed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MFAStatus"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            404: components["responses"]["TextNotFound"];
             500: components["responses"]["TextInternalError"];
         };
     };

@@ -493,6 +493,11 @@
           "purpose": "Verify user passwords without storing plaintext."
         },
         {
+          "field": "secret",
+          "classification": "security",
+          "purpose": "TOTP second-factor seed; only the authenticator and the login check use it."
+        },
+        {
           "field": "role",
           "classification": "security",
           "purpose": "Enforce admin, reseller, and user authorisation."
@@ -681,6 +686,16 @@
             "created_by",
             "paid_by"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "user_mfa",
+          "columns": [
+            "user_id",
+            "secret",
+            "confirmed_at"
+          ]
         }
       ],
       "retention": {
@@ -697,6 +712,7 @@
           "services/identity/tmf_party.go",
           "services/identity/migrations/0007_retention_runs.sql",
           "services/identity/migrations/0008_commission_payouts.sql",
+          "services/identity/migrations/0009_user_mfa.sql",
           "services/identity/closure.go",
           "services/identity/closure_test.go"
         ],

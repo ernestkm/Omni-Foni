@@ -56,6 +56,10 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
   with `POST /users/{user_id}/password` (all target sessions revoked). The
   console's Directory page hosts both forms. There is no email-based
   self-service reset.
+- **MFA**: users can enroll a TOTP authenticator (`POST /me/mfa`, confirm with
+  one code, disable with the account password). Once confirmed, `POST
+  /sessions` also requires `totp_code`; the 401 carries `X-MFA-Required: 1` so
+  the console reveals the code field.
 - **Parties** (`individual`/`organisation`) with effective-dated **party roles**
   (`customer`/`reseller`/`supplier`).
 - **Billing accounts** are lifecycle-managed (`active` ↔ `suspended` → terminal
@@ -292,7 +296,7 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
 
 1. **SIP registration/registrar** is absent; endpoints authenticate by trunk
    source IP. No SUBSCRIBE/NOTIFY, no SBC media relay.
-2. **OIDC/SSO** and MFA are not implemented, and there is no email-based
+2. **OIDC/SSO** is not implemented (TOTP MFA is), and there is no email-based
    password reset (only the authenticated change and the admin reset).
 3. **Media plane**: no transcoding policy, no media HA; FreeSWITCH is a single
    instance.

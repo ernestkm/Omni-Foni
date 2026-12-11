@@ -176,6 +176,130 @@
         }
       }
     },
+    "/me/mfa": {
+      "get": {
+        "operationId": "identity_getMFA",
+        "tags": ["identity"],
+        "summary": "Report the caller's second factor",
+        "responses": {
+          "200": {
+            "description": "Whether a confirmed TOTP factor exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MFAStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "identity_enrollMFA",
+        "tags": ["identity"],
+        "summary": "Start TOTP enrollment",
+        "description": "Creates or replaces an unconfirmed secret. A confirmed factor must be disabled first (409).",
+        "responses": {
+          "201": {
+            "description": "Pending secret and otpauth URI",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MFAEnrollment"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "identity_disableMFA",
+        "tags": ["identity"],
+        "summary": "Remove the second factor",
+        "description": "Requires the account password, so a stolen session alone cannot disable it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MFADisable"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Second factor removed"
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/me/mfa/confirm": {
+      "post": {
+        "operationId": "identity_confirmMFA",
+        "tags": ["identity"],
+        "summary": "Confirm TOTP enrollment",
+        "description": "Proves the pending secret with one code from the authenticator.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MFAConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Confirmed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MFAStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
     "/users": {
       "get": {
         "operationId": "identity_listUsers",
@@ -2402,6 +2526,10 @@
           },
           "password": {
             "type": "string"
+          },
+          "totp_code": {
+            "type": "string",
+            "description": "Required once the user has confirmed TOTP; a 401 with X-MFA-Required: 1 says so."
           }
         }
       },
@@ -2592,6 +2720,50 @@
           "party_id": {
             "type": ["string", "null"],
             "format": "uuid"
+          }
+        }
+      },
+      "MFAStatus": {
+        "type": "object",
+        "required": ["enabled"],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "MFAEnrollment": {
+        "type": "object",
+        "required": ["secret", "otpauth_uri"],
+        "properties": {
+          "secret": {
+            "type": "string"
+          },
+          "otpauth_uri": {
+            "type": "string"
+          }
+        }
+      },
+      "MFAConfirm": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "MFADisable": {
+        "type": "object",
+        "required": ["password"],
+        "properties": {
+          "password": {
+            "type": "string"
           }
         }
       },

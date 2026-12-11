@@ -128,6 +128,7 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00identity\x00account_access":           true,
 	"postgres\x00identity\x00commission_rules":         true,
 	"postgres\x00identity\x00commission_payouts":       true,
+	"postgres\x00identity\x00user_mfa":                 true,
 	"postgres\x00identity\x00retention_runs":           true,
 	"postgres\x00identity\x00legal_holds":              true,
 	"postgres\x00billing\x00invoice_lines":             true,

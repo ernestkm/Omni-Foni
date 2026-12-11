@@ -118,6 +118,7 @@ func (s *IdentityServer) Login(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		TOTPCode string `json:"totp_code"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Email == "" {
 		http.Error(w, "bad request", http.StatusBadRequest)
@@ -135,6 +136,24 @@ func (s *IdentityServer) Login(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.err500(r.Context(), w, err)
 		return
+	}
+	// Second factor: a confirmed TOTP secret turns the password into the
+	// first step only. The header lets the console prompt for the code.
+	secret, mfa, err := s.confirmedMFASecret(r.Context(), userID)
+	if err != nil {
+		s.err500(r.Context(), w, err)
+		return
+	}
+	if mfa {
+		w.Header().Set("X-MFA-Required", "1")
+		if req.TOTPCode == "" {
+			http.Error(w, "mfa required", http.StatusUnauthorized)
+			return
+		}
+		if !verifyTOTP(secret, req.TOTPCode, time.Now()) {
+			http.Error(w, "invalid credentials", http.StatusUnauthorized)
+			return
+		}
 	}
 	token, err := newToken()
 	if err != nil {

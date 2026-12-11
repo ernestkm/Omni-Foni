@@ -116,8 +116,12 @@ export const identity = {
       email,
       password,
     }),
-  login: (email: string, password: string) =>
-    post<SessionCreated>(`${IDENTITY}/sessions`, { email, password }),
+  login: (email: string, password: string, totpCode?: string) =>
+    post<SessionCreated>(`${IDENTITY}/sessions`, {
+      email,
+      password,
+      ...(totpCode ? { totp_code: totpCode } : {}),
+    }),
   me: () => call<Me>(`${IDENTITY}/me`),
   tenants: () => call<Tenant[]>(`${IDENTITY}/tenants`),
   users: (tenantId?: string) =>
@@ -136,6 +140,15 @@ export const identity = {
   resetUserPassword: (userId: string, newPassword: string) =>
     post<void>(`${IDENTITY}/users/${userId}/password`, {
       new_password: newPassword,
+    }),
+  getMFA: () => call<Identity["MFAStatus"]>(`${IDENTITY}/me/mfa`),
+  enrollMFA: () => post<Identity["MFAEnrollment"]>(`${IDENTITY}/me/mfa`, {}),
+  confirmMFA: (code: string) =>
+    post<Identity["MFAStatus"]>(`${IDENTITY}/me/mfa/confirm`, { code }),
+  disableMFA: (password: string) =>
+    call<void>(`${IDENTITY}/me/mfa`, {
+      method: "DELETE",
+      body: JSON.stringify({ password }),
     }),
   createAccount: (accountId: string, tenantId: string) =>
     post<Identity["Account"]>(`${IDENTITY}/accounts`, {

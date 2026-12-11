@@ -11,6 +11,8 @@ export function Login() {
   const [tenantName, setTenantName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [mfaPrompt, setMfaPrompt] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -22,13 +24,14 @@ export function Login() {
       const token =
         mode === "bootstrap"
           ? (await identity.bootstrap(tenantName.trim(), email.trim(), password)).session_token
-          : (await identity.login(email.trim(), password)).session_token;
+          : (await identity.login(email.trim(), password, totpCode.trim() || undefined)).session_token;
       await signIn(token);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setError("This platform is already bootstrapped. Sign in with an existing operator account.");
       } else if (err instanceof ApiError && err.status === 401) {
-        setError("Email or password is not recognised.");
+        setMfaPrompt(true);
+        setError("Email, password or one-time code is not recognised.");
       } else {
         setError(err instanceof Error ? err.message : "Sign-in failed.");
       }
@@ -174,6 +177,23 @@ export function Login() {
                 required
               />
             </Field>
+
+            {mode === "signin" && mfaPrompt ? (
+              <Field
+                label="One-time code"
+                htmlFor="totp"
+                hint="Six digits from your authenticator app."
+              >
+                <input
+                  id="totp"
+                  className="input"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value)}
+                />
+              </Field>
+            ) : null}
 
             <Button
               variant="primary"
