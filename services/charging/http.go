@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 	pb "omnifoni/charging/gen/chargingpb"
@@ -88,14 +90,65 @@ func (a *httpAPI) authorize(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func writePB(w http.ResponseWriter, code int, msg proto.Message) {
-	b, err := protojson.Marshal(msg)
+	raw, err := protojson.MarshalOptions{UseProtoNames: true}.Marshal(msg)
 	if err != nil {
+		http.Error(w, "encode failed", http.StatusInternalServerError)
+		return
+	}
+	var v any
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&v); err != nil {
 		http.Error(w, "encode failed", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
-	_, _ = w.Write(b)
+	_ = json.NewEncoder(w).Encode(protoNumbers(msg.ProtoReflect(), v))
+}
+
+// protoNumbers rewrites the 64-bit integer fields protojson renders as JSON
+// strings back into JSON numbers, so the facade matches the OpenAPI contract
+// (and the console's generated types) instead of the proto JSON mapping.
+func protoNumbers(m protoreflect.Message, v any) any {
+	obj, ok := v.(map[string]any)
+	if !ok {
+		return v
+	}
+	fields := m.Descriptor().Fields()
+	for key, val := range obj {
+		fd := fields.ByName(protoreflect.Name(key))
+		if fd == nil {
+			continue
+		}
+		switch {
+		case fd.IsList():
+			if fd.Kind() != protoreflect.MessageKind {
+				continue
+			}
+			items := m.Get(fd).List()
+			list, _ := val.([]any)
+			for i := 0; i < len(list) && i < items.Len(); i++ {
+				list[i] = protoNumbers(items.Get(i).Message(), list[i])
+			}
+		case fd.Kind() == protoreflect.MessageKind:
+			obj[key] = protoNumbers(m.Get(fd).Message(), val)
+		case is64BitKind(fd.Kind()):
+			if s, ok := val.(string); ok {
+				obj[key] = json.Number(s)
+			}
+		}
+	}
+	return obj
+}
+
+func is64BitKind(k protoreflect.Kind) bool {
+	switch k {
+	case protoreflect.Int64Kind, protoreflect.Uint64Kind, protoreflect.Sint64Kind,
+		protoreflect.Fixed64Kind, protoreflect.Sfixed64Kind:
+		return true
+	}
+	return false
 }
 
 func (a *httpAPI) listAllowances(w http.ResponseWriter, r *http.Request) {

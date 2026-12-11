@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-specs=(identity reports catalogue routing sbc compliance charging)
+specs=(identity reports catalogue routing sbc compliance charging billing mnogateway)
 
 generate() {
   local out="$1"

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
@@ -90,6 +91,18 @@ func main() {
 		BreakerOpen:      envDuration("MNOGATEWAY_BREAKER_OPEN", 30*time.Second),
 	}
 	go newWorker(pool, cfg, registry, breakers).run(ctx)
+
+	if httpAddr := os.Getenv("MNOGATEWAY_HTTP_ADDR"); httpAddr != "" {
+		identityAddr := env("MNOGATEWAY_IDENTITY_ADDR", "http://identity:50056")
+		go func() {
+			httpSrv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(
+				NewHTTPHandler(pool, registry, breakers, identityAddr))}
+			slog.Info("mnogateway http up", "addr", httpAddr, "identity", identityAddr)
+			if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("mnogateway http failed", "err", err)
+			}
+		}()
+	}
 
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {

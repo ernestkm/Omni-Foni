@@ -47,6 +47,21 @@ services:
       - "127.0.0.1:50068:50068"
     networks: [data, sip]
 
+  charging:
+    ports: !override
+      - "127.0.0.1:50073:50073"
+    networks: [data, sip]
+
+  mnogateway:
+    ports: !override
+      - "127.0.0.1:50074:50074"
+    networks: [data, sip]
+
+  billing:
+    ports: !override
+      - "127.0.0.1:50075:50075"
+    networks: [data, sip]
+
   # Public gateway callbacks; same loopback-publish caveat as the facades.
   payments:
     ports: !override

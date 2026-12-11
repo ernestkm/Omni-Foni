@@ -1,0 +1,184 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Omni-Foni MNO gateway facade",
+    "version": "1.0.0",
+    "description": "Admin-only HTTP surface for the durable MNO operation inbox and adapter health, served by services/mnogateway on :50074. The bearer is validated against identity GET /me. Carrier callbacks and usage feeds stay on gRPC."
+  },
+  "x-omnifoni-service": "mnogateway",
+  "x-omnifoni-upstream": "mnogateway :50074",
+  "servers": [{ "url": "http://localhost:50074" }],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [{ "name": "mnogateway" }],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "mnogateway_health",
+        "tags": ["mnogateway"],
+        "summary": "Liveness probe",
+        "security": [],
+        "responses": { "200": { "description": "Up" } }
+      }
+    },
+    "/operations": {
+      "get": {
+        "operationId": "mnogateway_listOperations",
+        "tags": ["mnogateway"],
+        "summary": "List durable carrier operations (admin-only)",
+        "parameters": [
+          { "name": "mno_code", "in": "query", "schema": { "type": "string" } },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["queued", "in_flight", "awaiting_callback", "succeeded", "failed", "dead"]
+            }
+          },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 0, "maximum": 200 } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operations newest first",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ListOperationsResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "post": {
+        "operationId": "mnogateway_submitOperation",
+        "tags": ["mnogateway"],
+        "summary": "Submit a carrier operation (admin-only)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubmitOperationRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Operation accepted or replayed",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubmitOperationResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/operations/{id}": {
+      "get": {
+        "operationId": "mnogateway_getOperation",
+        "tags": ["mnogateway"],
+        "summary": "Get one carrier operation (admin-only)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Operation" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/adapters": {
+      "get": {
+        "operationId": "mnogateway_listAdapters",
+        "tags": ["mnogateway"],
+        "summary": "List host-MNO adapters and circuit state (admin-only)",
+        "responses": {
+          "200": {
+            "description": "Configured adapters",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ListAdaptersResponse" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer" } },
+    "responses": {
+      "BadRequest": { "description": "Invalid input", "content": { "text/plain": { "schema": { "type": "string" } } } },
+      "Unauthorized": { "description": "Missing or invalid bearer", "content": { "text/plain": { "schema": { "type": "string" } } } },
+      "Forbidden": { "description": "Caller is not an admin", "content": { "text/plain": { "schema": { "type": "string" } } } },
+      "NotFound": { "description": "No such record", "content": { "text/plain": { "schema": { "type": "string" } } } },
+      "Conflict": { "description": "Idempotency or state conflict", "content": { "text/plain": { "schema": { "type": "string" } } } },
+      "InternalError": { "description": "Server error", "content": { "text/plain": { "schema": { "type": "string" } } } }
+    },
+    "schemas": {
+      "Operation": {
+        "type": "object",
+        "properties": {
+          "request_id": { "type": "string", "format": "uuid" },
+          "mno_code": { "type": "string" },
+          "operation": { "type": "string" },
+          "idempotency_key": { "type": "string" },
+          "subject_id": { "type": "string", "description": "MSISDN, ICCID or IMSI" },
+          "state": { "type": "string", "enum": ["queued", "in_flight", "awaiting_callback", "succeeded", "failed", "dead"] },
+          "attempt_count": { "type": "integer" },
+          "external_ref": { "type": "string" },
+          "last_error": { "type": "string" },
+          "next_attempt_at_ms": { "type": "integer", "format": "int64" },
+          "created_at_ms": { "type": "integer", "format": "int64" },
+          "updated_at_ms": { "type": "integer", "format": "int64" }
+        }
+      },
+      "SubmitOperationRequest": {
+        "type": "object",
+        "required": ["mno_code", "operation", "idempotency_key"],
+        "properties": {
+          "mno_code": { "type": "string" },
+          "operation": {
+            "type": "string",
+            "enum": ["allocate_number", "reserve_sim", "activate_subscriber", "suspend_subscriber", "deactivate_subscriber", "bar_service", "submit_mnp_port_in", "query_port_status"]
+          },
+          "idempotency_key": { "type": "string", "maxLength": 200 },
+          "subject_id": { "type": "string", "description": "MSISDN, ICCID or IMSI" },
+          "payload_json": { "type": "string", "description": "Adapter-specific JSON object, encoded as a string" }
+        }
+      },
+      "SubmitOperationResponse": {
+        "type": "object",
+        "properties": {
+          "operation": { "$ref": "#/components/schemas/Operation" },
+          "replayed": { "type": "boolean" }
+        }
+      },
+      "ListOperationsResponse": {
+        "type": "object",
+        "properties": {
+          "operations": { "type": "array", "items": { "$ref": "#/components/schemas/Operation" } },
+          "next_cursor": { "type": "string" }
+        }
+      },
+      "AdapterInfo": {
+        "type": "object",
+        "properties": {
+          "mno_code": { "type": "string" },
+          "adapter_kind": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "circuit_state": { "type": "string", "enum": ["closed", "open", "half_open"] }
+        }
+      },
+      "ListAdaptersResponse": {
+        "type": "object",
+        "properties": {
+          "adapters": { "type": "array", "items": { "$ref": "#/components/schemas/AdapterInfo" } }
+        }
+      }
+    }
+  }
+}

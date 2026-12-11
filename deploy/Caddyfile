@@ -75,6 +75,33 @@
 		reverse_proxy compliance:50068
 	}
 
+	# Allowance buckets and out-of-bundle caps (admin-only at the service).
+	handle /api/charging/* {
+		request_body {
+			max_size 1MB
+		}
+		uri strip_prefix /api/charging
+		reverse_proxy charging:50073
+	}
+
+	# Carrier operations and adapter health (admin-only at the service).
+	handle /api/mnogateway/* {
+		request_body {
+			max_size 1MB
+		}
+		uri strip_prefix /api/mnogateway
+		reverse_proxy mnogateway:50074
+	}
+
+	# Invoices, ledger and wholesale settlements (admin-only at the service).
+	handle /api/billing/* {
+		request_body {
+			max_size 1MB
+		}
+		uri strip_prefix /api/billing
+		reverse_proxy billing:50075
+	}
+
 	# Gateway callbacks (public by design; each adapter verifies its own
 	# signature before recording money).
 	handle /api/payments/* {

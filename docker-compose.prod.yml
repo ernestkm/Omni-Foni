@@ -46,7 +46,7 @@ services:
   mnogateway:
     <<: *hardening
     ports: !override []
-    networks: [data]
+    networks: [edge, data]
     environment:
       MNOGATEWAY_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/mnogateway
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
@@ -85,7 +85,7 @@ services:
   charging:
     <<: *hardening
     ports: !override []
-    networks: [data]
+    networks: [edge, data]
     environment:
       CHARGING_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/charging
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
@@ -112,7 +112,7 @@ services:
   billing:
     <<: *hardening
     ports: !override []
-    networks: [data]
+    networks: [edge, data]
     stop_grace_period: 30s
     environment:
       BILLING_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/billing

@@ -16,11 +16,11 @@ TMF-aligned APIs and POPIA retention, on a Docker Compose stack.
 | Service | Dev port | Role | Storage |
 |---|---|---|---|
 | `sipedge` | `:50071` (internal) | SIP admission shim in front of Kamailio | none (calls switching) |
-| `mnogateway` | `:50072` | Host-MNO adapter gateway: durable carrier operations, callbacks, usage | Postgres `mnogateway` |
+| `mnogateway` | `:50072` gRPC, `:50074` HTTP | Host-MNO adapter gateway: durable carrier operations, callbacks, usage | Postgres `mnogateway` |
 | `switching` | `:50052` gRPC, `:50070` HTTP (internal) | Call lifecycle, OCS orchestration, live-call registry | Postgres `switching` |
-| `charging` | `:50051` | Online charging (OCS): authorize, charge, release, balances, ledger | Postgres `charging` |
+| `charging` | `:50051` gRPC, `:50073` HTTP | Online charging (OCS): authorize, charge, release, balances, ledger | Postgres `charging` |
 | `catalogue` | `:50053` gRPC, `:50065` HTTP | Rates, SID inventory, orders, assurance, ITIL, CMDB | Postgres `catalogue` |
-| `billing` | `:50054` | CDR rating into invoices and the period ledger | Postgres `billing` |
+| `billing` | `:50054` gRPC, `:50075` HTTP | CDR rating into invoices and the period ledger | Postgres `billing` |
 | `payments` | `:50055` webhook, `:50060` gRPC | Payment webhook ingestion and totals | Postgres `payments` |
 | `identity` | `:50056` | Users, tenancy, parties, billing accounts, commissions, TMF party APIs, closure | Postgres `identity` |
 | `routing` | `:50057` gRPC, `:50066` HTTP | Dial plan, LCR candidates, trunks | Postgres `routing` |
@@ -97,8 +97,10 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 
 ## 3. The operator console
 
-`apps/console` talks only to the five HTTP facades through `/api/identity`,
-`/api/reports`, `/api/catalogue`, `/api/routing`, `/api/sbc`. Fourteen pages:
+`apps/console` talks only to the HTTP facades through `/api/identity`,
+`/api/reports`, `/api/catalogue`, `/api/routing`, `/api/sbc`,
+`/api/compliance`, `/api/charging`, `/api/mnogateway` and `/api/billing`.
+Seventeen pages:
 
 | Page | Group | What it does |
 |---|---|---|
@@ -115,6 +117,7 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 | Routes | Network (admin) | Dial plan, LCR candidates, trunks |
 | SBC policy | Network (admin) | Barring rules and trunk call limits |
 | Inventory | Network (admin) | Product specifications/offerings, service specifications/services, resource specifications/resources, with create forms and lifecycle changes |
+| Mobile (MVNE) | Network (admin) | SIM/eSIM/MSISDN inventory, RICA state, wholesale pools, MNO adapter health, carrier operations, bundle/OOB caps, billing ledger and wholesale settlements |
 | Operations | Assurance (admin) | Incidents, problems and CMDB |
 | Legal holds | Assurance (admin) | Active/released POPIA holds across every retention context, with apply and release |
 | Directory | main | Tenants, users and accounts, plus password change/reset (billing accounts, parties and access grants are API-only) |

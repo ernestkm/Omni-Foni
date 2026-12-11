@@ -3,10 +3,11 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	pb "omnifoni/billing/gen/billingpb"
 )
@@ -108,19 +109,19 @@ func (s *billingServer) ListAccountsForPeriod(ctx context.Context, req *pb.ListA
 
 func validPeriod(p string) error {
 	if len(p) != 7 || p[4] != '-' {
-		return fmt.Errorf("period must be YYYY-MM")
+		return status.Error(codes.InvalidArgument, "period must be YYYY-MM")
 	}
 	for i, r := range p {
 		if i == 4 {
 			continue
 		}
 		if r < '0' || r > '9' {
-			return fmt.Errorf("period must be YYYY-MM")
+			return status.Error(codes.InvalidArgument, "period must be YYYY-MM")
 		}
 	}
 	m := int(p[5]-'0')*10 + int(p[6]-'0')
 	if m < 1 || m > 12 {
-		return fmt.Errorf("period month invalid")
+		return status.Error(codes.InvalidArgument, "period month invalid")
 	}
 	return nil
 }

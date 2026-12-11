@@ -4,18 +4,19 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	kgo "github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/reflection"
-	kgo "github.com/twmb/franz-go/pkg/kgo"
 
-	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 	pb "omnifoni/billing/gen/billingpb"
+	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 	"omnifoni/observability"
 	"omnifoni/retention"
 )
@@ -62,6 +63,18 @@ func main() {
 	}
 	if retentionOpts.Interval > 0 {
 		go RunRetentionTicker(ctx, pool, retentionOpts)
+	}
+
+	if httpAddr := os.Getenv("BILLING_HTTP_ADDR"); httpAddr != "" {
+		identityAddr := env("BILLING_IDENTITY_ADDR", "http://identity:50056")
+		go func() {
+			httpSrv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(
+				NewHTTPHandler(pool, identityAddr))}
+			slog.Info("billing http up", "addr", httpAddr, "identity", identityAddr)
+			if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("billing http failed", "err", err)
+			}
+		}()
 	}
 
 	catConn, err := grpc.NewClient(catAddr, append([]grpc.DialOption{

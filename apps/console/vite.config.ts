@@ -38,6 +38,21 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api\/compliance/, ""),
       },
+      "/api/charging": {
+        target: process.env.CHARGING_ORIGIN ?? "http://localhost:50073",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/charging/, ""),
+      },
+      "/api/mnogateway": {
+        target: process.env.MNOGATEWAY_ORIGIN ?? "http://localhost:50074",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/mnogateway/, ""),
+      },
+      "/api/billing": {
+        target: process.env.BILLING_ORIGIN ?? "http://localhost:50075",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/billing/, ""),
+      },
     },
   },
   build: {

@@ -174,10 +174,13 @@ services:
       BILLING_CATALOGUE_ADDR: catalogue:50053
       BILLING_ADDR: ":50054"
       BILLING_REFLECTION: "1"
+      BILLING_HTTP_ADDR: ":50075"
+      BILLING_IDENTITY_ADDR: http://identity:50056
       OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
       OBS_SAMPLE_RATIO: "1.0"
     ports:
       - "50054:50054"
+      - "50075:50075"
     depends_on:
       postgres:
         condition: service_healthy
@@ -333,6 +336,8 @@ services:
     environment:
       MNOGATEWAY_DSN: postgres://postgres:dev-only@postgres:5432/mnogateway
       MNOGATEWAY_ADDR: ":50072"
+      MNOGATEWAY_HTTP_ADDR: ":50074"
+      MNOGATEWAY_IDENTITY_ADDR: http://identity:50056
       MNOGATEWAY_WORKER_INTERVAL: ${MNOGATEWAY_WORKER_INTERVAL:-1s}
       MNOGATEWAY_MAX_ATTEMPTS: ${MNOGATEWAY_MAX_ATTEMPTS:-5}
       MNOGATEWAY_BACKOFF_BASE: ${MNOGATEWAY_BACKOFF_BASE:-2s}
@@ -340,6 +345,7 @@ services:
       OBS_SAMPLE_RATIO: "1.0"
     ports:
       - "50072:50072"
+      - "50074:50074"
     depends_on:
       postgres:
         condition: service_healthy

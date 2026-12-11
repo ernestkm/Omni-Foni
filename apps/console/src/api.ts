@@ -1,6 +1,7 @@
 // API client for the HTTP facades the console is allowed to talk to:
-// identity (:50056), reports (:50062), catalogue (:50065), routing (:50066) and
-// SBC policy (:50067).
+// identity (:50056), reports (:50062), catalogue (:50065), routing (:50066),
+// SBC policy (:50067), compliance (:50068), charging (:50073), MNO gateway
+// (:50074) and billing (:50075).
 // In development Vite proxies all prefixes; in production Caddy strips them.
 // Reports paths therefore keep the service's own /reports and
 // /scheduled-reports prefixes.
@@ -14,6 +15,9 @@ import type { components as CatalogueSchemas } from "./generated/catalogue";
 import type { components as RoutingSchemas } from "./generated/routing";
 import type { components as SbcSchemas } from "./generated/sbc";
 import type { components as ComplianceSchemas } from "./generated/compliance";
+import type { components as ChargingSchemas } from "./generated/charging";
+import type { components as MnogatewaySchemas } from "./generated/mnogateway";
+import type { components as BillingSchemas } from "./generated/billing";
 
 type Identity = IdentitySchemas["schemas"];
 type Reports = ReportsSchemas["schemas"];
@@ -21,6 +25,9 @@ type Catalogue = CatalogueSchemas["schemas"];
 type Routing = RoutingSchemas["schemas"];
 type Sbc = SbcSchemas["schemas"];
 type Compliance = ComplianceSchemas["schemas"];
+type Charging = ChargingSchemas["schemas"];
+type Mnogateway = MnogatewaySchemas["schemas"];
+type Billing = BillingSchemas["schemas"];
 
 const IDENTITY = "/api/identity";
 const REPORTS = "/api/reports";
@@ -28,6 +35,9 @@ const CATALOGUE = "/api/catalogue";
 const ROUTING = "/api/routing";
 const SBC = "/api/sbc";
 const COMPLIANCE = "/api/compliance";
+const CHARGING = "/api/charging";
+const MNOGATEWAY = "/api/mnogateway";
+const BILLING = "/api/billing";
 
 let bearer: string | null = null;
 
@@ -697,4 +707,110 @@ export const mobile = {
   rica: () => call<RICAVerification[]>(`${IDENTITY}/rica-verifications`),
   commitments: () =>
     call<WholesaleCommitment[]>(`${IDENTITY}/wholesale-commitments`),
+};
+
+// ---------------------------------------------------------------- charging
+// Bundle buckets and out-of-bundle caps (admin-only at the service).
+
+export type AllowanceBucket = Charging["AllowanceBucket"];
+export type AllowanceBucketType = Charging["AllowanceBucketType"];
+export type AllowanceList = Charging["AllowanceList"];
+export type OOBSpendCap = Charging["SetOOBSpendCapResponse"];
+
+export const charging = {
+  allowances: (
+    accountId: string,
+    params: { msisdn?: string; bucket_type?: AllowanceBucketType } = {},
+  ) =>
+    call<AllowanceList>(
+      `${CHARGING}/allowances${qs({ account_id: accountId, ...params })}`,
+    ),
+  grantAllowance: (body: Charging["GrantAllowanceRequest"]) =>
+    post<Charging["GrantAllowanceResponse"]>(`${CHARGING}/allowances`, body),
+  setOOBSpendCap: (body: Charging["SetOOBSpendCapRequest"]) =>
+    post<OOBSpendCap>(`${CHARGING}/oob-cap`, body),
+};
+
+// ------------------------------------------------------------- mno gateway
+// Adapter health and the durable carrier-operation inbox (admin-only).
+
+export type MnoAdapter = Mnogateway["AdapterInfo"];
+export type CarrierOperation = Mnogateway["Operation"];
+export type OperationState = NonNullable<CarrierOperation["state"]>;
+
+export const mnogateway = {
+  operations: (
+    params: {
+      mno_code?: string;
+      state?: OperationState;
+      limit?: number;
+      cursor?: string;
+    } = {},
+  ) =>
+    call<Mnogateway["ListOperationsResponse"]>(
+      `${MNOGATEWAY}/operations${qs(params)}`,
+    ),
+  operation: (id: string) =>
+    call<CarrierOperation>(`${MNOGATEWAY}/operations/${encodeURIComponent(id)}`),
+  submitOperation: (body: Mnogateway["SubmitOperationRequest"]) =>
+    post<Mnogateway["SubmitOperationResponse"]>(
+      `${MNOGATEWAY}/operations`,
+      body,
+    ),
+  adapters: () =>
+    call<Mnogateway["ListAdaptersResponse"]>(`${MNOGATEWAY}/adapters`),
+};
+
+// ----------------------------------------------------------------- billing
+// Invoices, the period ledger and MVNA/MVNO/MNO settlements (admin-only).
+
+export type PeriodLedger = Billing["GetPeriodLedgerResponse"];
+export type InvoiceLine = Billing["InvoiceLine"];
+export type WholesaleTotal = Billing["WholesaleTotal"];
+export type MNOWholesaleInvoice = Billing["MNOWholesaleInvoice"];
+export type WholesaleSettlement = Billing["WholesaleSettlement"];
+export type WholesaleSettlementDetail = Billing["GetWholesaleSettlementResponse"];
+export type WholesaleSettlementLine = Billing["WholesaleSettlementLine"];
+
+export const billing = {
+  invoice: (accountId: string, period: string) =>
+    call<Billing["GetInvoiceResponse"]>(
+      `${BILLING}/invoices/${encodeURIComponent(accountId)}${qs({ period })}`,
+    ),
+  invoicesByAccounts: (accountIds: string[], period: string) =>
+    call<Billing["GetInvoicesByAccountsResponse"]>(
+      `${BILLING}/invoices${qs({ account_ids: accountIds.join(","), period })}`,
+    ),
+  periodLedger: (period: string) =>
+    call<PeriodLedger>(`${BILLING}/period-ledger${qs({ period })}`),
+  accountsForPeriod: (period: string) =>
+    call<Billing["ListAccountsForPeriodResponse"]>(
+      `${BILLING}/accounts${qs({ period })}`,
+    ),
+  generateWholesaleSettlement: (
+    body: Billing["GenerateWholesaleSettlementRequest"],
+  ) =>
+    post<Billing["GenerateWholesaleSettlementResponse"]>(
+      `${BILLING}/wholesale-settlements`,
+      body,
+    ),
+  wholesaleSettlement: (id: string) =>
+    call<WholesaleSettlementDetail>(
+      `${BILLING}/wholesale-settlements/${encodeURIComponent(id)}`,
+    ),
+  wholesaleTotals: (period: string) =>
+    call<Billing["ListWholesaleTotalsResponse"]>(
+      `${BILLING}/wholesale-totals${qs({ period })}`,
+    ),
+  putMNOWholesaleInvoice: (
+    body: Billing["PutMNOWholesaleInvoiceRequest"],
+  ) =>
+    post<Billing["PutMNOWholesaleInvoiceResponse"]>(
+      `${BILLING}/mno-invoices`,
+      body,
+    ),
+  mnoWholesaleInvoices: (period: string) =>
+    call<Billing["ListMNOWholesaleInvoicesResponse"]>(
+      `${BILLING}/mno-invoices${qs({ period })}`,
+    ),
 };

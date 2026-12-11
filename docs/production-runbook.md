@@ -25,9 +25,10 @@ internet
   `internal: true`, so containers cannot reach the internet from there and the
   host cannot reach their ports.
 - The console is a static bundle. It calls same-origin `/api/identity/*`,
-  `/api/reports/*`, `/api/catalogue/*` and `/api/routing/*`; the edge strips the
-  prefix. Keep `deploy/Caddyfile`, `apps/console/vite.config.ts` and
-  `apps/console/src/api.ts` in sync.
+  `/api/reports/*`, `/api/catalogue/*`, `/api/routing/*`, `/api/sbc/*`,
+  `/api/compliance/*`, `/api/charging/*`, `/api/mnogateway/*` and
+  `/api/billing/*`; the edge strips the prefix. Keep `deploy/Caddyfile`,
+  `apps/console/vite.config.ts` and `apps/console/src/api.ts` in sync.
 
 ## Prerequisites
 
@@ -86,11 +87,12 @@ docker compose --env-file deploy/.env.production \
   -f docker-compose.ofcf-edge.yml up -d --build
 ```
 
-The vhost proxies `/api/identity`, `/api/reports`, `/api/catalogue` and
-`/api/routing` to `127.0.0.1:5005x` and everything else to the console on
-`127.0.0.1:8080`. Keep `deploy/nginx/ofcf.hostedservices.cloud.conf`,
-`docker-compose.ofcf-edge.yml`, `apps/console/vite.config.ts` and
-`apps/console/src/api.ts` in sync.
+The vhost proxies `/api/identity`, `/api/reports`, `/api/catalogue`,
+`/api/routing`, `/api/sbc`, `/api/compliance`, `/api/charging`,
+`/api/mnogateway` and `/api/billing` to `127.0.0.1:5005x`/`5006x`/`5007x` and
+everything else to the console on `127.0.0.1:8080`. Keep
+`deploy/nginx/ofcf.hostedservices.cloud.conf`, `docker-compose.ofcf-edge.yml`,
+`apps/console/vite.config.ts` and `apps/console/src/api.ts` in sync.
 
 ### DNS / Cloudflare
 
