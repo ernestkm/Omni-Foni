@@ -1,6 +1,6 @@
 # Omni-Foní
 
-Omni-Foní is a clean-room BSS/OSS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy with a reseller hierarchy, routing and LCR, session-border and fraud controls, reporting with call-quality (QoS) and SLO evaluation, scheduled reports and notifications, ITIL assurance (alarms, SLA tickets, incidents, problems, CMDB), transactional change audit, TMF-aligned product/party/order/assurance APIs, POPIA data-classification and retention controls, a Kamailio SIP edge with a two-node rtpengine media relay and a FreeSWITCH media/B2BUA hop, plus a browser operator console for the identity, CDR, money, rate, route, SBC policy, call-quality and operations surfaces. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
+Omni-Foní is a clean-room BSS/OSS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy with a reseller hierarchy, mobile enablement (MVNE/MVNA/MVNX) with RICA checks, allowance bundles and host-MNO adapter operations, wholesale pooling and MNO settlement, routing and LCR, session-border and fraud controls, reporting with call-quality (QoS) and SLO evaluation, scheduled reports and notifications, ITIL assurance (alarms, SLA tickets, incidents, problems, CMDB), transactional change audit, TMF-aligned product/party/order/assurance APIs, POPIA data-classification and retention controls, a Kamailio SIP edge with a two-node rtpengine media relay and a FreeSWITCH media/B2BUA hop, plus a browser operator console for the identity, CDR, money, rate, route, SBC policy, call-quality, mobile and operations surfaces. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
 
 Developed by Ernest Manamela. The project belongs to Hosted Cloud Services (Pty) Ltd.
 
@@ -62,9 +62,11 @@ If you change service code after the first install, `make up` will reuse the exi
 | Service | Local address |
 |---|---|
 | Charging (gRPC) | `localhost:50051` |
+| Charging (HTTP, console) | `localhost:50073` |
 | Switching (gRPC) | `localhost:50052` (HTTP facade `:50070` inside the network) |
 | Catalogue (gRPC) | `localhost:50053` |
 | Billing (gRPC) | `localhost:50054` |
+| Billing (HTTP, console) | `localhost:50075` |
 | Payments (webhook HTTP / gRPC) | `localhost:50055` / `localhost:50060` |
 | Identity (HTTP) | `localhost:50056` |
 | Routing (gRPC) | `localhost:50057` |
@@ -76,6 +78,7 @@ If you change service code after the first install, `make up` will reuse the exi
 | Notifications (gRPC) | `localhost:50064` |
 | Catalogue (HTTP, console) | `localhost:50065` |
 | Routing (HTTP, console) | `localhost:50066` |
+| MNO gateway (gRPC / HTTP) | `localhost:50072` / `localhost:50074` |
 | SIP edge (Kamailio UDP/TCP) | `localhost:5060` |
 | rtpengine / rtpengine-2 (media relay, private `sip` network) | RTP `30000-30100/udp` / `30101-30201/udp` |
 | FreeSWITCH (media/B2BUA, private `sip` network) | `freeswitch:5080`, RTP `16384-16484/udp` |
@@ -100,11 +103,23 @@ Sign in with an identity user. Admins pick a tenant in the top bar and can see e
 
 The console reads money in integer minor units (1/10000 of a currency unit), shows rates with six decimals, and renders all timestamps in UTC.
 
+## Mobile and wholesale (MVNE/MVNA/MVNX)
+
+Tenants are classified `mvna`, `mvne` or `mvno`. The mobile stack spans four services:
+
+- **Catalogue** owns SIM card, eSIM profile and MSISDN inventory (with MNP port-in state), mobile orders gated on a verified unexpired RICA record, and per-service mobile rates (voice, SMS, data, VAS with zone and time-of-day dimensions).
+- **Identity** owns RICA verifications (document numbers are masked and hashed, never stored), MVNA wholesale commitments and MVNO allocations, and turnkey MVNX tenant onboarding.
+- **Charging** meters voice, SMS and data against prepaid allowance buckets (priority order, rollover with optional cap) before the wallet, and enforces per-subscriber out-of-bundle spend caps.
+- **MNO gateway** (`:50072` gRPC, `:50074` console HTTP) runs durable carrier operations through per-`mno_code` adapters with idempotency keys, retries, circuit breakers, dead-lettering, carrier callbacks and usage feeds.
+- **Billing** turns retail usage into wholesale settlement statements at the MVNO's wholesale rate, records host-MNO invoice summaries, and exposes both through the console facade (`:50075`).
+
+The **Network → Mobile** console page surfaces inventory, RICA state, wholesale pools, adapter health, the carrier-operation inbox, bundle and OOB controls, the billing period ledger and invoice detail, and wholesale settlement totals, host-MNO invoices and settlement rebuild/detail. Administration details are in [`docs/admin-guide.md`](docs/admin-guide.md).
+
 ## Production deployment
 
 The production shape is a single host running Docker Compose. Two edge modes are supported; pick the one that matches the host.
 
-**Mode 1 — Caddy owns 80/443 (default).** Caddy terminates TLS, serves the console and proxies the six `/api/*` prefixes:
+**Mode 1 — Caddy owns 80/443 (default).** Caddy terminates TLS, serves the console and proxies the `/api/*` prefixes:
 
 ```sh
 cp deploy/.env.production.example deploy/.env.production
