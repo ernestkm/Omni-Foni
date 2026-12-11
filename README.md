@@ -1,6 +1,6 @@
 # Omni-Foní
 
-Omni-Foní is a clean-room BSS/OSS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy with a reseller hierarchy, routing and LCR, session-border and fraud controls, reporting with call-quality (QoS) and SLO evaluation, scheduled reports and notifications, ITIL assurance (alarms, SLA tickets, incidents, problems, CMDB), transactional change audit, TMF-aligned product/party/order/assurance APIs, POPIA data-classification and retention controls, a FreeSWITCH media/B2BUA hop behind Kamailio, plus a browser operator console for the identity, CDR, money, rate, route, SBC policy, call-quality and operations surfaces. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
+Omni-Foní is a clean-room BSS/OSS platform for VoIP operators. It provides call control, prepaid/postpaid charging, rating, mediation, billing, payments, reconciliation, identity and tenancy with a reseller hierarchy, routing and LCR, session-border and fraud controls, reporting with call-quality (QoS) and SLO evaluation, scheduled reports and notifications, ITIL assurance (alarms, SLA tickets, incidents, problems, CMDB), transactional change audit, TMF-aligned product/party/order/assurance APIs, POPIA data-classification and retention controls, a Kamailio SIP edge with a two-node rtpengine media relay and a FreeSWITCH media/B2BUA hop, plus a browser operator console for the identity, CDR, money, rate, route, SBC policy, call-quality and operations surfaces. The authoritative feature analysis, architecture, stack and roadmap are in [`docs/master-plan.md`](docs/master-plan.md).
 
 Developed by Ernest Manamela. The project belongs to Hosted Cloud Services (Pty) Ltd.
 
@@ -77,6 +77,7 @@ If you change service code after the first install, `make up` will reuse the exi
 | Catalogue (HTTP, console) | `localhost:50065` |
 | Routing (HTTP, console) | `localhost:50066` |
 | SIP edge (Kamailio UDP/TCP) | `localhost:5060` |
+| rtpengine / rtpengine-2 (media relay, private `sip` network) | RTP `30000-30100/udp` / `30101-30201/udp` |
 | FreeSWITCH (media/B2BUA, private `sip` network) | `freeswitch:5080`, RTP `16384-16484/udp` |
 | Operator console (dev, `make console-dev`) | `http://localhost:5173` |
 | Jaeger UI / OTLP | `localhost:16686` / `localhost:4317` |
@@ -121,11 +122,11 @@ make prod-edge-up                  # build, start, wait for health
 
 Install [`deploy/nginx/ofcf.hostedservices.cloud.conf`](deploy/nginx/ofcf.hostedservices.cloud.conf) into `/etc/nginx/sites-enabled` and issue its origin certificate first. When Cloudflare proxies the name, issue with DNS-01 (`--dns dns_cf`) because HTTP-01 is answered by Cloudflare, not the origin.
 
-Only the edge (Caddy 80/443, or the host nginx), Kamailio SIP signalling and the FreeSWITCH RTP range (`UDP 16384-16484`) are published. Databases, brokers and gRPC APIs stay on an internal `data` network, containers get `no-new-privileges`, and secrets come from the env file.
+Only the edge (Caddy 80/443, or the host nginx), Kamailio SIP signalling, the two rtpengine media ranges (`UDP 30000-30100` and `30101-30201`) and the FreeSWITCH RTP range (`UDP 16384-16484`) are published. Databases, brokers and gRPC APIs stay on an internal `data` network, containers get `no-new-privileges`, and secrets come from the env file.
 
-FreeSWITCH is the media/B2BUA behind Kamailio. Point a trunk's `target_uri` at `sip:freeswitch:5080`; set `FREESWITCH_CARRIER_*` to bridge calls to a carrier, and leave it unset to fail closed with `404 No Route`. Rates live in `catalogue`, while dial plan, LCR candidates and trunks live in `routing`; both are managed from the console's admin-only **Network** pages or their HTTP facades.
+rtpengine anchors the SDP of every authorised call (media NAT and SDP topology hiding). Two relays run: Kamailio balances new calls across them and fails over when one dies, though in-progress call media does not migrate. FreeSWITCH is the media/B2BUA behind them. Point a trunk's `target_uri` at `sip:freeswitch:5080`; set `FREESWITCH_CARRIER_*` to bridge calls to a carrier, and leave it unset to fail closed with `404 No Route`. Rates live in `catalogue`, while dial plan, LCR candidates and trunks live in `routing`; both are managed from the console's admin-only **Network** pages or their HTTP facades.
 
-The full procedure — first-run bootstrap, both edge modes, the media plane, backups and restores, secret rotation, upgrades, security posture and known gaps (no transcoding policy or media HA, plain SMTP, single host) — is in [`docs/production-runbook.md`](docs/production-runbook.md).
+The full procedure — first-run bootstrap, both edge modes, the media plane, backups and restores, secret rotation, upgrades, security posture and known gaps (no transcoding policy, relay HA covers new calls only, plain SMTP, single host) — is in [`docs/production-runbook.md`](docs/production-runbook.md).
 
 ## Configuration
 
@@ -201,6 +202,7 @@ Health status must be read with `docker inspect --format '{{.State.Health.Status
 - [`docs/master-plan.md`](docs/master-plan.md) — feature inventory, architecture, technology choices and roadmap
 - [`docs/production-runbook.md`](docs/production-runbook.md) — single-host production deploy, both edge modes, backups, rotation and known gaps
 - [`api/openapi/`](api/openapi/) and [`docs/api/`](docs/api/) — the console-facing HTTP contracts and their semantics (change audit, call quality, ITIL, TMF mappings, SBC policy)
+- [`ops/rtpengine/README.md`](ops/rtpengine/README.md) — media relay design, Kamailio integration, HA scope and ports
 - [`ops/freeswitch/README.md`](ops/freeswitch/README.md) — media/B2BUA config tree, carrier gateway and env rendering
 - [`docs/compliance/`](docs/compliance/) — data classification, POPIA control pack, retention and clean-room policy/audit guide
 - [`docs/governance/`](docs/governance/) — contribution, release, onboarding and RFC material
