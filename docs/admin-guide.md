@@ -99,7 +99,7 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 
 Money is shown in integer minor units (1/10000), rates with six decimals, all
 timestamps UTC. Admins see every tenant; resellers are pinned to their own;
-plain users have no money/CDR access.
+plain users see only the accounts they hold explicit access grants on.
 
 ## 4. Call path
 
@@ -311,8 +311,7 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    compensation.
 9. **Reports**: QoS HTTP CSV is not capped like other CSV endpoints;
    10M-row p95 is measured by `ops/bench-reports.sh` but not gated.
-10. **Identity**: no user↔account link, so role `user` cannot use money/CDR
-    reports; payouts are recorded but no payment gateway transfer is
+10. **Identity**: payouts are recorded but no payment gateway transfer is
     automated.
 11. **Payments**: only the Stripe-style signature scheme is verified; the
     PayFast/PayPal adapters are open.

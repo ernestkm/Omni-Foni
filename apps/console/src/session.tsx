@@ -127,7 +127,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       selectTenant,
       isAdmin: role === "admin",
       canManage: role === "admin" || role === "reseller",
-      canReport: role === "admin" || role === "reseller",
+      // Every signed-in role can open reports: users are scoped to their
+      // explicit account grants by the reports facade.
+      canReport: true,
       reloadTenants,
     };
   }, [

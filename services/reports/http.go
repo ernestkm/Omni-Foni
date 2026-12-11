@@ -64,7 +64,13 @@ func (a *Authenticator) Scope(ctx context.Context, token, requestedTenant string
 		return "", nil, code, err
 	}
 	if me.Role == "user" {
-		return "", nil, http.StatusForbidden, errors.New("forbidden")
+		// A plain user is scoped to the accounts they hold explicit access
+		// grants on; their tenant is still reported for schedule ownership.
+		ids, code, err := a.myAccounts(ctx, token)
+		if err != nil {
+			return "", nil, code, err
+		}
+		return me.TenantID, ids, http.StatusOK, nil
 	}
 	scope := me.TenantID
 	if me.Role == "admin" {
@@ -97,6 +103,32 @@ func (a *Authenticator) Scope(ctx context.Context, token, requestedTenant string
 		ids = append(ids, a.AccountID)
 	}
 	return scope, ids, http.StatusOK, nil
+}
+
+// myAccounts returns the accounts the caller holds explicit grants on.
+func (a *Authenticator) myAccounts(ctx context.Context, token string) ([]string, int, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.base+"/me/accounts", nil)
+	if err != nil {
+		return nil, http.StatusBadGateway, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := a.client.Do(req)
+	if err != nil {
+		return nil, http.StatusBadGateway, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, http.StatusBadGateway, errors.New("identity accounts failed")
+	}
+	var accts []accountResponse
+	if err := json.NewDecoder(resp.Body).Decode(&accts); err != nil {
+		return nil, http.StatusBadGateway, err
+	}
+	ids := make([]string, 0, len(accts))
+	for _, a := range accts {
+		ids = append(ids, a.AccountID)
+	}
+	return ids, http.StatusOK, nil
 }
 
 // UserID returns the caller's identity user id for audit fields.

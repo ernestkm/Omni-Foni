@@ -221,7 +221,9 @@ func TestTMFBalanceListGetAndScope(t *testing.T) {
 	code, _, body = doTMFMoney(t, "GET", srv.URL+testTMFBalancePath, "admin")
 	assertTMFMoneyError(t, code, body, http.StatusBadRequest)
 	code, _, body = doTMFMoney(t, "GET", srv.URL+testTMFBalancePath, "user")
-	assertTMFMoneyError(t, code, body, http.StatusForbidden)
+	if code != http.StatusOK {
+		t.Fatalf("user balance list = %d: %s", code, body)
+	}
 	code, _, body = doTMFMoney(t, "GET", srv.URL+testTMFBalancePath, "")
 	assertTMFMoneyError(t, code, body, http.StatusUnauthorized)
 	code, _, body = doTMFMoney(t, "GET", srv.URL+testTMFBalancePath+"?thresholdMinor=bad", "reseller")

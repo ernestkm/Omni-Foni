@@ -92,8 +92,8 @@ func TestSchedHTTPLifecycle(t *testing.T) {
 	if code, _ := doJSON(t, http.MethodGet, srv.URL+"/scheduled-reports", "", ""); code != http.StatusUnauthorized {
 		t.Fatalf("no bearer = %d", code)
 	}
-	if code, _ := doJSON(t, http.MethodGet, srv.URL+"/scheduled-reports?tenant_id=t1", "user", ""); code != http.StatusForbidden {
-		t.Fatalf("role user = %d", code)
+	if code, _ := doJSON(t, http.MethodGet, srv.URL+"/scheduled-reports?tenant_id=t1", "user", ""); code != http.StatusOK {
+		t.Fatalf("role user = %d, want 200 scoped to granted accounts", code)
 	}
 	if code, _ := doJSON(t, http.MethodPost, srv.URL+"/scheduled-reports", "admin", schedBody("cdrs")); code != http.StatusBadRequest {
 		t.Fatalf("admin without tenant = %d", code)

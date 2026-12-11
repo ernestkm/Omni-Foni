@@ -39,6 +39,17 @@ func fakeIdentity(t *testing.T) *httptest.Server {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 		}
 	})
+	mux.HandleFunc("/me/accounts", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Header.Get("Authorization") {
+		case "Bearer user":
+			fmt.Fprint(w, `[{"account_id":"a1","tenant_id":"t1"}]`)
+		case "Bearer admin":
+			fmt.Fprint(w, `[{"account_id":"a1","tenant_id":"t1"},{"account_id":"a2","tenant_id":"t2"}]`)
+		default:
+			fmt.Fprint(w, `[]`)
+		}
+	})
 	mux.HandleFunc("/accounts", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Query().Get("tenant_id") {
@@ -123,8 +134,8 @@ func TestHTTPAuthAndTenantScope(t *testing.T) {
 	if code, _ := get(t, srv.URL+"/reports/cdrs?"+q, ""); code != http.StatusUnauthorized {
 		t.Fatalf("no token = %d, want 401", code)
 	}
-	if code, _ := get(t, srv.URL+"/reports/cdrs?"+q, "user"); code != http.StatusForbidden {
-		t.Fatalf("user role = %d, want 403", code)
+	if code, _ := get(t, srv.URL+"/reports/cdrs?"+q, "user"); code != http.StatusOK {
+		t.Fatalf("user role = %d, want 200 scoped to granted accounts", code)
 	}
 
 	code, body := get(t, srv.URL+"/reports/cdrs?"+q, "reseller")
@@ -249,8 +260,8 @@ func TestHTTPMoneyReports(t *testing.T) {
 	if code, _ := get(t, srv.URL+"/reports/payments?"+q, ""); code != http.StatusUnauthorized {
 		t.Fatalf("no token = %d, want 401", code)
 	}
-	if code, _ := get(t, srv.URL+"/reports/charges?"+q, "user"); code != http.StatusForbidden {
-		t.Fatalf("user role = %d, want 403", code)
+	if code, _ := get(t, srv.URL+"/reports/charges?"+q, "user"); code != http.StatusOK {
+		t.Fatalf("user role = %d, want 200 scoped to granted accounts", code)
 	}
 	if code, _ := get(t, srv.URL+"/reports/payments?"+q+"&account_id=a2", "reseller"); code != http.StatusOK {
 		t.Fatalf("cross-tenant account filter = %d, want 200", code)
@@ -480,8 +491,8 @@ func TestHTTPCSVMoneyReports(t *testing.T) {
 	if code, _, _ := getRaw(t, srv.URL+"/reports/payments?"+q+"&format=bogus", "reseller"); code != http.StatusBadRequest {
 		t.Fatalf("bogus format = %d, want 400", code)
 	}
-	if code, _, _ := getRaw(t, srv.URL+"/reports/charges?"+q+"&format=csv", "user"); code != http.StatusForbidden {
-		t.Fatalf("user csv = %d, want 403", code)
+	if code, _, _ := getRaw(t, srv.URL+"/reports/charges?"+q+"&format=csv", "user"); code != http.StatusOK {
+		t.Fatalf("user csv = %d, want 200 scoped to granted accounts", code)
 	}
 }
 
@@ -502,8 +513,8 @@ func TestHTTPLiveCalls(t *testing.T) {
 		t.Fatalf("row = %v", row)
 	}
 
-	if code, _ := get(t, srv.URL+"/reports/live-calls", "user"); code != http.StatusForbidden {
-		t.Fatalf("user = %d, want 403", code)
+	if code, _ := get(t, srv.URL+"/reports/live-calls", "user"); code != http.StatusOK {
+		t.Fatalf("user = %d, want 200 scoped to granted accounts", code)
 	}
 	if code, _ := get(t, srv.URL+"/reports/live-calls", "admin"); code != http.StatusBadRequest {
 		t.Fatalf("admin without tenant = %d, want 400", code)

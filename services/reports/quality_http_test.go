@@ -43,8 +43,8 @@ func TestHTTPQoSAuthAndScope(t *testing.T) {
 	if code, _ := get(t, srv.URL+"/reports/qos?"+q, ""); code != http.StatusUnauthorized {
 		t.Fatalf("no token = %d, want 401", code)
 	}
-	if code, _ := get(t, srv.URL+"/reports/qos?"+q, "user"); code != http.StatusForbidden {
-		t.Fatalf("user role = %d, want 403", code)
+	if code, _ := get(t, srv.URL+"/reports/qos?"+q, "user"); code != http.StatusOK {
+		t.Fatalf("user role = %d, want 200 scoped to granted accounts", code)
 	}
 
 	code, body := get(t, srv.URL+"/reports/qos?"+q, "reseller")
