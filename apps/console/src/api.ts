@@ -100,6 +100,12 @@ export function qs(params: Query): string {
 
 // ---------------------------------------------------------------- identity
 
+// Starts the OIDC authorization-code flow; the identity callback returns to
+// the console with the session in the URL fragment.
+export function ssoLoginURL(): string {
+  return `${IDENTITY}/oidc/login`;
+}
+
 export type Role = Identity["Role"];
 export type Me = Identity["Me"];
 export type Tenant = Identity["Tenant"];

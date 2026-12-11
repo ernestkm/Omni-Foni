@@ -95,6 +95,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [hydrate, clear],
   );
 
+  // The OIDC callback returns to the console with the session in the
+  // fragment; consume it once, then drop it from the URL.
+  useEffect(() => {
+    const match = window.location.hash.match(/^#sso=(.+)$/);
+    if (!match) return;
+    const token = decodeURIComponent(match[1]);
+    window.history.replaceState(null, "", window.location.pathname);
+    signIn(token).catch(() => {
+      // signIn clears the session when the token is rejected.
+    });
+  }, [signIn]);
+
   const selectTenant = useCallback((next: string) => {
     setTenantId(next);
     if (next) window.localStorage.setItem(TENANT_KEY, next);

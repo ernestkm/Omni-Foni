@@ -60,6 +60,12 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
   one code, disable with the account password). Once confirmed, `POST
   /sessions` also requires `totp_code`; the 401 carries `X-MFA-Required: 1` so
   the console reveals the code field.
+- **SSO (optional)**: with `IDENTITY_OIDC_ISSUER` set, `GET /oidc/login` starts
+  an authorization-code flow (PKCE, nonce) and `GET /oidc/callback` verifies the
+  RS256 `id_token` (issuer, audience, expiry, nonce, verified email) and signs
+  in the existing user with that email; it never creates users. Configure
+  `IDENTITY_OIDC_{CLIENT_ID,CLIENT_SECRET,REDIRECT_URL,CONSOLE_URL}` and the
+  console shows a *Sign in with SSO* button.
 - **Parties** (`individual`/`organisation`) with effective-dated **party roles**
   (`customer`/`reseller`/`supplier`).
 - **Billing accounts** are lifecycle-managed (`active` ↔ `suspended` → terminal
@@ -301,7 +307,8 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
 
 1. **SIP registration/registrar** is absent; endpoints authenticate by trunk
    source IP. No SUBSCRIBE/NOTIFY, no SBC media relay.
-2. **OIDC/SSO** is not implemented (TOTP MFA is), and there is no email-based
+2. **Authentication**: MFA is TOTP only (no WebAuthn); SSO signs in existing
+   users only (no just-in-time provisioning) and there is no email-based
    password reset (only the authenticated change and the admin reset).
 3. **Media plane**: no transcoding policy, no media HA; FreeSWITCH is a single
    instance.

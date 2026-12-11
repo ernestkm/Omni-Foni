@@ -33,6 +33,7 @@ type IdentityServer struct {
 	pool             *pgxpool.Pool
 	maxTenantDepth   int
 	closureGraceDays int
+	oidc             *oidcProvider
 }
 
 func NewIdentityServer(pool *pgxpool.Pool) *IdentityServer {

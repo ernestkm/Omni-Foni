@@ -189,7 +189,8 @@ func (sp *loadedSpec) checkResponses(key string, op map[string]any) []string {
 		if !statusKey.MatchString(code) {
 			add("response key %q is not a status code or default", code)
 		}
-		if len(code) == 3 && code[0] == '2' {
+		// A redirect is a success for flows like OIDC login, so 3xx counts.
+		if len(code) == 3 && (code[0] == '2' || code[0] == '3') {
 			has2xx = true
 		}
 		resp, ok := responses[code].(map[string]any)
@@ -204,7 +205,7 @@ func (sp *loadedSpec) checkResponses(key string, op map[string]any) []string {
 		}
 	}
 	if !has2xx {
-		add("has no 2xx response")
+		add("has no 2xx or 3xx response")
 	}
 	return out
 }

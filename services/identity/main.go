@@ -72,6 +72,15 @@ func main() {
 
 	id := NewIdentityServer(pool)
 	id.closureGraceDays = closureGraceDays
+	oidcCfg, oidcOn, err := oidcConfigFromEnv(os.Getenv)
+	if err != nil {
+		slog.Error("oidc options", "err", err)
+		os.Exit(1)
+	}
+	if oidcOn {
+		id.oidc = newOIDCProvider(oidcCfg)
+		slog.Info("identity sso enabled", "issuer", oidcCfg.Issuer)
+	}
 	depth, err := strconv.Atoi(env("IDENTITY_MAX_TENANT_DEPTH", "3"))
 	if err != nil || depth < 0 {
 		slog.Error("IDENTITY_MAX_TENANT_DEPTH must be a non-negative integer")
@@ -115,6 +124,8 @@ func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("POST /sessions", id.Login)
 	mux.HandleFunc("GET /me", id.Me)
 	mux.HandleFunc("POST /me/password", id.ChangePassword)
+	mux.HandleFunc("GET /oidc/login", id.OIDCLogin)
+	mux.HandleFunc("GET /oidc/callback", id.OIDCCallback)
 	mux.HandleFunc("GET /me/mfa", id.GetMFA)
 	mux.HandleFunc("POST /me/mfa", id.EnrollMFA)
 	mux.HandleFunc("POST /me/mfa/confirm", id.ConfirmMFA)

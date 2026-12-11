@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ApiError, identity } from "../api";
+import { ApiError, identity, ssoLoginURL } from "../api";
 import { useSession } from "../session";
 import { Banner, Button, Field } from "../components/ui";
 
@@ -207,6 +207,18 @@ export function Login() {
                   ? "Enter the console"
                   : "Create tenant and admin"}
             </Button>
+
+            {mode === "signin" ? (
+              <Button
+                type="button"
+                variant="quiet"
+                onClick={() => {
+                  window.location.href = ssoLoginURL();
+                }}
+              >
+                Sign in with SSO
+              </Button>
+            ) : null}
           </form>
 
           <p className="auth-legal">

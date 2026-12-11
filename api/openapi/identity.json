@@ -119,6 +119,102 @@
         }
       }
     },
+    "/oidc/login": {
+      "get": {
+        "operationId": "identity_oidcLogin",
+        "tags": ["identity"],
+        "summary": "Start OIDC sign-in",
+        "description": "Redirects to the configured identity provider with PKCE and a nonce. 404 when SSO is not configured.",
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Redirect to the authorization endpoint",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          },
+          "503": {
+            "description": "Provider discovery failed",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oidc/callback": {
+      "get": {
+        "operationId": "identity_oidcCallback",
+        "tags": ["identity"],
+        "summary": "Finish OIDC sign-in",
+        "description": "Validates state, exchanges the code, verifies the RS256 id_token (iss, aud, exp, nonce, email_verified) and signs in the existing user with that email. Redirects to the console with the session in the URL fragment. Never creates users.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the console with #sso=<session token>",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "operationId": "identity_me",

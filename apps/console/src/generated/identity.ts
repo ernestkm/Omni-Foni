@@ -55,6 +55,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oidc/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start OIDC sign-in
+         * @description Redirects to the configured identity provider with PKCE and a nonce. 404 when SSO is not configured.
+         */
+        get: operations["identity_oidcLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oidc/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finish OIDC sign-in
+         * @description Validates state, exchanges the code, verifies the RS256 id_token (iss, aud, exp, nonce, email_verified) and signs in the existing user with that email. Redirects to the console with the session in the URL fragment. Never creates users.
+         */
+        get: operations["identity_oidcCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -1248,6 +1288,63 @@ export interface operations {
             };
             400: components["responses"]["TextBadRequest"];
             401: components["responses"]["TextUnauthorized"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_oidcLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the authorization endpoint */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+            /** @description Provider discovery failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    identity_oidcCallback: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the console with #sso=<session token> */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            404: components["responses"]["TextNotFound"];
             500: components["responses"]["TextInternalError"];
         };
     };
