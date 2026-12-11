@@ -45,7 +45,8 @@ func main() {
 	}
 
 	// Opt-in background provisioning: acknowledged orders are provisioned
-	// oldest first. A zero interval (the default) keeps on-demand behaviour.
+	// oldest first and failed orders are retried under a bounded cap. A zero
+	// interval (the default) keeps on-demand behaviour.
 	workerOpts, err := orderWorkerOptions(os.Getenv)
 	if err != nil {
 		slog.Error("order worker options", "err", err)
@@ -53,7 +54,8 @@ func main() {
 	}
 	if workerOpts.Interval > 0 {
 		go RunOrderWorker(ctx, pool, workerOpts)
-		slog.Info("catalogue order worker up", "interval", workerOpts.Interval, "batch", workerOpts.Batch)
+		slog.Info("catalogue order worker up", "interval", workerOpts.Interval, "batch", workerOpts.Batch,
+			"max_attempts", workerOpts.MaxAttempts, "retry_after", workerOpts.RetryAfter)
 	}
 
 	// Opt-in background SLA evaluation: records one breach event per ticket

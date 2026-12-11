@@ -167,7 +167,11 @@ sip:freeswitch:5080` gets bridged to the carrier gateway
   rollback on failure, retry, cancel from acknowledged/failed. A completed
   provisioning creates one active product inventory record per service. An
   opt-in worker (`CATALOGUE_ORDER_WORKER_INTERVAL`, default off) provisions
-  acknowledged orders oldest-first in the background.
+  acknowledged orders oldest-first in the background and retries failed orders
+  up to `CATALOGUE_ORDER_WORKER_MAX_ATTEMPTS` (default 3) attempts, waiting
+  `CATALOGUE_ORDER_WORKER_RETRY_AFTER` (default 5m) between attempts. The
+  attempt counter is on the customer order and is returned as
+  `attempt_count`.
 - **Product inventory**: `product_inventory` records with the TMF637 API
   (`/tmf-api/productInventoryManagement/v4/product`): created at provisioning,
   manually creatable, with a `created → active ↔ suspended → terminated`
@@ -342,9 +346,10 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    resources or persisted customer bills (bills are derived).
 7. **Assurance**: the SLA breach scheduler is opt-in and tickets send no
    notifications; runtime alarm collectors are unwired.
-8. **Orders**: the background worker is opt-in and never retries failed
-   orders automatically; there is no order editing or completed-order
-   compensation.
+8. **Orders**: the background worker is opt-in and retries failed orders only
+   up to the attempt cap, after which the order stays failed until an operator
+   fixes the cause and retries by hand; there is no order editing or
+   completed-order compensation.
 9. **Reports**: the 10M-row p95 is measured by `ops/bench-reports.sh` but
    not gated; QoS SLO targets are process-wide, not stored per tenant. Every
    CSV endpoint, including QoS, is capped at 10,000 data rows.

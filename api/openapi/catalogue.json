@@ -7525,6 +7525,7 @@
           "account_id",
           "idempotency_key",
           "state",
+          "attempt_count",
           "service_orders",
           "created_at",
           "updated_at"
@@ -7546,6 +7547,10 @@
           },
           "state": {
             "$ref": "#/components/schemas/CustomerOrderState"
+          },
+          "attempt_count": {
+            "type": "integer",
+            "description": "Provisioning attempts started on the order (on-demand and worker)."
           },
           "service_orders": {
             "type": "array",

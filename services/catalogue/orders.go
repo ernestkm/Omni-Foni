@@ -50,6 +50,7 @@ type customerOrderJSON struct {
 	AccountID       string             `json:"account_id"`
 	IdempotencyKey  string             `json:"idempotency_key"`
 	State           string             `json:"state"`
+	AttemptCount    int                `json:"attempt_count"`
 	ServiceOrders   []serviceOrderJSON `json:"service_orders"`
 	CreatedAt       time.Time          `json:"created_at"`
 	UpdatedAt       time.Time          `json:"updated_at"`
@@ -307,10 +308,10 @@ func (a *httpAPI) customerOrderByID(ctx context.Context, id string) (customerOrd
 	var order customerOrderJSON
 	err := a.pool.QueryRow(ctx,
 		`SELECT customer_order_id::text, tenant_id::text, account_id, idempotency_key,
-		        state, created_at, updated_at
+		        state, attempt_count, created_at, updated_at
 		 FROM customer_orders WHERE customer_order_id = $1::uuid`, id).
 		Scan(&order.CustomerOrderID, &order.TenantID, &order.AccountID, &order.IdempotencyKey,
-			&order.State, &order.CreatedAt, &order.UpdatedAt)
+			&order.State, &order.AttemptCount, &order.CreatedAt, &order.UpdatedAt)
 	if err != nil {
 		return order, err
 	}
@@ -439,6 +440,18 @@ func updateCustomerOrderState(ctx context.Context, tx pgx.Tx, orderID, from, to 
 	return insertOrderEvent(ctx, tx, orderID, from, to, reason)
 }
 
+// startCustomerOrderProvisioning moves an order into in_progress and counts
+// the attempt on the order, so the worker's retry cap covers every start,
+// whether it came from the on-demand route or the worker itself.
+func startCustomerOrderProvisioning(ctx context.Context, tx pgx.Tx, orderID, from string) error {
+	if _, err := tx.Exec(ctx,
+		`UPDATE customer_orders SET state = 'in_progress', attempt_count = attempt_count + 1, updated_at = now()
+		 WHERE customer_order_id = $1::uuid`, orderID); err != nil {
+		return err
+	}
+	return insertOrderEvent(ctx, tx, orderID, from, "in_progress", nil)
+}
+
 type orderErrorWriter func(http.ResponseWriter, int, string)
 type orderResponseWriter func(http.ResponseWriter, *http.Request, string, int)
 
@@ -476,7 +489,7 @@ func (a *httpAPI) provisionOrderState(ctx context.Context, orderID string) (int,
 		return http.StatusConflict, "order cannot be provisioned from " + state
 	}
 	failure := ""
-	if err := updateCustomerOrderState(ctx, tx, orderID, state, "in_progress", nil); err != nil {
+	if err := startCustomerOrderProvisioning(ctx, tx, orderID, state); err != nil {
 		failure = "start provisioning failed"
 	}
 	if failure == "" {
@@ -642,6 +655,13 @@ func (a *httpAPI) markOrderFailed(ctx context.Context, orderID, fromState, reaso
 	}
 	defer func() { _ = tx.Rollback(context.Background()) }()
 	if err := updateCustomerOrderState(ctx, tx, orderID, fromState, "in_progress", nil); err != nil {
+		return err
+	}
+	// The failed attempt's start increment was rolled back with the
+	// provisioning transaction, so count it here.
+	if _, err := tx.Exec(ctx,
+		`UPDATE customer_orders SET attempt_count = attempt_count + 1, updated_at = now()
+		 WHERE customer_order_id = $1::uuid`, orderID); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx,

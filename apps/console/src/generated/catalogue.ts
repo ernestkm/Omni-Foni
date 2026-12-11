@@ -1647,6 +1647,8 @@ export interface components {
             account_id: string;
             idempotency_key: string;
             state: components["schemas"]["CustomerOrderState"];
+            /** @description Provisioning attempts started on the order (on-demand and worker). */
+            attempt_count: number;
             service_orders: components["schemas"]["ServiceOrder"][];
             /** Format: date-time */
             created_at: string;
