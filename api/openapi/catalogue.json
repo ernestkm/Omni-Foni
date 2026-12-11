@@ -5221,6 +5221,151 @@
         }
       }
     },
+    "/tmf-api/alarmManagement/v4/alarm": {
+      "get": {
+        "operationId": "catalogue_listTMFAlarms",
+        "tags": ["tmf"],
+        "summary": "List TMF642 Alarms",
+        "description": "Read-only view of the assurance alarm store. Mutations stay on the legacy assurance routes.",
+        "parameters": [
+          {
+            "name": "perceivedSeverity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["critical", "major", "minor", "warning"]
+            }
+          },
+          {
+            "name": "alarmState",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["raised", "cleared"]
+            }
+          },
+          {
+            "name": "alarmGroupId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "serviceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "resourceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alarms ordered by raise time; total in X-Total-Count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFAlarm"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/alarmManagement/v4/alarm/{id}": {
+      "get": {
+        "operationId": "catalogue_getTMFAlarm",
+        "tags": ["tmf"],
+        "summary": "Get a TMF642 Alarm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One alarm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFAlarm"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
     "/changes": {
       "get": {
         "operationId": "catalogue_listChanges",
@@ -8313,6 +8458,69 @@
           "@type": {
             "type": "string",
             "const": "ResourceRef"
+          }
+        }
+      },
+      "TMFAlarm": {
+        "type": "object",
+        "required": ["id", "href", "alarmType", "perceivedSeverity", "probableCause", "alarmDetails", "alarmRaisedTime", "alarmState", "alarmedObject", "relatedParty", "@type"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "alarmType": {
+            "type": "string",
+            "enum": ["communicationsAlarm", "equipmentAlarm", "qualityOfServiceAlarm"]
+          },
+          "perceivedSeverity": {
+            "type": "string",
+            "enum": ["critical", "major", "minor", "warning", "indeterminate"]
+          },
+          "probableCause": {
+            "type": "string"
+          },
+          "alarmDetails": {
+            "type": "string"
+          },
+          "alarmRaisedTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alarmClearedTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "alarmState": {
+            "type": "string",
+            "enum": ["raised", "cleared"]
+          },
+          "alarmedObject": {
+            "type": "object",
+            "required": ["id", "@type"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "@type": {
+                "type": "string",
+                "enum": ["Service", "Resource", "AlarmGroup"]
+              }
+            }
+          },
+          "relatedParty": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TMFRelatedPartyRef"
+            }
+          },
+          "@type": {
+            "type": "string",
+            "const": "Alarm"
           }
         }
       },

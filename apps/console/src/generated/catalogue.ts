@@ -1113,6 +1113,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tmf-api/alarmManagement/v4/alarm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List TMF642 Alarms
+         * @description Read-only view of the assurance alarm store. Mutations stay on the legacy assurance routes.
+         */
+        get: operations["catalogue_listTMFAlarms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tmf-api/alarmManagement/v4/alarm/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a TMF642 Alarm */
+        get: operations["catalogue_getTMFAlarm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/changes": {
         parameters: {
             query?: never;
@@ -1899,6 +1936,31 @@ export interface components {
             name: string;
             /** @constant */
             "@type": "ResourceRef";
+        };
+        TMFAlarm: {
+            /** Format: uuid */
+            id: string;
+            href: string;
+            /** @enum {string} */
+            alarmType: "communicationsAlarm" | "equipmentAlarm" | "qualityOfServiceAlarm";
+            /** @enum {string} */
+            perceivedSeverity: "critical" | "major" | "minor" | "warning" | "indeterminate";
+            probableCause: string;
+            alarmDetails: string;
+            /** Format: date-time */
+            alarmRaisedTime: string;
+            /** Format: date-time */
+            alarmClearedTime?: string | null;
+            /** @enum {string} */
+            alarmState: "raised" | "cleared";
+            alarmedObject: {
+                id: string;
+                /** @enum {string} */
+                "@type": "Service" | "Resource" | "AlarmGroup";
+            };
+            relatedParty: components["schemas"]["TMFRelatedPartyRef"][];
+            /** @constant */
+            "@type": "Alarm";
         };
         TMFEventSubscription: {
             /** Format: uuid */
@@ -5435,6 +5497,64 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            404: components["responses"]["TMFNotFound"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_listTMFAlarms: {
+        parameters: {
+            query?: {
+                perceivedSeverity?: "critical" | "major" | "minor" | "warning";
+                alarmState?: "raised" | "cleared";
+                alarmGroupId?: string;
+                serviceId?: string;
+                resourceId?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Alarms ordered by raise time; total in X-Total-Count */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFAlarm"][];
+                };
+            };
+            400: components["responses"]["TMFBadRequest"];
+            401: components["responses"]["TMFUnauthorized"];
+            403: components["responses"]["TMFForbidden"];
+            500: components["responses"]["TMFInternalError"];
+        };
+    };
+    catalogue_getTMFAlarm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One alarm */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TMFAlarm"];
+                };
             };
             401: components["responses"]["TMFUnauthorized"];
             403: components["responses"]["TMFForbidden"];
