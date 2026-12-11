@@ -139,6 +139,7 @@ func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("POST /wholesale-commitments", id.CreateWholesaleCommitment)
 	mux.HandleFunc("GET /wholesale-commitments", id.ListWholesaleCommitments)
 	mux.HandleFunc("POST /wholesale-allocations", id.CreateWholesaleAllocation)
+	mux.HandleFunc("POST /mvnx/tenants/onboard", id.OnboardMVNXTenant)
 	mux.HandleFunc("GET /wholesale-allocations", id.ListWholesaleAllocations)
 	mux.HandleFunc("POST /sessions", id.Login)
 	mux.HandleFunc("POST /password-reset", id.RequestPasswordReset)

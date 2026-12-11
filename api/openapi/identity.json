@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni identity facade",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "Tenant, user, session, SID party/billing-account and account-access registry served by services/identity. Legacy errors are plain text (http.Error), not JSON, because this facade predates the JSON facades. The /tmf-api routes add TMF-aligned Individual/Organization/Customer resources and return JSON errors (code, message, reason)."
   },
   "x-omnifoni-service": "identity",
@@ -3303,6 +3303,74 @@
           }
         }
       }
+    },
+    "/mvnx/tenants/onboard": {
+      "post": {
+        "operationId": "identity_onboardMVNXTenant",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Create a complete MVNO tenant in one idempotent flow",
+        "description": "Atomically creates the MVNO tenant, its first admin, an optional commission rule, an optional wholesale allocation from an MVNA pool, and a notification sender profile.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MVNXOnboardRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MVNXOnboarding"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MVNXOnboarding"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5204,6 +5272,108 @@
             "default": "standard"
           },
           "wholesale_rate_per_unit": {
+            "type": "string"
+          }
+        }
+      },
+      "MVNXOnboardRequest": {
+        "type": "object",
+        "required": [
+          "tenant_name",
+          "admin_email",
+          "admin_password"
+        ],
+        "properties": {
+          "tenant_name": {
+            "type": "string"
+          },
+          "admin_email": {
+            "type": "string",
+            "format": "email"
+          },
+          "admin_password": {
+            "type": "string",
+            "minLength": 8,
+            "description": "Hashed by the server; never stored or returned."
+          },
+          "parent_tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The MVNA/MVNE tenant the MVNO hangs under"
+          },
+          "from_address": {
+            "type": "string",
+            "format": "email",
+            "description": "Notification sender profile"
+          },
+          "reply_to": {
+            "type": "string"
+          },
+          "commission_rate_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "wholesale_commitment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "allocated_minor": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "tier": {
+            "type": "string"
+          },
+          "wholesale_rate_per_unit": {
+            "type": "string"
+          }
+        }
+      },
+      "MVNXOnboarding": {
+        "type": "object",
+        "required": [
+          "onboarding_id",
+          "tenant_id",
+          "admin_user_id",
+          "from_address"
+        ],
+        "properties": {
+          "onboarding_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parent_tenant_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "admin_user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "commission_rule_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "wholesale_allocation_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "from_address": {
             "type": "string"
           }
         }

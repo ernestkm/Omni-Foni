@@ -859,6 +859,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mvnx/tenants/onboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a complete MVNO tenant in one idempotent flow
+         * @description Atomically creates the MVNO tenant, its first admin, an optional commission rule, an optional wholesale allocation from an MVNA pool, and a notification sender profile.
+         */
+        post: operations["identity_onboardMVNXTenant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1449,6 +1469,46 @@ export interface components {
             /** @default standard */
             tier?: string;
             wholesale_rate_per_unit: string;
+        };
+        MVNXOnboardRequest: {
+            tenant_name: string;
+            /** Format: email */
+            admin_email: string;
+            /** @description Hashed by the server; never stored or returned. */
+            admin_password: string;
+            /**
+             * Format: uuid
+             * @description The MVNA/MVNE tenant the MVNO hangs under
+             */
+            parent_tenant_id?: string;
+            /**
+             * Format: email
+             * @description Notification sender profile
+             */
+            from_address?: string;
+            reply_to?: string;
+            commission_rate_bps?: number;
+            /** Format: uuid */
+            wholesale_commitment_id?: string;
+            /** Format: int64 */
+            allocated_minor?: number;
+            tier?: string;
+            wholesale_rate_per_unit?: string;
+        };
+        MVNXOnboarding: {
+            /** Format: uuid */
+            onboarding_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            parent_tenant_id?: string | null;
+            /** Format: uuid */
+            admin_user_id: string;
+            /** Format: uuid */
+            commission_rule_id?: string | null;
+            /** Format: uuid */
+            wholesale_allocation_id?: string | null;
+            from_address: string;
         };
     };
     responses: {
@@ -3450,6 +3510,46 @@ export interface operations {
             401: components["responses"]["TextUnauthorized"];
             403: components["responses"]["TextForbidden"];
             404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_onboardMVNXTenant: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MVNXOnboardRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MVNXOnboarding"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MVNXOnboarding"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
             409: components["responses"]["TextConflict"];
             500: components["responses"]["TextInternalError"];
         };

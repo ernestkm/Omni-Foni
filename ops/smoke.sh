@@ -52,6 +52,19 @@ hdr=${csv%%$'\n'*}
 [ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing,answer_state,answered_at_ms,pdd_ms,acd_seconds" ] || fail "reports csv"
 echo "ok: reports csv"
 
+# MVNE onboarding: the seeded admin session drives identity through Kamailio's
+# wget (identity has no published host port in this gate). One idempotent flow
+# creates the MVNO tenant, its admin, a commission rule and a sender profile.
+mvne_name="mvne-smoke-$(date +%s%N)"
+mvne_body="{\"tenant_name\":\"$mvne_name\",\"admin_email\":\"$mvne_name@local\",\"admin_password\":\"hunter2hunter2\",\"from_address\":\"noreply@$mvne_name.local\",\"commission_rate_bps\":250}"
+mvne_out=$(docker exec omni-fon-kamailio-1 wget -qO- \
+  --header="Authorization: Bearer tok-smoke" --header="Idempotency-Key: $mvne_name" \
+  --post-data="$mvne_body" http://identity:50056/mvnx/tenants/onboard 2>&1) || fail "mvne onboarding"
+echo "$mvne_out" | grep -q '"tenant_id"' || fail "mvne onboarding: $mvne_out"
+docker exec omni-fon-postgres-1 psql -U postgres -d identity -qAt -c \
+  "SELECT count(*) FROM tenants WHERE name='$mvne_name' AND tenant_class='mvno'" | grep -qx 1 || fail "mvne tenant not created"
+echo "ok: mvne"
+
 (cd services/reconciliation && go run ./cmd/smokerecon) || fail "reconciliation probe"
 (cd services/reports && go run ./cmd/smokereports) || fail "reports probe"
 (cd services/reports && go run ./cmd/smokelive) || fail "live calls probe"
