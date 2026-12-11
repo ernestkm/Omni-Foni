@@ -373,6 +373,11 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    inbound routing to registered contacts (calls still leave through the LCR
    trunk), no SUBSCRIBE/NOTIFY presence, and no SBC media relay. usrloc is
    in-memory, so a restart clears registrations until endpoints re-register.
+   Identity headers are normalized at the edge: inbound P-Asserted-Identity,
+   Remote-Party-ID and P-Preferred-Identity are stripped, an authenticated
+   subscriber gets a PAI rebuilt from its digest identity, and any Privacy
+   request is collapsed to `id` (which withholds that PAI). SDP/SIP topology
+   hiding and NAT traversal are still absent.
 2. **Authentication**: MFA is TOTP only (no WebAuthn); SSO signs in existing
    users only (no just-in-time provisioning); email reset is single-use links
    (no one-time codes), depends on an operator-supplied SMTP relay, and is not
