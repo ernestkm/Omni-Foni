@@ -261,6 +261,25 @@ services:
       fraud:
         condition: service_started
 
+  compliance:
+    build:
+      context: ./services
+      dockerfile: compliance/Dockerfile
+    environment:
+      COMPLIANCE_DSN: postgres://postgres:dev-only@postgres:5432/postgres
+      COMPLIANCE_DATABASES: identity,charging,billing,payments,fraud,sbc,notifications,reports_sched,mediation
+      COMPLIANCE_ADDR: ":50068"
+      COMPLIANCE_IDENTITY_ADDR: http://identity:50056
+      OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
+      OBS_SAMPLE_RATIO: "1.0"
+    ports:
+      - "50068:50068"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      identity:
+        condition: service_started
+
   fraud:
     build:
       context: ./services

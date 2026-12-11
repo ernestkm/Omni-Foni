@@ -1,0 +1,234 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Omni-Foni compliance facade",
+    "version": "1.0.0",
+    "description": "Admin-only legal-hold administration served by services/compliance. One hold is written to every hold-owning database (all on the same Postgres server), a class only pauses the pruner that owns it, and a release marks every active row of the reference released."
+  },
+  "x-omnifoni-service": "compliance",
+  "x-omnifoni-upstream": "compliance:50068",
+  "servers": [
+    {
+      "url": "/api/compliance",
+      "description": "Operator console edge prefix (Vite dev proxy and Caddy prod rewrite)"
+    }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [{ "name": "compliance" }],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "compliance_health",
+        "tags": ["compliance"],
+        "summary": "Liveness",
+        "security": [],
+        "responses": {
+          "200": { "description": "Process is up" }
+        }
+      }
+    },
+    "/legal-holds": {
+      "get": {
+        "operationId": "compliance_listLegalHolds",
+        "tags": ["compliance"],
+        "summary": "List legal holds grouped by reference",
+        "description": "Reads every configured hold database. A group is active while any of its rows is unreleased.",
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "description": "true keeps only groups with an unreleased row.",
+            "schema": { "type": "string", "enum": ["true", "false"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grouped holds; per-database read errors are reported alongside",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LegalHoldList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/TextUnauthorized" },
+          "403": { "$ref": "#/components/responses/TextForbidden" },
+          "502": { "$ref": "#/components/responses/TextBadGateway" }
+        }
+      },
+      "post": {
+        "operationId": "compliance_createLegalHold",
+        "tags": ["compliance"],
+        "summary": "Create a legal hold everywhere",
+        "description": "Inserts the hold into every configured database unless an active row with that reference already exists there, so a replay is a no-op.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LegalHoldCreate" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Per-database outcome",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LegalHoldWriteResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/TextBadRequest" },
+          "401": { "$ref": "#/components/responses/TextUnauthorized" },
+          "403": { "$ref": "#/components/responses/TextForbidden" },
+          "500": {
+            "description": "At least one database failed; the body lists each outcome",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LegalHoldWriteResult" }
+              }
+            }
+          },
+          "502": { "$ref": "#/components/responses/TextBadGateway" }
+        }
+      }
+    },
+    "/legal-holds/{reference}/release": {
+      "post": {
+        "operationId": "compliance_releaseLegalHold",
+        "tags": ["compliance"],
+        "summary": "Release a legal hold",
+        "description": "Marks every active row of the reference released in every configured database. Releasing an unknown reference is a no-op with zero counts.",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per-database released counts",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LegalHoldWriteResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/TextBadRequest" },
+          "401": { "$ref": "#/components/responses/TextUnauthorized" },
+          "403": { "$ref": "#/components/responses/TextForbidden" },
+          "500": {
+            "description": "At least one database failed; the body lists each outcome",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LegalHoldWriteResult" }
+              }
+            }
+          },
+          "502": { "$ref": "#/components/responses/TextBadGateway" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Identity session token; only the admin role is admitted."
+      }
+    },
+    "responses": {
+      "TextBadRequest": {
+        "description": "Invalid input",
+        "content": { "text/plain": { "schema": { "type": "string" } } }
+      },
+      "TextUnauthorized": {
+        "description": "Missing or invalid bearer token",
+        "content": { "text/plain": { "schema": { "type": "string" } } }
+      },
+      "TextForbidden": {
+        "description": "Non-admin caller",
+        "content": { "text/plain": { "schema": { "type": "string" } } }
+      },
+      "TextBadGateway": {
+        "description": "Identity is unreachable",
+        "content": { "text/plain": { "schema": { "type": "string" } } }
+      }
+    },
+    "schemas": {
+      "LegalHoldGroup": {
+        "type": "object",
+        "required": ["reference", "class_id", "reason", "created_by", "started_at", "databases"],
+        "properties": {
+          "reference": { "type": "string" },
+          "class_id": { "type": "string" },
+          "reason": { "type": "string" },
+          "created_by": { "type": "string" },
+          "started_at": { "type": "string", "format": "date-time" },
+          "released_at": { "type": "string", "format": "date-time", "nullable": true },
+          "databases": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "DatabaseResult": {
+        "type": "object",
+        "required": ["database", "affected"],
+        "properties": {
+          "database": { "type": "string" },
+          "affected": { "type": "integer", "format": "int64" },
+          "error": { "type": "string" }
+        }
+      },
+      "LegalHoldList": {
+        "type": "object",
+        "required": ["holds", "count"],
+        "properties": {
+          "holds": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/LegalHoldGroup" }
+          },
+          "count": { "type": "integer" },
+          "errors": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/DatabaseResult" }
+          }
+        }
+      },
+      "LegalHoldCreate": {
+        "type": "object",
+        "required": ["class_id", "reference", "reason"],
+        "properties": {
+          "class_id": { "type": "string", "description": "Data class from docs/compliance/data-classification.json." },
+          "reference": { "type": "string", "description": "Case or ticket reference; a hold is released by reference." },
+          "reason": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "LegalHoldWriteResult": {
+        "type": "object",
+        "required": ["reference", "databases"],
+        "properties": {
+          "reference": { "type": "string" },
+          "databases": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/DatabaseResult" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -151,6 +151,15 @@ services:
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
 
+  compliance:
+    <<: *hardening
+    ports: !override []
+    networks: [edge, data]
+    environment:
+      COMPLIANCE_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/postgres
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
   fraud:
     <<: *hardening
     ports: !override []

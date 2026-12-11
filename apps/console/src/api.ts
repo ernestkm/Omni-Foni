@@ -13,18 +13,21 @@ import type { paths as ReportsPaths, components as ReportsSchemas } from "./gene
 import type { components as CatalogueSchemas } from "./generated/catalogue";
 import type { components as RoutingSchemas } from "./generated/routing";
 import type { components as SbcSchemas } from "./generated/sbc";
+import type { components as ComplianceSchemas } from "./generated/compliance";
 
 type Identity = IdentitySchemas["schemas"];
 type Reports = ReportsSchemas["schemas"];
 type Catalogue = CatalogueSchemas["schemas"];
 type Routing = RoutingSchemas["schemas"];
 type Sbc = SbcSchemas["schemas"];
+type Compliance = ComplianceSchemas["schemas"];
 
 const IDENTITY = "/api/identity";
 const REPORTS = "/api/reports";
 const CATALOGUE = "/api/catalogue";
 const ROUTING = "/api/routing";
 const SBC = "/api/sbc";
+const COMPLIANCE = "/api/compliance";
 
 let bearer: string | null = null;
 
@@ -164,6 +167,33 @@ export const identity = {
   commission: (tenantId: string, period: string) =>
     call<Commission>(
       `${IDENTITY}/commission${qs({ tenant_id: tenantId, period })}`,
+    ),
+};
+
+// -------------------------------------------------------------- compliance
+// Legal-hold administration across every hold-owning database; admin only.
+
+export type LegalHoldGroup = Compliance["LegalHoldGroup"];
+export type LegalHoldList = Compliance["LegalHoldList"];
+export type LegalHoldCreate = Compliance["LegalHoldCreate"];
+export type LegalHoldDatabaseResult = Compliance["DatabaseResult"];
+export type LegalHoldWriteResult = Compliance["LegalHoldWriteResult"];
+
+export const compliance = {
+  legalHolds: (filter: { classId?: string; reference?: string; active?: boolean } = {}) =>
+    call<LegalHoldList>(
+      `${COMPLIANCE}/legal-holds${qs({
+        class_id: filter.classId,
+        reference: filter.reference,
+        active: filter.active ? "true" : undefined,
+      })}`,
+    ),
+  createLegalHold: (body: LegalHoldCreate) =>
+    post<LegalHoldWriteResult>(`${COMPLIANCE}/legal-holds`, body),
+  releaseLegalHold: (reference: string) =>
+    post<LegalHoldWriteResult>(
+      `${COMPLIANCE}/legal-holds/${encodeURIComponent(reference)}/release`,
+      {},
     ),
 };
 

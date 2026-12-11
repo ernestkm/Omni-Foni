@@ -69,6 +69,7 @@ If you change service code after the first install, `make up` will reuse the exi
 | Identity (HTTP) | `localhost:50056` |
 | Routing (gRPC) | `localhost:50057` |
 | SBC (gRPC / HTTP) | `localhost:50058` / `localhost:50067` |
+| Compliance (HTTP, console) | `localhost:50068` |
 | Reconciliation (gRPC) | `localhost:50059` |
 | Reports (gRPC / HTTP) | `localhost:50061` / `localhost:50062` |
 | Fraud (gRPC) | `localhost:50063` |
@@ -87,14 +88,14 @@ Do not bind another service to host port 9000; it is ClickHouse's native protoco
 
 ## Operator console
 
-`apps/console` is a React/Vite single-page console served as static files. It talks only to the HTTP facades — identity (`:50056`), reports (`:50062`), catalogue (`:50065`), routing (`:50066`) and SBC (`:50067`) — through the same-origin prefixes `/api/identity/*`, `/api/reports/*`, `/api/catalogue/*`, `/api/routing/*` and `/api/sbc/*`; it has no CORS configuration and no direct gRPC access.
+`apps/console` is a React/Vite single-page console served as static files. It talks only to the HTTP facades — identity (`:50056`), reports (`:50062`), catalogue (`:50065`), routing (`:50066`), SBC (`:50067`) and compliance (`:50068`) — through the same-origin prefixes `/api/identity/*`, `/api/reports/*`, `/api/catalogue/*`, `/api/routing/*`, `/api/sbc/*` and `/api/compliance/*`; it has no CORS configuration and no direct gRPC access.
 
 ```sh
 make console-dev     # http://localhost:5173, proxies /api/* to the local facades
 make console-build   # typecheck + production bundle in apps/console/dist
 ```
 
-Sign in with an identity user. Admins pick a tenant in the top bar and can see every tenant's reports; resellers are pinned to their own tenant; role `user` cannot open money or CDR reports. The **Directory** page manages tenants, users and accounts, hosts the password change and admin reset forms, and exposes the tenant IDs that report calls need (billing accounts, parties and access grants are API-only). **Reports** covers CDRs, summaries, payments, charges, low-balance, live calls and call quality (QoS with optional SLO targets); **Scheduled reports** lists the recurring report schedules and their downloadable artifacts. Admins also get the **Network** group: **Rates** (catalogue rate card), **Routes** (dial plan, LCR candidates and trunks), **SBC policy** (barring rules and trunk limits) and **Inventory** (product, service and resource specifications and instances with their lifecycles), the **Telemetry** group with **Call quality**, and the **Assurance** group with **Operations** (incidents, problems and the CMDB). Every page is backed by an admin-only HTTP facade; the gRPC APIs (`PutRate`, `PutRule`/`PutLcrRoute`/`PutTrunk`, SBC policy calls) remain available for automation.
+Sign in with an identity user. Admins pick a tenant in the top bar and can see every tenant's reports; resellers are pinned to their own tenant; role `user` sees only the accounts they hold access grants on. The **Directory** page manages tenants, users and accounts, hosts the password change and admin reset forms, and exposes the tenant IDs that report calls need (billing accounts, parties and access grants are API-only). **Reports** covers CDRs, summaries, payments, charges, low-balance, live calls and call quality (QoS with optional SLO targets); **Scheduled reports** lists the recurring report schedules and their downloadable artifacts. Admins also get the **Network** group: **Rates** (catalogue rate card), **Routes** (dial plan, LCR candidates and trunks), **SBC policy** (barring rules and trunk limits) and **Inventory** (product, service and resource specifications and instances with their lifecycles), the **Telemetry** group with **Call quality**, and the **Assurance** group with **Operations** (incidents, problems and the CMDB) and **Legal holds** (POPIA holds across every retention context). Every page is backed by an admin-only HTTP facade; the gRPC APIs (`PutRate`, `PutRule`/`PutLcrRoute`/`PutTrunk`, SBC policy calls) remain available for automation.
 
 The console reads money in integer minor units (1/10000 of a currency unit), shows rates with six decimals, and renders all timestamps in UTC.
 
@@ -102,7 +103,7 @@ The console reads money in integer minor units (1/10000 of a currency unit), sho
 
 The production shape is a single host running Docker Compose. Two edge modes are supported; pick the one that matches the host.
 
-**Mode 1 — Caddy owns 80/443 (default).** Caddy terminates TLS, serves the console and proxies the five `/api/*` prefixes:
+**Mode 1 — Caddy owns 80/443 (default).** Caddy terminates TLS, serves the console and proxies the six `/api/*` prefixes:
 
 ```sh
 cp deploy/.env.production.example deploy/.env.production
@@ -111,7 +112,7 @@ make prod-config                   # validate the merged compose file
 make prod-up                       # build, start, wait for health
 ```
 
-**Mode 2 — shared nginx owns 80/443.** Use this when the host already terminates TLS for other sites. Caddy is disabled and the console plus the five API facades publish on loopback for the host nginx to proxy:
+**Mode 2 — shared nginx owns 80/443.** Use this when the host already terminates TLS for other sites. Caddy is disabled and the console plus the six API facades publish on loopback for the host nginx to proxy:
 
 ```sh
 make prod-edge-config              # validate docker-compose.ofcf-edge.yml

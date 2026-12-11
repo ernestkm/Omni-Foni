@@ -33,6 +33,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api\/sbc/, ""),
       },
+      "/api/compliance": {
+        target: process.env.COMPLIANCE_ORIGIN ?? "http://localhost:50068",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/compliance/, ""),
+      },
     },
   },
   build: {

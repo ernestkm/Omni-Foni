@@ -42,6 +42,11 @@ services:
       - "127.0.0.1:50065:50065"
     networks: [data, sip]
 
+  compliance:
+    ports: !override
+      - "127.0.0.1:50068:50068"
+    networks: [data, sip]
+
   routing:
     ports: !override
       - "127.0.0.1:50066:50066"

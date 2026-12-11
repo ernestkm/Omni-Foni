@@ -105,6 +105,7 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 | SBC policy | Network (admin) | Barring rules and trunk call limits |
 | Inventory | Network (admin) | Product specifications/offerings, service specifications/services, resource specifications/resources, with create forms and lifecycle changes |
 | Operations | Assurance (admin) | Incidents, problems and CMDB |
+| Legal holds | Assurance (admin) | Active/released POPIA holds across every retention context, with apply and release |
 | Directory | main | Tenants, users and accounts, plus password change/reset (billing accounts, parties and access grants are API-only) |
 
 Money is shown in integer minor units (1/10000), rates with six decimals, all
@@ -283,6 +284,11 @@ values. Telemetry is fail-open: an exporter outage never fails a call.
   days.
 - Native retention: Kafka `cdrs.raw`/`cdrs.normalized` at 90 days and the
   ClickHouse reports TTL at 90 days.
+- **Legal-hold administration**: `services/compliance` (`:50068`, console
+  `/api/compliance`) lists holds grouped by reference, applies a hold to every
+  hold-owning database and releases one by reference. It is admin-only; a
+  class only pauses the pruner that owns it, and an inert row elsewhere is
+  harmless. A per-database error is reported without hiding the others.
 - **Account closure** (`until_account_closure`): closed billing accounts past
   `IDENTITY_CLOSURE_GRACE_DAYS` (default 30) are deleted with the rows they
   orphan, in one transaction that also writes a `retention_runs` row; dry run
@@ -314,10 +320,9 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    instance.
 4. **Notifications** support PLAIN SMTP AUTH and opportunistic STARTTLS only
    (no OAuth2); Mailpit is the dev sink.
-5. **Legal holds** have no UI; native stores (Kafka, ClickHouse) are paused by
-   the operator, not by code; `until_deleted` classes (configuration change
-   events, report schedules, ITIL records, released hold records) still have no
-   prune job.
+5. Native stores (Kafka, ClickHouse) are paused by the operator, not by code;
+   `until_deleted` classes (configuration change events, report schedules,
+   ITIL records, released hold records) still have no prune job.
 6. **TMF**: no conformance claim; the event hub covers trouble-ticket
    events only (no alarm/SLA resources, no persisted customer bills - bills
    are derived).

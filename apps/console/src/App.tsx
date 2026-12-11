@@ -17,6 +17,7 @@ import { Routes } from "./pages/Routes";
 import { SbcPolicy } from "./pages/SbcPolicy";
 import { Operations } from "./pages/Operations";
 import { Inventory } from "./pages/Inventory";
+import { LegalHolds } from "./pages/LegalHolds";
 
 interface Route {
   id: string;
@@ -42,6 +43,7 @@ const ROUTES: Route[] = [
   { id: "sbc", label: "SBC policy", icon: "shield", needsReport: false, adminOnly: true, render: () => <SbcPolicy /> },
   { id: "inventory", label: "Inventory", icon: "rows", needsReport: false, adminOnly: true, render: () => <Inventory /> },
   { id: "operations", label: "Operations", icon: "wrench", needsReport: false, adminOnly: true, render: () => <Operations /> },
+  { id: "holds", label: "Legal holds", icon: "shield", needsReport: false, adminOnly: true, render: () => <LegalHolds /> },
   { id: "directory", label: "Directory", icon: "users", needsReport: false, render: () => <Directory /> },
 ];
 
@@ -197,11 +199,11 @@ export function App() {
             </>
           ) : null}
 
-          {visible.some((r) => ["operations"].includes(r.id)) ? (
+          {visible.some((r) => ["operations", "holds"].includes(r.id)) ? (
             <>
               <p className="rail-label">Assurance</p>
               {visible
-                .filter((r) => ["operations"].includes(r.id))
+                .filter((r) => ["operations", "holds"].includes(r.id))
                 .map((item) => (
                   <button
                     key={item.id}
