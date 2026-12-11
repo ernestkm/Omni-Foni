@@ -3,10 +3,10 @@
 #   docker compose --env-file deploy/.env.production \
 #     -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
-# Only the edge proxy (80/443), SIP signalling (5060) and the FreeSWITCH RTP
-# range are published. Every database, broker and gRPC API stays on the
-# internal `data` network. Secrets come from the env file and are never baked
-# into images or committed.
+# Only the edge proxy (80/443), SIP signalling (5060) and the media RTP ranges
+# (rtpengine relay + FreeSWITCH) are published. Every database, broker and
+# gRPC API stays on the internal `data` network. Secrets come from the env file
+# and are never baked into images or committed.
 
 x-hardening: &hardening
   restart: unless-stopped
@@ -241,6 +241,20 @@ services:
     networks: !override [data, sip]
     environment:
       OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
+  rtpengine:
+    <<: *hardening
+    # Public media range: endpoints receive the host address in the rewritten
+    # SDP, so the relay ports must be reachable from outside.
+    ports: !override
+      - "${RTPENGINE_PORT_MIN:-30000}-${RTPENGINE_PORT_MAX:-30100}:${RTPENGINE_PORT_MIN:-30000}-${RTPENGINE_PORT_MAX:-30100}/udp"
+    networks: [sip]
+    environment:
+      # The address advertised in SDP; defaults to the FreeSWITCH public IP
+      # because both media nodes sit on the same host.
+      RTPENGINE_EXTERNAL_IP: ${RTPENGINE_EXTERNAL_IP:-${FREESWITCH_EXTERNAL_IP:?set RTPENGINE_EXTERNAL_IP or FREESWITCH_EXTERNAL_IP in deploy/.env.production}}
+      RTPENGINE_PORT_MIN: ${RTPENGINE_PORT_MIN:-30000}
+      RTPENGINE_PORT_MAX: ${RTPENGINE_PORT_MAX:-30100}
 
   kamailio:
     <<: *hardening

@@ -34,6 +34,7 @@ TMF-aligned APIs and POPIA retention, on a Docker Compose stack.
 | `changeaudit` | none | Transactional configuration change trail | catalogue/routing/sbc |
 | `observability` | none | OTLP tracing, JSON logs, redaction | Jaeger |
 | Kamailio | `:5060` UDP/TCP | SIP proxy | none |
+| rtpengine | `:22222/udp` internal, media `30000-30100/udp` | SDP media relay (NAT, topology hiding) beside Kamailio | none |
 | FreeSWITCH | `:5080` internal, RTP `16384-16484/udp` | Media/B2BUA behind Kamailio | none |
 | Console | `:5173` dev / `:8888` prod loopback | React/Vite operator console | static files |
 
@@ -143,6 +144,14 @@ plain users see only the accounts they hold explicit access grants on.
    record the outcome (`answered`, `unanswered`, `busy`, `no_answer`,
    `cancelled`, `failed`, `unknown`). A 1-second reaper ends orphaned dialogs.
 5. On call end switching publishes a `CallCdr` to `cdrs.raw`.
+
+Once the policy chain allows an INVITE, Kamailio hands the SDP to **rtpengine**
+(`ops/rtpengine`), which rewrites the media address and port on every offer,
+answer and in-dialog update so RTP/RTCP terminates on the relay. That is what
+makes media NAT traversal and SDP topology hiding work: endpoints never see each
+other's media address. The relay's advertised address is
+`RTPENGINE_EXTERNAL_IP` (production defaults it to `FREESWITCH_EXTERNAL_IP`) and
+its media range must be reachable from outside.
 
 FreeSWITCH is the media/B2BUA hop: a trunk with `target_uri =
 sip:freeswitch:5080` gets bridged to the carrier gateway
@@ -359,8 +368,9 @@ values. Telemetry is fail-open: an exporter outage never fails a call.
   `make test`.
 - **Production**: single host, `deploy/.env.production`, either Caddy owning
   80/443 (`make prod-up`) or a shared host nginx (`make prod-edge-up` plus the
-  vhost in `deploy/nginx/`). Only the edge, Kamailio SIP and FreeSWITCH RTP are
-  published; everything else stays on an internal network. Backups:
+  vhost in `deploy/nginx/`). Only the edge, Kamailio SIP, the rtpengine media
+  range and FreeSWITCH RTP are published; everything else stays on an internal
+  network. Backups:
   `make prod-backup` (Postgres dump + ClickHouse backup). Runbook:
   [`production-runbook.md`](production-runbook.md).
 
@@ -378,8 +388,9 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    subscriber gets a PAI rebuilt from its digest identity, and any Privacy
    request is collapsed to `id` (which withholds that PAI). Signaling NAT is
    handled at the edge (rport, REGISTER Contact rewriting, Contact aliases for
-   in-dialog routing); SDP/media NAT and topology hiding still need an
-   rtpengine relay.
+   in-dialog routing), and SDP/media NAT and topology hiding are anchored by
+   the rtpengine relay; what is missing is inbound routing to registered
+   contacts and a media HA pair.
 2. **Authentication**: MFA is TOTP only (no WebAuthn); SSO signs in existing
    users only (no just-in-time provisioning); email reset is single-use links
    (no one-time codes), depends on an operator-supplied SMTP relay, and is not

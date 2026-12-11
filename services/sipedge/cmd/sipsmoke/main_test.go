@@ -3,6 +3,7 @@ package main
 import (
 	"net"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -60,6 +61,24 @@ func TestLocalAddrDerivesRoutableSource(t *testing.T) {
 	want := net.JoinHostPort(ip.String(), probePort(t, conn))
 	if got != want {
 		t.Fatalf("contact = %q, want %q", got, want)
+	}
+}
+
+func TestSDPMessageHelpers(t *testing.T) {
+	msg := "SIP/2.0 200 OK\r\nContent-Type: application/sdp\r\n\r\n" +
+		"v=0\r\nc=IN IP4 192.0.2.7\r\nm=audio 40000 RTP/AVP 0\r\n"
+	body := messageBody(msg)
+	if !strings.HasPrefix(body, "v=0") {
+		t.Fatalf("messageBody = %q", body)
+	}
+	if !sdpHasAddr(body, "192.0.2.7") {
+		t.Fatal("sdpHasAddr missed the connection address")
+	}
+	if sdpHasAddr(body, "192.0.2.8") {
+		t.Fatal("sdpHasAddr matched the wrong address")
+	}
+	if got := messageBody("SIP/2.0 200 OK\r\nContent-Length: 0\r\n\r\n"); got != "" {
+		t.Fatalf("empty body = %q", got)
 	}
 }
 

@@ -441,6 +441,19 @@ services:
         condition: service_started
     networks: [default, sip]
 
+  rtpengine:
+    build:
+      context: ./ops/rtpengine
+      dockerfile: Dockerfile
+    environment:
+      RTPENGINE_EXTERNAL_IP: ${RTPENGINE_EXTERNAL_IP:-}
+      RTPENGINE_PORT_MIN: ${RTPENGINE_PORT_MIN:-30000}
+      RTPENGINE_PORT_MAX: ${RTPENGINE_PORT_MAX:-30100}
+      RTPENGINE_LOG_LEVEL: ${RTPENGINE_LOG_LEVEL:-6}
+    # No published ports in dev: the host routes the sip bridge subnet, and
+    # the RTP range only needs to be public in the production overlay.
+    networks: [sip]
+
   kamailio:
     image: ghcr.io/kamailio/kamailio:5.8.3-bookworm
     entrypoint: ["/docker-entrypoint.sh"]
@@ -450,11 +463,13 @@ services:
     environment:
       KAMAILIO_DB_URL: postgres://postgres:dev-only@postgres:5432/identity
       SIP_DOMAIN: ${SIP_DOMAIN:-ofcf.hostedservices.cloud}
+      RTPENGINE_SOCK: ${RTPENGINE_SOCK:-udp:rtpengine:22222}
     ports:
       - "5060:5060/udp"
       - "5060:5060/tcp"
     depends_on:
       - sipedge
+      - rtpengine
       - postgres
     networks: [sip, default]
     healthcheck:

@@ -35,6 +35,19 @@ func main() {
 	id := callID()
 	tag := fmt.Sprintf("%d", time.Now().UnixNano())
 	via := fmt.Sprintf("Via: SIP/2.0/UDP %s;branch=z9hG4bK%s;rport", contact, tag)
+	mediaHost, _, err := net.SplitHostPort(contact)
+	if err != nil {
+		fail("contact host: %v", err)
+	}
+	// A real offer so the edge media relay has something to anchor. The UAS
+	// answers with its own SDP (m=audio 40000), which the relay must rewrite.
+	offer := "v=0\r\n" +
+		"o=sipsmoke 1 1 IN IP4 " + mediaHost + "\r\n" +
+		"s=-\r\n" +
+		"c=IN IP4 " + mediaHost + "\r\n" +
+		"t=0 0\r\n" +
+		"m=audio 41000 RTP/AVP 0\r\n" +
+		"a=rtpmap:0 PCMU/8000\r\n"
 	invite := "INVITE sip:" + dest + "@edge SIP/2.0\r\n" +
 		via + "\r\n" +
 		"Max-Forwards: 70\r\n" +
@@ -43,7 +56,9 @@ func main() {
 		"Call-ID: " + id + "\r\n" +
 		"CSeq: 1 INVITE\r\n" +
 		"Contact: <sip:sipsmoke@" + contact + ">\r\n" +
-		"Content-Length: 0\r\n\r\n"
+		"Content-Type: application/sdp\r\n" +
+		fmt.Sprintf("Content-Length: %d\r\n\r\n", len(offer)) +
+		offer
 
 	cancel := "CANCEL sip:" + dest + "@edge SIP/2.0\r\n" +
 		via + "\r\n" +
@@ -148,6 +163,20 @@ func main() {
 	if !strings.HasPrefix(final, "SIP/2.0 200") {
 		fail("want 200, got: %s", firstLine(final))
 	}
+	// The answer must have crossed the media relay: rtpengine replaces the
+	// UAS's media port and connection address. When the caller knows the
+	// relay address (ops/smoke.sh), require it explicitly.
+	answer := messageBody(final)
+	if answer == "" {
+		fail("200 OK has no SDP body")
+	}
+	if strings.Contains(answer, "m=audio 40000") {
+		fail("SDP was not rewritten by the media relay")
+	}
+	if want := os.Getenv("SIP_SMOKE_EXPECT_MEDIA_HOST"); want != "" && !sdpHasAddr(answer, want) {
+		fail("SDP does not point at the media relay %s", want)
+	}
+	fmt.Println("ok: sip media anchored")
 	targetURI := contactURI(final)
 	if targetURI == "" {
 		targetURI = "sip:" + dest + "@edge"
@@ -281,6 +310,25 @@ func reasonHeader(msg string) string {
 func fail(format string, args ...any) {
 	fmt.Fprintf(os.Stderr, format+"\n", args...)
 	os.Exit(1)
+}
+
+// messageBody returns the payload after the SIP header block.
+func messageBody(msg string) string {
+	if i := strings.Index(msg, "\r\n\r\n"); i >= 0 {
+		return msg[i+4:]
+	}
+	return ""
+}
+
+// sdpHasAddr reports whether a connection line names host.
+func sdpHasAddr(sdp, host string) bool {
+	for _, l := range strings.Split(sdp, "\r\n") {
+		l = strings.TrimSpace(l)
+		if strings.HasPrefix(l, "c=IN IP4 ") && strings.TrimPrefix(l, "c=IN IP4 ") == host {
+			return true
+		}
+	}
+	return false
 }
 
 func firstLine(s string) string {
