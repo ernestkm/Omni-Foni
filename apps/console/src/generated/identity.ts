@@ -195,6 +195,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/commission/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List commission payouts
+         * @description Admins scope by tenant_id, resellers are pinned to their own tenant, plain users are forbidden.
+         */
+        get: operations["identity_listCommissionPayouts"];
+        put?: never;
+        /**
+         * Accrue a commission payout
+         * @description Admin only. Freezes the current commission for one earning tenant and billing period into an accrued payout. The active payout per tenant and period is unique, so a replay returns the existing one with 200.
+         */
+        post: operations["identity_createCommissionPayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/commission/payouts/{payout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Settle or void a commission payout
+         * @description Admin only. Only an accrued payout changes: paid records the reference and timestamp, void frees the period for a new accrual. Paid and void are terminal.
+         */
+        patch: operations["identity_patchCommissionPayout"];
+        trace?: never;
+    };
     "/parties": {
         parameters: {
             query?: never;
@@ -666,6 +710,36 @@ export interface components {
             billing_account_id: string | null;
             /** Format: uuid */
             party_id: string | null;
+        };
+        CommissionPayout: {
+            /** Format: uuid */
+            payout_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            period: string;
+            /** Format: int64 */
+            amount_minor: number;
+            /** @enum {string} */
+            state: "accrued" | "paid" | "void";
+            reference: string;
+            created_by: string;
+            paid_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            paid_at?: string | null;
+        };
+        CommissionPayoutCreate: {
+            /** Format: uuid */
+            tenant_id: string;
+            period: string;
+        };
+        CommissionPayoutPatch: {
+            /** @enum {string} */
+            state: "paid" | "void";
+            reference?: string;
         };
         CommissionAccount: {
             account_id: string;
@@ -1378,6 +1452,102 @@ export interface operations {
             400: components["responses"]["TextBadRequest"];
             401: components["responses"]["TextUnauthorized"];
             403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listCommissionPayouts: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payouts newest period first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionPayout"][];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_createCommissionPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionPayoutCreate"];
+            };
+        };
+        responses: {
+            /** @description The active payout for that tenant and period already exists */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionPayout"];
+                };
+            };
+            /** @description Payout accrued */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionPayout"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_patchCommissionPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommissionPayoutPatch"];
+            };
+        };
+        responses: {
+            /** @description Updated payout */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionPayout"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
             500: components["responses"]["TextInternalError"];
         };
     };

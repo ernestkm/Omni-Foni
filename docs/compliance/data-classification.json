@@ -668,6 +668,19 @@
             "finished_at",
             "error"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "commission_payouts",
+          "columns": [
+            "payout_id",
+            "tenant_id",
+            "amount_minor",
+            "reference",
+            "created_by",
+            "paid_by"
+          ]
         }
       ],
       "retention": {
@@ -683,6 +696,7 @@
           "services/identity/migrations/0004_tmf_party_api.sql",
           "services/identity/tmf_party.go",
           "services/identity/migrations/0007_retention_runs.sql",
+          "services/identity/migrations/0008_commission_payouts.sql",
           "services/identity/closure.go",
           "services/identity/closure_test.go"
         ],

@@ -66,6 +66,11 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
   `GET /commission?tenant_id=&period=` joins tenant → accounts → billing and
   returns billed totals, the applied rate and commission per account and per
   tenant, including descendant tenants.
+- **Commission payouts** freeze one period's commission per tenant
+  (`POST /commission/payouts`, admin-only, unique per tenant+period until
+  voided), list scoped by tenant, and settle or void an accrued payout
+  (`PATCH /commission/payouts/{id}` with a payment reference). Paid and void
+  are terminal; a voided period can be accrued again.
 - Every Postgres context declares its tables in
   [`compliance/data-classification.json`](compliance/data-classification.json).
 
@@ -304,7 +309,8 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
 9. **Reports**: QoS HTTP CSV is not capped like other CSV endpoints;
    10M-row p95 is measured by `ops/bench-reports.sh` but not gated.
 10. **Identity**: no user↔account link, so role `user` cannot use money/CDR
-    reports; commission payouts and settlement are not implemented.
+    reports; payouts are recorded but no payment gateway transfer is
+    automated.
 11. **Payments**: only the Stripe-style signature scheme is verified; the
     PayFast/PayPal adapters are open.
 12. **Reconciliation** treats payment deltas as information, not drift.

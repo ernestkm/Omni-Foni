@@ -110,16 +110,26 @@ func (s *CommissionServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "period must be YYYY-MM", http.StatusBadRequest)
 		return
 	}
-	periodStart, _ := time.Parse("2006-01", period)
-	rate, err := s.id.commissionRateAt(r.Context(), scope, periodStart)
+	report, err := s.report(r.Context(), scope, period)
 	if err != nil {
 		s.id.err500(r.Context(), w, err)
 		return
 	}
+	writeJSON(w, http.StatusOK, report)
+}
+
+// report computes the commission for one earning tenant and period. The
+// on-demand report and payout accrual share it.
+func (s *CommissionServer) report(ctx context.Context, scope, period string) (commissionJSON, error) {
+	periodStart, _ := time.Parse("2006-01", period)
+	rate, err := s.id.commissionRateAt(ctx, scope, periodStart)
+	if err != nil {
+		return commissionJSON{}, err
+	}
 	report := commissionJSON{TenantID: scope, Period: period, RateBPS: rate,
 		Accounts: []commissionAccountJSON{}, Tenants: []commissionTenantJSON{}}
 
-	rows, err := s.id.pool.Query(r.Context(),
+	rows, err := s.id.pool.Query(ctx,
 		`WITH RECURSIVE tenant_tree(tenant_id) AS (
 		     SELECT tenant_id FROM tenants WHERE tenant_id = $1::uuid
 		     UNION
@@ -130,8 +140,7 @@ func (s *CommissionServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		   JOIN tenant_tree tt ON tt.tenant_id = a.tenant_id
 		 ORDER BY a.account_id`, scope)
 	if err != nil {
-		s.id.err500(r.Context(), w, err)
-		return
+		return commissionJSON{}, err
 	}
 	defer rows.Close()
 	accountTenants := map[string]string{}
@@ -139,35 +148,30 @@ func (s *CommissionServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var accountID, accountTenant string
 		if err := rows.Scan(&accountID, &accountTenant); err != nil {
-			s.id.err500(r.Context(), w, err)
-			return
+			return commissionJSON{}, err
 		}
 		accountIDs = append(accountIDs, accountID)
 		accountTenants[accountID] = accountTenant
 	}
 	if err := rows.Err(); err != nil {
-		s.id.err500(r.Context(), w, err)
-		return
+		return commissionJSON{}, err
 	}
 	if len(accountIDs) == 0 {
-		writeJSON(w, http.StatusOK, report)
-		return
+		return report, nil
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	billCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	res, err := s.billing.GetInvoicesByAccounts(ctx,
+	res, err := s.billing.GetInvoicesByAccounts(billCtx,
 		&billingpb.GetInvoicesByAccountsRequest{AccountIds: accountIDs, Period: period})
 	if err != nil {
-		s.id.err500(r.Context(), w, err)
-		return
+		return commissionJSON{}, err
 	}
 	tenantTotals := map[string]*commissionTenantJSON{}
 	for _, total := range res.GetTotals() {
 		commission, err := roundedCommission(total.GetTotalMinor(), rate)
 		if err != nil {
-			s.id.err500(r.Context(), w, err)
-			return
+			return commissionJSON{}, err
 		}
 		accountTenant := accountTenants[total.GetAccountId()]
 		report.Accounts = append(report.Accounts, commissionAccountJSON{
@@ -193,7 +197,7 @@ func (s *CommissionServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for _, tenantID := range tenantIDs {
 		report.Tenants = append(report.Tenants, *tenantTotals[tenantID])
 	}
-	writeJSON(w, http.StatusOK, report)
+	return report, nil
 }
 
 // DialBilling opens the identity→billing gRPC client used by /commission.

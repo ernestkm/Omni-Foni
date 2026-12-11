@@ -82,6 +82,9 @@ func main() {
 	mux := http.NewServeMux()
 	registerIdentityRoutes(mux, id)
 	mux.HandleFunc("GET /commission", commission.ServeHTTP)
+	mux.HandleFunc("POST /commission/payouts", commission.CreateCommissionPayout)
+	mux.HandleFunc("GET /commission/payouts", commission.ListCommissionPayouts)
+	mux.HandleFunc("PATCH /commission/payouts/{payout_id}", commission.PatchCommissionPayout)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})

@@ -524,6 +524,170 @@
         "description": "The earning tenant and all its descendant tenants are included. The latest rule effective at 00:00 UTC on the first day of period determines rate_bps. Commission is rounded per account, half away from zero; account and tenant sums reconcile to the report totals."
       }
     },
+    "/commission/payouts": {
+      "post": {
+        "operationId": "identity_createCommissionPayout",
+        "tags": ["identity"],
+        "summary": "Accrue a commission payout",
+        "description": "Admin only. Freezes the current commission for one earning tenant and billing period into an accrued payout. The active payout per tenant and period is unique, so a replay returns the existing one with 200.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionPayoutCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Payout accrued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionPayout"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The active payout for that tenant and period already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionPayout"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "identity_listCommissionPayouts",
+        "tags": ["identity"],
+        "summary": "List commission payouts",
+        "description": "Admins scope by tenant_id, resellers are pinned to their own tenant, plain users are forbidden.",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payouts newest period first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionPayout"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/commission/payouts/{payout_id}": {
+      "patch": {
+        "operationId": "identity_patchCommissionPayout",
+        "tags": ["identity"],
+        "summary": "Settle or void a commission payout",
+        "description": "Admin only. Only an accrued payout changes: paid records the reference and timestamp, void frees the period for a new accrual. Paid and void are terminal.",
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionPayoutPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated payout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionPayout"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
     "/parties": {
       "get": {
         "operationId": "identity_listParties",
@@ -2428,6 +2592,80 @@
           "party_id": {
             "type": ["string", "null"],
             "format": "uuid"
+          }
+        }
+      },
+      "CommissionPayout": {
+        "type": "object",
+        "required": ["payout_id", "tenant_id", "period", "amount_minor", "state", "reference", "created_by", "paid_by", "created_at", "updated_at"],
+        "properties": {
+          "payout_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["accrued", "paid", "void"]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "paid_by": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paid_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "CommissionPayoutCreate": {
+        "type": "object",
+        "required": ["tenant_id", "period"],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          }
+        }
+      },
+      "CommissionPayoutPatch": {
+        "type": "object",
+        "required": ["state"],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["paid", "void"]
+          },
+          "reference": {
+            "type": "string"
           }
         }
       },
