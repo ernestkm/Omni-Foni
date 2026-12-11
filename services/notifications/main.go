@@ -101,6 +101,8 @@ func main() {
 		env("NOTIFICATIONS_SMTP_ADDR", "mailpit:1025"),
 		env("NOTIFICATIONS_SMTP_FROM", "omnifoni@example.test"),
 		10*time.Second,
+		os.Getenv("NOTIFICATIONS_SMTP_USERNAME"),
+		os.Getenv("NOTIFICATIONS_SMTP_PASSWORD"),
 	)
 	worker := NewWorker(store, sender,
 		envDuration("NOTIFICATIONS_POLL_INTERVAL", time.Second),

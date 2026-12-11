@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"fmt"
 	"net"
 	"net/smtp"
@@ -10,13 +11,17 @@ import (
 )
 
 type SMTPSender struct {
-	addr    string
-	from    string
-	timeout time.Duration
+	addr     string
+	from     string
+	timeout  time.Duration
+	username string
+	password string
 }
 
-func NewSMTPSender(addr, from string, timeout time.Duration) *SMTPSender {
-	return &SMTPSender{addr: addr, from: from, timeout: timeout}
+// NewSMTPSender builds a sender. Empty credentials skip AUTH; a server that
+// advertises STARTTLS is always upgraded before AUTH.
+func NewSMTPSender(addr, from string, timeout time.Duration, username, password string) *SMTPSender {
+	return &SMTPSender{addr: addr, from: from, timeout: timeout, username: username, password: password}
 }
 
 func smtpMessage(from, to, subject, body string) []byte {
@@ -50,6 +55,18 @@ func (s *SMTPSender) Send(ctx context.Context, n Notification) error {
 		return err
 	}
 	defer c.Close()
+	// Opportunistic TLS: upgrade whenever the server offers it, before any
+	// credentials go over the wire.
+	if ok, _ := c.Extension("STARTTLS"); ok {
+		if err := c.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
+			return err
+		}
+	}
+	if s.username != "" {
+		if err := c.Auth(smtp.PlainAuth("", s.username, s.password, host)); err != nil {
+			return err
+		}
+	}
 	if err := c.Mail(s.from); err != nil {
 		return err
 	}

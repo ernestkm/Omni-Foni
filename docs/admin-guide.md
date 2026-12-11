@@ -217,7 +217,9 @@ sip:freeswitch:5080` gets bridged to the carrier gateway
   `POST /scheduled-reports/{id}/run` backfills one slot manually.
 - **notifications** consumes `report.ready`, dedups per artifact+recipient in
   an outbox, sends plain-text SMTP with bounded retries and exponential
-  backoff, and marks terminal validation failures `failed`.
+  backoff, and marks terminal validation failures `failed`. SMTP optionally
+  authenticates (`NOTIFICATIONS_SMTP_USERNAME`/`_PASSWORD`, PLAIN) and always
+  upgrades with STARTTLS when the relay offers it.
 - **Backfill**: setting `REPORTS_BACKFILL_FROM` (with optional `_TO` and
   `_LIMIT`) runs the reports process once, re-ingesting `cdrs.normalized`
   records from Kafka into ClickHouse and exiting. The window is by Kafka
@@ -294,7 +296,8 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    password reset (only the authenticated change and the admin reset).
 3. **Media plane**: no transcoding policy, no media HA; FreeSWITCH is a single
    instance.
-4. **Notifications** speak plain SMTP only (no STARTTLS/AUTH); Mailpit is dev.
+4. **Notifications** support PLAIN SMTP AUTH and opportunistic STARTTLS only
+   (no OAuth2); Mailpit is the dev sink.
 5. **Legal holds** have no UI; native stores (Kafka, ClickHouse) are paused by
    the operator, not by code; `until_deleted` classes (configuration change
    events, report schedules, ITIL records, released hold records) still have no
