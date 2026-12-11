@@ -200,7 +200,11 @@ rate; allocations can never exceed the pool. Billing turns an MVNO's retail
 usage into a wholesale settlement statement at that rate, and records the host
 MNO's own invoice summary. The reconciliation sweep compares the two per MNO and
 publishes a drift event on any difference, so an MNO bill that disagrees with
-our rated usage is visible rather than silently absorbed.
+our rated usage is visible rather than silently absorbed. `POST
+/mvnx/tenants/onboard` (admin, `Idempotency-Key`) is the turnkey entry point: it
+creates the MVNO tenant, its first admin, an optional commission rule, an
+optional wholesale allocation and a notification sender profile in one
+transaction, and replays safely.
 
 SIP endpoint credentials are managed by identity: `POST /sip-subscribers`
 (admin) takes `account_id`, `username`, `domain`, `password` and optional
