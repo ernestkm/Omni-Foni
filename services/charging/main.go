@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -86,6 +87,21 @@ func main() {
 	if err != nil {
 		slog.Error("catalogue client", "err", err)
 		os.Exit(1)
+	}
+
+	if httpAddr := os.Getenv("CHARGING_HTTP_ADDR"); httpAddr != "" {
+		identityAddr := os.Getenv("CHARGING_IDENTITY_ADDR")
+		if identityAddr == "" {
+			identityAddr = "http://identity:50056"
+		}
+		go func() {
+			httpSrv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(
+				NewHTTPHandler(pool, cataloguepb.NewCatalogueClient(catConn), identityAddr))}
+			slog.Info("charging http up", "addr", httpAddr, "identity", identityAddr)
+			if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("charging http failed", "err", err)
+			}
+		}()
 	}
 
 	lis, err := net.Listen("tcp", addr)

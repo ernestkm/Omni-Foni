@@ -113,12 +113,15 @@ services:
       CHARGING_ADDR: ":50051"
       CHARGING_REFLECTION: "1"
       CHARGING_CATALOGUE_ADDR: catalogue:50053
+      CHARGING_HTTP_ADDR: ":50073"
+      CHARGING_IDENTITY_ADDR: http://identity:50056
       # ICASA-style bundle rollover; 0 disables it.
       CHARGING_ROLLOVER_INTERVAL: ${CHARGING_ROLLOVER_INTERVAL:-1h}
       OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
       OBS_SAMPLE_RATIO: "1.0"
     ports:
       - "50051:50051"
+      - "50073:50073"
     depends_on:
       postgres:
         condition: service_healthy

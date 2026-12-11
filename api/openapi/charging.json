@@ -1,0 +1,156 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Omni-Foni charging facade",
+    "version": "1.0.0",
+    "description": "Admin-only HTTP surface for allowance buckets and out-of-bundle spend caps, served by services/charging on :50073. The bearer is validated against identity GET /me."
+  },
+  "x-omnifoni-service": "charging",
+  "x-omnifoni-upstream": "charging :50073",
+  "servers": [{ "url": "http://localhost:50073" }],
+  "security": [{ "bearerAuth": [] }],
+  "tags": [{ "name": "charging" }],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "charging_health",
+        "tags": ["charging"],
+        "summary": "Liveness probe",
+        "security": [],
+        "responses": { "200": { "description": "Up" } }
+      }
+    },
+    "/allowances": {
+      "get": {
+        "operationId": "charging_listAllowances",
+        "tags": ["charging"],
+        "summary": "List allowance buckets (admin-only)",
+        "parameters": [
+          { "name": "account_id", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "msisdn", "in": "query", "schema": { "type": "string" } },
+          { "name": "bucket_type", "in": "query", "schema": { "$ref": "#/components/schemas/AllowanceBucketType" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Buckets in priority order",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AllowanceList" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "post": {
+        "operationId": "charging_grantAllowance",
+        "tags": ["charging"],
+        "summary": "Grant an allowance bucket (admin-only)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GrantAllowanceRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Bucket granted",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GrantAllowanceResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/oob-cap": {
+      "post": {
+        "operationId": "charging_setOOBSpendCap",
+        "tags": ["charging"],
+        "summary": "Set or remove an out-of-bundle spend cap (admin-only)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SetOOBSpendCapRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Cap state",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SetOOBSpendCapResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer" } },
+    "responses": {
+      "BadRequest": { "description": "Invalid request", "content": { "text/plain": { "schema": { "type": "string" } } } },
+      "Unauthorized": { "description": "Missing or invalid bearer", "content": { "text/plain": { "schema": { "type": "string" } } } },
+      "Forbidden": { "description": "Caller is not an admin", "content": { "text/plain": { "schema": { "type": "string" } } } },
+      "InternalError": { "description": "Server error", "content": { "text/plain": { "schema": { "type": "string" } } } }
+    },
+    "schemas": {
+      "AllowanceBucketType": { "type": "string", "enum": ["voice_seconds", "sms_units", "data_bytes"] },
+      "RolloverPolicy": { "type": "string", "enum": ["none", "carry_over", "carry_over_capped"] },
+      "AllowanceBucket": {
+        "type": "object",
+        "required": ["bucket_id", "account_id", "bucket_type", "priority", "granted_units", "used_units", "rollover_policy"],
+        "properties": {
+          "bucket_id": { "type": "string", "format": "uuid" },
+          "account_id": { "type": "string" },
+          "msisdn": { "type": "string" },
+          "bucket_type": { "$ref": "#/components/schemas/AllowanceBucketType" },
+          "priority": { "type": "integer" },
+          "granted_units": { "type": "integer", "format": "int64" },
+          "used_units": { "type": "integer", "format": "int64" },
+          "rollover_units": { "type": "integer", "format": "int64" },
+          "rollover_policy": { "$ref": "#/components/schemas/RolloverPolicy" },
+          "rollover_cap_units": { "type": "integer", "format": "int64" },
+          "valid_from_ms": { "type": "integer", "format": "int64" },
+          "expires_at_ms": { "type": "integer", "format": "int64" },
+          "expired_at_ms": { "type": "integer", "format": "int64" }
+        }
+      },
+      "AllowanceList": {
+        "type": "object",
+        "properties": { "buckets": { "type": "array", "items": { "$ref": "#/components/schemas/AllowanceBucket" } } }
+      },
+      "GrantAllowanceRequest": {
+        "type": "object",
+        "required": ["account_id", "bucket_type", "granted_units"],
+        "properties": {
+          "account_id": { "type": "string" },
+          "msisdn": { "type": "string" },
+          "bucket_type": { "$ref": "#/components/schemas/AllowanceBucketType" },
+          "priority": { "type": "integer" },
+          "granted_units": { "type": "integer", "format": "int64", "minimum": 0 },
+          "expires_at_ms": { "type": "integer", "format": "int64" },
+          "rollover_policy": { "$ref": "#/components/schemas/RolloverPolicy" },
+          "rollover_cap_units": { "type": "integer", "format": "int64" }
+        }
+      },
+      "GrantAllowanceResponse": {
+        "type": "object",
+        "properties": { "bucket": { "$ref": "#/components/schemas/AllowanceBucket" } }
+      },
+      "SetOOBSpendCapRequest": {
+        "type": "object",
+        "required": ["account_id", "cap_minor"],
+        "properties": {
+          "account_id": { "type": "string" },
+          "msisdn": { "type": "string" },
+          "cap_minor": { "type": "integer", "format": "int64", "description": "Negative removes the cap" }
+        }
+      },
+      "SetOOBSpendCapResponse": {
+        "type": "object",
+        "properties": {
+          "cap_minor": { "type": "integer", "format": "int64" },
+          "spent_minor": { "type": "integer", "format": "int64" }
+        }
+      }
+    }
+  }
+}
