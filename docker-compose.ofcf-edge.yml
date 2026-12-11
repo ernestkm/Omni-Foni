@@ -47,6 +47,12 @@ services:
       - "127.0.0.1:50068:50068"
     networks: [data, sip]
 
+  # Public gateway callbacks; same loopback-publish caveat as the facades.
+  payments:
+    ports: !override
+      - "127.0.0.1:50055:50055"
+    networks: [data, sip]
+
   routing:
     ports: !override
       - "127.0.0.1:50066:50066"

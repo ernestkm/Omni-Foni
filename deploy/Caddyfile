@@ -75,6 +75,16 @@
 		reverse_proxy compliance:50068
 	}
 
+	# Gateway callbacks (public by design; each adapter verifies its own
+	# signature before recording money).
+	handle /api/payments/* {
+		request_body {
+			max_size 1MB
+		}
+		uri strip_prefix /api/payments
+		reverse_proxy payments:50055
+	}
+
 	handle {
 		reverse_proxy console:8080
 	}
