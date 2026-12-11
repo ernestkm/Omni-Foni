@@ -52,7 +52,7 @@ intentionally unknown.
 
 ## Changing targets
 
-Targets are reports process configuration, shared by the instance:
+Targets resolve in two layers. The reports process sets the instance defaults:
 
 ```sh
 REPORTS_QOS_ASR_TARGET=0.8 \
@@ -60,12 +60,42 @@ REPORTS_QOS_ACD_MIN_SECONDS=30 \
 REPORTS_QOS_PDD_P95_MAX_MS=2000
 ```
 
-- Unset or empty disables that target.
+- Unset or empty disables that target for tenants without an override.
 - ASR must be `> 0` and `<= 1`; ACD and p95 PDD must be positive integers.
 - An invalid value fails reports boot; fix the environment before starting.
-- There is no hot reload: restart reports to apply a change.
+- There is no hot reload: restart reports to apply a changed default.
 - The development compose values are illustrative, not production SLOs.
   Production should set its own values in `deploy/.env.production`.
+
+A tenant may override any subset of those defaults through the admin API.
+Overrides live in the scheduler database (`reports_sched.qos_slo_targets`, one
+row per tenant) and are read on every QoS render, so a write applies
+immediately with no restart:
+
+```sh
+# Read the defaults, stored overrides and merged effective targets.
+curl -s "$REPORTS/http/qos-slo-targets?tenant_id=TENANT" -H "Authorization: Bearer $ADMIN"
+
+# Replace the tenant's overrides (omitted/null fields inherit the default).
+curl -s -X PUT "$REPORTS/http/qos-slo-targets?tenant_id=TENANT" \
+  -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
+  -d '{"asr":0.6,"acd_min_seconds":20}'
+
+# Drop the overrides entirely; the tenant falls back to the process defaults.
+curl -s -X DELETE "$REPORTS/http/qos-slo-targets?tenant_id=TENANT" -H "Authorization: Bearer $ADMIN"
+```
+
+- Reads are scoped like the reports: admins pass `tenant_id`, resellers and
+  plain users are pinned to their own tenant.
+- Writes are admin-only. An all-null body is equivalent to `DELETE`.
+- Resellers and users evaluating a report see their tenant's overrides; a
+  tenant without a row uses the process defaults for every field.
+- The target routes need `REPORTS_SCHED_DSN`; with the scheduler database
+  disabled they answer `503 slo_unavailable` and the QoS report keeps using
+  the process defaults.
+- A stored-target read failure during a report render is logged and falls back
+  to the process defaults, so a scheduler-database hiccup never takes the
+  call-quality report down.
 
 ## Scheduled QoS artifacts
 
@@ -100,6 +130,8 @@ with any operational review. CDR retention follows the reports data policy
 ## Known limits
 
 - No media-quality metrics, alerting, paging or automatic incident creation.
-- No per-tenant SLO configuration or UI in this slice; targets are per process.
+- Per-tenant SLO overrides have no hot-reload concern (they are read per
+  render), but the reports process still has no UI-driven default editor: the
+  process defaults come from the environment.
 - No retrospective classification of historical CDRs.
 - No conformance claim to an external carrier metric standard.

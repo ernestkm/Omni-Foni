@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	kgo "github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/protobuf/proto"
 
@@ -52,6 +54,24 @@ type Scheduler struct {
 
 func NewScheduler(store *SchedStore, api API, pub ReportPublisher, signer *ArtifactSigner, slo SLOConfig) *Scheduler {
 	return &Scheduler{store: store, api: api, pub: pub, signer: signer, slo: slo}
+}
+
+// effectiveSLO resolves the schedule tenant's QoS targets, falling back to the
+// process defaults on a missing row or a target-store outage. Scheduled renders
+// must not fail because the SLO store is unreachable.
+func (s *Scheduler) effectiveSLO(ctx context.Context, tenant string) SLOConfig {
+	if s.store == nil || tenant == "" {
+		return s.slo
+	}
+	t, err := s.store.GetQoSSLOTarget(ctx, tenant)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			slog.WarnContext(ctx, "scheduled qos slo lookup failed; using process defaults",
+				"tenant", tenant, "err", err)
+		}
+		return s.slo
+	}
+	return s.slo.withOverrides(&t)
 }
 
 // due reports whether the schedule fires at the given UTC wall-clock time.
@@ -144,7 +164,7 @@ func (s *Scheduler) runOne(ctx context.Context, sch Schedule, slot string, from,
 	ctx, span := otel.Tracer("reports").Start(ctx, "reports.scheduled_run")
 	defer span.End()
 
-	body, rows, err := renderReportCSV(ctx, s.api, sch, from, to, s.slo)
+	body, rows, err := renderReportCSV(ctx, s.api, sch, from, to, s.effectiveSLO(ctx, sch.TenantID))
 	if err != nil {
 		return Artifact{}, err
 	}

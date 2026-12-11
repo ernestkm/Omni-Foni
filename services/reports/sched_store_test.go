@@ -22,7 +22,7 @@ func TestMainSched(t *testing.T) {
 func schedReset(t *testing.T) {
 	t.Helper()
 	ctx := context.Background()
-	if _, err := schedDB.pool.Exec(ctx, "TRUNCATE report_artifacts, schedules"); err != nil {
+	if _, err := schedDB.pool.Exec(ctx, "TRUNCATE report_artifacts, schedules, qos_slo_targets"); err != nil {
 		t.Fatal(err)
 	}
 }

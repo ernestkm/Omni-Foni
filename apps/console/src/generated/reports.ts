@@ -308,6 +308,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/qos-slo-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the tenant's effective QoS SLO targets
+         * @description Returns the process defaults, the tenant's stored overrides (null when it has none) and the merged targets the QoS report evaluates.
+         */
+        get: operations["reports_getQoSSLOTargets"];
+        /**
+         * Replace the tenant's QoS SLO target overrides (admin only)
+         * @description A full replacement: omitted or null fields inherit the process default, and an all-null body removes the tenant's row.
+         */
+        put: operations["reports_putQoSSLOTargets"];
+        post?: never;
+        /** Remove the tenant's QoS SLO target overrides (admin only) */
+        delete: operations["reports_deleteQoSSLOTargets"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -382,6 +407,32 @@ export interface components {
              * @description Maximum acceptable exact p95 post-dial delay in milliseconds
              */
             pdd_p95_max_ms: number | null;
+        };
+        /** @description Full replacement of one tenant's QoS SLO target overrides. Omitted or null fields inherit the process default; an all-null body removes the row. */
+        QoSSLOTargetInput: {
+            /** @description Minimum acceptable answer-seizure ratio */
+            asr?: number | null;
+            /**
+             * Format: int64
+             * @description Minimum acceptable mean answered-call duration in seconds
+             */
+            acd_min_seconds?: number | null;
+            /**
+             * Format: int64
+             * @description Maximum acceptable exact p95 post-dial delay in milliseconds
+             */
+            pdd_p95_max_ms?: number | null;
+        };
+        QoSSLOTargetView: {
+            tenant_id: string;
+            defaults: components["schemas"]["SloTargets"];
+            /** @description Stored overrides for this tenant; null when it has none */
+            overrides?: components["schemas"]["SloTargets"] | null;
+            effective: components["schemas"]["SloTargets"];
+            /** @description Identity user id of the last admin write */
+            updated_by?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
         };
         SloEvaluation: {
             targets: components["schemas"]["SloTargets"];
@@ -747,6 +798,15 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["TMFError"];
+            };
+        };
+        /** @description The per-tenant QoS SLO target store is disabled (REPORTS_SCHED_DSN empty) or failed */
+        SLOUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
             };
         };
     };
@@ -1422,6 +1482,92 @@ export interface operations {
             403: components["responses"]["TMFForbidden"];
             404: components["responses"]["TMFNotFound"];
             503: components["responses"]["TMFSourceUnavailable"];
+        };
+    };
+    reports_getQoSSLOTargets: {
+        parameters: {
+            query?: {
+                /** @description Admins must pass it; resellers are forced to their own tenant; role user is forbidden */
+                tenant_id?: components["parameters"]["TenantID"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description QoS SLO targets for the tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QoSSLOTargetView"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            502: components["responses"]["DependencyError"];
+            503: components["responses"]["SLOUnavailable"];
+        };
+    };
+    reports_putQoSSLOTargets: {
+        parameters: {
+            query?: {
+                /** @description Admins must pass it; resellers are forced to their own tenant; role user is forbidden */
+                tenant_id?: components["parameters"]["TenantID"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QoSSLOTargetInput"];
+            };
+        };
+        responses: {
+            /** @description Updated QoS SLO targets for the tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QoSSLOTargetView"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            502: components["responses"]["DependencyError"];
+            503: components["responses"]["SLOUnavailable"];
+        };
+    };
+    reports_deleteQoSSLOTargets: {
+        parameters: {
+            query?: {
+                /** @description Admins must pass it; resellers are forced to their own tenant; role user is forbidden */
+                tenant_id?: components["parameters"]["TenantID"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overrides removed (idempotent) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            502: components["responses"]["DependencyError"];
+            503: components["responses"]["SLOUnavailable"];
         };
     };
 }

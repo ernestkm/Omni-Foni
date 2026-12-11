@@ -225,6 +225,8 @@ export type QualityRow = Reports["QualityRow"];
 export type QualityReport = Reports["QualityReport"];
 export type SloEvaluation = Reports["SloEvaluation"];
 export type SloTargets = Reports["SloTargets"];
+export type QoSSLOTargetBody = Reports["QoSSLOTargetInput"];
+export type QoSSLOTargetView = Reports["QoSSLOTargetView"];
 export type Schedule = Reports["Schedule"];
 export type Artifact = Reports["Artifact"];
 export type ScheduleBody = Reports["ScheduleInput"];
@@ -386,6 +388,17 @@ export const reports = {
     call<Reports["ArtifactList"]>(
       `${REPORTS}/scheduled-reports/${id}/artifacts${qs({ tenant_id: tenantId })}`,
     ),
+  qosSlo: (q: { tenantId?: string }) =>
+    call<QoSSLOTargetView>(`${REPORTS}/qos-slo-targets${qs({ tenant_id: q.tenantId })}`),
+  putQosSlo: (tenantId: string | undefined, body: QoSSLOTargetBody) =>
+    call<QoSSLOTargetView>(
+      `${REPORTS}/qos-slo-targets${qs({ tenant_id: tenantId })}`,
+      { method: "PUT", body: JSON.stringify(body) },
+    ),
+  deleteQosSlo: (tenantId: string | undefined) =>
+    call<void>(`${REPORTS}/qos-slo-targets${qs({ tenant_id: tenantId })}`, {
+      method: "DELETE",
+    }),
 };
 
 // --------------------------------------------------------------- catalogue

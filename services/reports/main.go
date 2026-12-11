@@ -231,7 +231,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	h := &httpServer{api: api, auth: NewAuthenticator(identity), sched: sched, signer: signer,
-		billing: billingpb.NewBillingClient(billConn), slo: sloCfg}
+		billing: billingpb.NewBillingClient(billConn), slo: sloCfg, sloStore: schedStore}
 	mux.HandleFunc("GET /reports/cdrs", h.ListCdrs)
 	mux.HandleFunc("GET /reports/summary", h.Summarize)
 	mux.HandleFunc("GET /reports/payments", h.Payments)
@@ -239,6 +239,10 @@ func main() {
 	mux.HandleFunc("GET /reports/low-balance", h.LowBalance)
 	mux.HandleFunc("GET /reports/live-calls", h.LiveCalls)
 	mux.HandleFunc("GET /reports/qos", h.CallQuality)
+	// Per-tenant QoS SLO target overrides (admin writes, scoped reads).
+	mux.HandleFunc("GET /qos-slo-targets", h.GetQoSSLOTargets)
+	mux.HandleFunc("PUT /qos-slo-targets", h.PutQoSSLOTargets)
+	mux.HandleFunc("DELETE /qos-slo-targets", h.DeleteQoSSLOTargets)
 	// TMF-aligned balances and customer bills (Phase 3 slice six).
 	mux.HandleFunc("GET /tmf-api/balanceManagement/v4/balance", h.ListTMFBalances)
 	mux.HandleFunc("GET /tmf-api/balanceManagement/v4/balance/{id}", h.GetTMFBalance)

@@ -28,6 +28,10 @@
     {
       "name": "tmf",
       "description": "TMF-aligned balance and customer-bill reads (alignment, not certified conformance)"
+    },
+    {
+      "name": "slo",
+      "description": "Per-tenant QoS SLO target overrides for the call-quality report"
     }
   ],
   "paths": {
@@ -1193,6 +1197,130 @@
           }
         }
       }
+    },
+    "/qos-slo-targets": {
+      "get": {
+        "operationId": "reports_getQoSSLOTargets",
+        "tags": [
+          "slo"
+        ],
+        "summary": "Read the tenant's effective QoS SLO targets",
+        "description": "Returns the process defaults, the tenant's stored overrides (null when it has none) and the merged targets the QoS report evaluates.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TenantID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "QoS SLO targets for the tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QoSSLOTargetView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "503": {
+            "$ref": "#/components/responses/SLOUnavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "reports_putQoSSLOTargets",
+        "tags": [
+          "slo"
+        ],
+        "summary": "Replace the tenant's QoS SLO target overrides (admin only)",
+        "description": "A full replacement: omitted or null fields inherit the process default, and an all-null body removes the tenant's row.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TenantID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QoSSLOTargetInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated QoS SLO targets for the tenant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QoSSLOTargetView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "503": {
+            "$ref": "#/components/responses/SLOUnavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "reports_deleteQoSSLOTargets",
+        "tags": [
+          "slo"
+        ],
+        "summary": "Remove the tenant's QoS SLO target overrides (admin only)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TenantID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Overrides removed (idempotent)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "502": {
+            "$ref": "#/components/responses/DependencyError"
+          },
+          "503": {
+            "$ref": "#/components/responses/SLOUnavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1426,6 +1554,16 @@
             }
           }
         }
+      },
+      "SLOUnavailable": {
+        "description": "The per-tenant QoS SLO target store is disabled (REPORTS_SCHED_DSN empty) or failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       }
     },
     "schemas": {
@@ -1626,6 +1764,83 @@
             "format": "int64",
             "exclusiveMinimum": 0,
             "description": "Maximum acceptable exact p95 post-dial delay in milliseconds"
+          }
+        }
+      },
+      "QoSSLOTargetInput": {
+        "type": "object",
+        "description": "Full replacement of one tenant's QoS SLO target overrides. Omitted or null fields inherit the process default; an all-null body removes the row.",
+        "properties": {
+          "asr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "description": "Minimum acceptable answer-seizure ratio"
+          },
+          "acd_min_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "exclusiveMinimum": 0,
+            "description": "Minimum acceptable mean answered-call duration in seconds"
+          },
+          "pdd_p95_max_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "exclusiveMinimum": 0,
+            "description": "Maximum acceptable exact p95 post-dial delay in milliseconds"
+          }
+        }
+      },
+      "QoSSLOTargetView": {
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "defaults",
+          "effective"
+        ],
+        "properties": {
+          "tenant_id": {
+            "type": "string"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/SloTargets"
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SloTargets"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stored overrides for this tenant; null when it has none"
+          },
+          "effective": {
+            "$ref": "#/components/schemas/SloTargets"
+          },
+          "updated_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Identity user id of the last admin write"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },

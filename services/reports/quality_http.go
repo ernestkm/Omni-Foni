@@ -52,7 +52,7 @@ func (h *httpServer) CallQuality(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	ids, code, err := h.auth.Accounts(r.Context(), token, q.Get("tenant_id"))
+	tenant, ids, code, err := h.auth.Scope(r.Context(), token, q.Get("tenant_id"))
 	if err != nil {
 		writeErr(w, code, err.Error())
 		return
@@ -62,6 +62,7 @@ func (h *httpServer) CallQuality(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid format")
 		return
 	}
+	cfg := h.effectiveSLO(r.Context(), tenant)
 	if len(ids) == 0 {
 		if csvOut {
 			writeCSVHeaderOnly(w, "qos", qualityCSVHeader)
@@ -69,7 +70,7 @@ func (h *httpServer) CallQuality(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, qualityJSON{
 			Rows:   []qualityRowJSON{},
-			Totals: qualityRowJSONFrom(QualityRow{}, h.slo),
+			Totals: qualityRowJSONFrom(QualityRow{}, cfg),
 		})
 		return
 	}
@@ -106,7 +107,7 @@ func (h *httpServer) CallQuality(w http.ResponseWriter, r *http.Request) {
 			}
 			writeJSON(w, http.StatusOK, qualityJSON{
 				Rows:   []qualityRowJSON{},
-				Totals: qualityRowJSONFrom(QualityRow{}, h.slo),
+				Totals: qualityRowJSONFrom(QualityRow{}, cfg),
 			})
 			return
 		}
@@ -128,20 +129,20 @@ func (h *httpServer) CallQuality(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 			qr := qualityRowFromProto(row)
-			_ = cw.Write(qualityCSVRow(qr, evaluateSLO(h.slo, qr)))
+			_ = cw.Write(qualityCSVRow(qr, evaluateSLO(cfg, qr)))
 			written++
 		}
 		if len(rows) > 0 {
 			tr := qualityRowFromProto(resp.GetTotals())
-			_ = cw.Write(qualityTotalCSVRow(tr, evaluateSLO(h.slo, tr)))
+			_ = cw.Write(qualityTotalCSVRow(tr, evaluateSLO(cfg, tr)))
 		}
 		cw.Flush()
 		return
 	}
 
-	out := qualityJSON{Rows: []qualityRowJSON{}, Totals: qualityRowJSONFrom(qualityRowFromProto(resp.GetTotals()), h.slo)}
+	out := qualityJSON{Rows: []qualityRowJSON{}, Totals: qualityRowJSONFrom(qualityRowFromProto(resp.GetTotals()), cfg)}
 	for _, row := range resp.GetRows() {
-		out.Rows = append(out.Rows, qualityRowJSONFrom(qualityRowFromProto(row), h.slo))
+		out.Rows = append(out.Rows, qualityRowJSONFrom(qualityRowFromProto(row), cfg))
 	}
 	writeJSON(w, http.StatusOK, out)
 }

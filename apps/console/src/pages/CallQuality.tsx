@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   download,
   reports,
   reportsUrl,
+  type QoSSLOTargetBody,
   type QualityGroup,
   type QualityRow,
   type SloEvaluation,
@@ -124,7 +125,7 @@ function QualityLine({ row }: { row: QualityRow }) {
 }
 
 export function CallQuality() {
-  const { tenantId, tenantName } = useSession();
+  const { tenantId, tenantName, isAdmin } = useSession();
   const [from, setFrom] = useState(isoDay(-6));
   const [to, setTo] = useState(isoDay(0));
   const [account, setAccount] = useState("");
@@ -319,8 +320,166 @@ export function CallQuality() {
         answered calls only. A dash means there was no call to average over.
         Targets and SLO verdicts are evaluated at render time.
       </p>
+
+      {isAdmin && tenantId ? <SloTargetEditor tenantId={tenantId} /> : null}
     </div>
   );
+}
+
+// Admin-only editor for a tenant's QoS SLO overrides. Each blank field inherits
+// the process default; saving an all-blank form removes the tenant's row.
+function SloTargetEditor({ tenantId }: { tenantId: string }) {
+  const view = useAsync(() => reports.qosSlo({ tenantId }), [tenantId]);
+  const [asr, setAsr] = useState("");
+  const [acd, setAcd] = useState("");
+  const [pdd, setPdd] = useState("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+
+  // Re-seed the form whenever the stored view reloads (tenant switch or save).
+  useEffect(() => {
+    const ov = view.data?.overrides;
+    setAsr(ov?.asr != null ? String(ov.asr) : "");
+    setAcd(ov?.acd_min_seconds != null ? String(ov.acd_min_seconds) : "");
+    setPdd(ov?.pdd_p95_max_ms != null ? String(ov.pdd_p95_max_ms) : "");
+  }, [view.data]);
+
+  const defaults = view.data?.defaults;
+
+  function report(err: unknown) {
+    setNotice("");
+    setError(err instanceof Error ? err.message : String(err));
+  }
+
+  function numberOrNull(raw: string): number | null {
+    const trimmed = raw.trim();
+    return trimmed === "" ? null : Number(trimmed);
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy("save");
+    setError("");
+    setNotice("");
+    const body: QoSSLOTargetBody = {
+      asr: numberOrNull(asr),
+      acd_min_seconds: numberOrNull(acd),
+      pdd_p95_max_ms: numberOrNull(pdd),
+    };
+    if (
+      [body.asr, body.acd_min_seconds, body.pdd_p95_max_ms].some(
+        (v) => v !== null && !Number.isFinite(v),
+      )
+    ) {
+      setBusy("");
+      setError("Targets must be numbers, or blank to inherit the default.");
+      return;
+    }
+    try {
+      await reports.putQosSlo(tenantId, body);
+      setNotice("Overrides saved. The QoS report and schedules use them right away.");
+      view.reload();
+    } catch (err) {
+      report(err);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function inherit() {
+    if (!window.confirm("Remove this tenant's SLO overrides and use the process defaults?")) {
+      return;
+    }
+    setBusy("reset");
+    setError("");
+    setNotice("");
+    try {
+      await reports.deleteQosSlo(tenantId);
+      setNotice("Overrides removed; the tenant now uses the process defaults.");
+      view.reload();
+    } catch (err) {
+      report(err);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <Panel
+      title="SLO targets"
+      meta={view.data?.updated_at ? `updated ${view.data.updated_at}` : "process defaults"}
+    >
+      <p className="slo-targets">
+        <span className="muted">Defaults</span> ·{" "}
+        {defaults ? targetLine({ ...emptySlo(), targets: defaults }) : "—"}
+      </p>
+      {view.loading && !view.data ? (
+        <Spinner label="Loading SLO targets" />
+      ) : view.error ? (
+        <Banner tone="error">{view.error}</Banner>
+      ) : (
+        <form className="inline-form" onSubmit={save}>
+          <Field label="Min ASR" htmlFor="slo-asr" hint="0–1, blank inherits">
+            <input
+              id="slo-asr"
+              className="input"
+              type="number"
+              step="0.01"
+              min="0"
+              max="1"
+              value={asr}
+              onChange={(e) => setAsr(e.target.value)}
+              placeholder={defaults?.asr != null ? String(defaults.asr) : "none"}
+            />
+          </Field>
+          <Field label="Min ACD (s)" htmlFor="slo-acd" hint="Positive seconds, blank inherits">
+            <input
+              id="slo-acd"
+              className="input"
+              type="number"
+              min="1"
+              value={acd}
+              onChange={(e) => setAcd(e.target.value)}
+              placeholder={
+                defaults?.acd_min_seconds != null ? String(defaults.acd_min_seconds) : "none"
+              }
+            />
+          </Field>
+          <Field label="Max p95 PDD (ms)" htmlFor="slo-pdd" hint="Positive ms, blank inherits">
+            <input
+              id="slo-pdd"
+              className="input"
+              type="number"
+              min="1"
+              value={pdd}
+              onChange={(e) => setPdd(e.target.value)}
+              placeholder={
+                defaults?.pdd_p95_max_ms != null ? String(defaults.pdd_p95_max_ms) : "none"
+              }
+            />
+          </Field>
+          <Button type="submit" disabled={busy !== ""}>
+            Save
+          </Button>
+          <Button type="button" variant="quiet" onClick={inherit} disabled={busy !== ""}>
+            Inherit defaults
+          </Button>
+        </form>
+      )}
+      {notice ? <Banner tone="ok">{notice}</Banner> : null}
+      {error ? <Banner tone="error">{error}</Banner> : null}
+    </Panel>
+  );
+}
+
+function emptySlo(): SloEvaluation {
+  return {
+    targets: { asr: null, acd_min_seconds: null, pdd_p95_max_ms: null },
+    status: "not_configured",
+    breaches: [],
+    insufficient: [],
+  };
 }
 
 type SloToken = SloEvaluation["breaches"][number];

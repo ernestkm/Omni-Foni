@@ -94,8 +94,8 @@ target_asr,target_acd_min_seconds,target_pdd_p95_max_ms
 
 ## SLO targets and states
 
-Targets are process configuration for the reports instance, not per-tenant data
-and not a database:
+Targets resolve in two layers. The reports process sets instance defaults from
+the environment:
 
 | Variable | Meaning | Valid range |
 | --- | --- | --- |
@@ -103,11 +103,29 @@ and not a database:
 | `REPORTS_QOS_ACD_MIN_SECONDS` | Minimum mean answered duration | positive integer |
 | `REPORTS_QOS_PDD_P95_MAX_MS` | Maximum exact p95 PDD | positive integer |
 
-Unset (or empty) means that target is not configured; there are no hidden
-defaults. A malformed or out-of-range value fails reports boot. The development
-compose values (`0.8`, `30`, `2000`) are illustrative, not vendor or production
-claims. The production overlay passes all three through and treats empty as
-unconfigured.
+Unset (or empty) means that target is not configured in the default layer;
+there are no hidden defaults. A malformed or out-of-range value fails reports
+boot. The development compose values (`0.8`, `30`, `2000`) are illustrative,
+not vendor or production claims. The production overlay passes all three
+through and treats empty as unconfigured.
+
+A tenant may override any subset of those defaults through the scheduler
+database (`reports_sched.qos_slo_targets`, one row per tenant, nullable
+fields). Overrides are read on every render, so a write applies immediately;
+a nil field inherits the process default. The merged result is what the report
+evaluates:
+
+- `GET /qos-slo-targets` returns `{tenant_id, defaults, overrides, effective,
+  updated_by, updated_at}` for the caller's tenant. Admins pass `tenant_id`;
+  resellers and plain users are pinned to their own tenant.
+- `PUT /qos-slo-targets` (admin only) is a full replacement of the override row:
+  omitted or null fields inherit, and an all-null body removes the row.
+- `DELETE /qos-slo-targets` (admin only) removes the row and is idempotent.
+
+The routes require `REPORTS_SCHED_DSN`; with the scheduler database disabled
+they answer `503 slo_unavailable` and the QoS report keeps using the process
+defaults. A target read failure during a report is logged and falls back to the
+defaults, so a scheduler-database hiccup never takes the report down.
 
 The HTTP JSON row (and totals) carries a `slo` object; the CSV flattens the
 same evaluation into its trailing columns, and the gRPC row has no SLO fields:
@@ -201,6 +219,31 @@ JSON shape:
 }
 ```
 
+## Per-tenant SLO targets
+
+`GET /qos-slo-targets` returns the process defaults, the tenant's stored
+overrides (null when it has none) and the merged `effective` targets, plus the
+last write's `updated_by`/`updated_at`. `PUT /qos-slo-targets` (admin only) is
+a full replacement of the override row and answers with the same view; an
+all-null body removes the row. `DELETE /qos-slo-targets` (admin only) removes
+the row and answers `204`, idempotently. Scoping follows the report:
+`tenant_id` is required for admins, resellers and plain users are pinned to
+their own tenant; writes are `403` for any non-admin.
+
+```json
+{
+  "tenant_id": "t1",
+  "defaults": {"asr": 0.8, "acd_min_seconds": 30, "pdd_p95_max_ms": 2000},
+  "overrides": {"asr": 0.6, "acd_min_seconds": null, "pdd_p95_max_ms": null},
+  "effective": {"asr": 0.6, "acd_min_seconds": 30, "pdd_p95_max_ms": 2000},
+  "updated_by": "user-1", "updated_at": "2026-11-12T09:15:00Z"
+}
+```
+
+These routes need `REPORTS_SCHED_DSN`; without it they return
+`503 slo_unavailable`, while the QoS report itself keeps evaluating the
+process defaults.
+
 ## Scheduled QoS reports
 
 `qos` is a supported schedule `report_kind`. A QoS schedule **requires**
@@ -213,7 +256,9 @@ email receives the signed download link when the report is ready.
 ## Configuration
 
 - `REPORTS_QOS_ASR_TARGET`, `REPORTS_QOS_ACD_MIN_SECONDS`,
-  `REPORTS_QOS_PDD_P95_MAX_MS` — optional SLO targets as described above.
+  `REPORTS_QOS_PDD_P95_MAX_MS` — optional SLO defaults as described above;
+  per-tenant overrides are stored through `/qos-slo-targets` and need
+  `REPORTS_SCHED_DSN`.
 - Existing reports settings apply unchanged: `REPORTS_CLICKHOUSE`,
   `REPORTS_KAFKA`, `REPORTS_CATALOGUE_ADDR`, `REPORTS_IDENTITY_ADDR`,
   `REPORTS_ADDR`, `REPORTS_HTTP_ADDR`, `REPORTS_SCHED_DSN`,
@@ -236,4 +281,6 @@ The feature is additive at the protobuf, HTTP/JSON and CSV levels.
   edited. Reverting the migration requires a deliberate database restore, not
   an in-place downgrade.
 - If a target configuration is rolled back, restart reports so the process
-  picks up the new environment; there is no hot reload.
+  picks up the changed defaults; per-tenant overrides take effect immediately
+  and rolling back the binary leaves the `qos_slo_targets` rows harmless to an
+  older reader.

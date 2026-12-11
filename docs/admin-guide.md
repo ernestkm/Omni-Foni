@@ -104,7 +104,7 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 | Live calls | Reports | In-flight calls from the switching registry |
 | CDRs | Reports | Call detail search (date window, destination, account) |
 | Rating summary | Reports | Aggregated calls, seconds and amount by day/account/trunk/destination/prefix |
-| Call quality | Reports | ASR, ACD, PDD average/p95 grouped five ways, with optional SLO status |
+| Call quality | Reports | ASR, ACD, PDD average/p95 grouped five ways, with optional SLO status; admins also edit per-tenant SLO overrides |
 | Payments | Reports | Recorded gateway payments |
 | OCS charges | Reports | Per-session charge aggregates and balances |
 | Low balance | Reports | Accounts at or below a threshold |
@@ -230,9 +230,13 @@ sip:freeswitch:5080` gets bridged to the carrier gateway
   optional `format=csv` (10,000-row cap; QoS is the exception).
 - **QoS**: ASR = answered/known attempts, ACD and average PDD over answered
   calls, exact p95 PDD; grouped by `day|account|trunk|destination|prefix`.
-  Optional SLO targets (`REPORTS_QOS_ASR_TARGET`,
-  `REPORTS_QOS_ACD_MIN_SECONDS`, `REPORTS_QOS_PDD_P95_MAX_MS`) produce
-  `met|breached|insufficient_data|not_configured`.
+  Process SLO defaults (`REPORTS_QOS_ASR_TARGET`,
+  `REPORTS_QOS_ACD_MIN_SECONDS`, `REPORTS_QOS_PDD_P95_MAX_MS`) can be
+  replaced per tenant through `GET/PUT/DELETE /qos-slo-targets` (stored in
+  `reports_sched.qos_slo_targets`, any subset, admin-write and scoped-read);
+  both layers produce `met|breached|insufficient_data|not_configured`. The
+  routes need `REPORTS_SCHED_DSN` and answer `503 slo_unavailable` without it,
+  while a target-store failure during a report falls back to the defaults.
 - **Scheduled reports**: daily/weekly/monthly at `at_hour:at_minute` UTC with a
   `last_day|last_week|last_month|previous_month` window; each due slot renders
   a CSV artifact (unique per schedule+slot), publishes
@@ -351,8 +355,11 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    fixes the cause and retries by hand; there is no order editing or
    completed-order compensation.
 9. **Reports**: the 10M-row p95 is measured by `ops/bench-reports.sh` but
-   not gated; QoS SLO targets are process-wide, not stored per tenant. Every
-   CSV endpoint, including QoS, is capped at 10,000 data rows.
+   not gated; QoS SLO targets default from the process environment and can be
+   overridden per tenant (any subset; admin writes, scoped reads) through
+   `/qos-slo-targets`; the per-tenant rows have no admin history beyond
+   `updated_by`/`updated_at`. Every CSV endpoint, including QoS, is capped at
+   10,000 data rows.
 10. **Identity**: payouts are recorded but no payment gateway transfer is
     automated.
 11. **Payments**: only the Stripe-style signature scheme is verified; the

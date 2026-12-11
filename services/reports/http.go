@@ -166,12 +166,13 @@ func (a *Authenticator) getMe(ctx context.Context, token string) (meResponse, in
 }
 
 type httpServer struct {
-	api     API
-	auth    *Authenticator
-	sched   *Scheduler
-	signer  *ArtifactSigner
-	billing BillingSource
-	slo     SLOConfig
+	api      API
+	auth     *Authenticator
+	sched    *Scheduler
+	signer   *ArtifactSigner
+	billing  BillingSource
+	slo      SLOConfig
+	sloStore *SchedStore
 }
 
 func bearer(r *http.Request) (string, bool) {

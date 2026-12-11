@@ -150,6 +150,7 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00fraud\x00legal_holds":                 true,
 	"postgres\x00reports_sched\x00schedules":           true,
 	"postgres\x00reports_sched\x00report_artifacts":    true,
+	"postgres\x00reports_sched\x00qos_slo_targets":     true,
 	"postgres\x00reports_sched\x00legal_holds":         true,
 	"postgres\x00notifications\x00outbox":              true,
 	"postgres\x00notifications\x00legal_holds":         true,

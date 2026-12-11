@@ -1061,7 +1061,7 @@
     },
     {
       "id": "report_configuration",
-      "purpose": "Store operator-defined recurring report schedules.",
+      "purpose": "Store operator-defined recurring report schedules and per-tenant QoS SLO target overrides.",
       "lawful_basis": "POPIA s11(1)(f) legitimate interest",
       "personal_data": [
         {
@@ -1078,6 +1078,11 @@
           "field": "kind",
           "classification": "content",
           "purpose": "Define which report the schedule renders."
+        },
+        {
+          "field": "updated_by",
+          "classification": "identifier",
+          "purpose": "Attribute a QoS SLO target override to the admin who wrote it."
         }
       ],
       "storage": [
@@ -1092,12 +1097,25 @@
             "recipient_email",
             "kind"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "reports_sched",
+          "table": "qos_slo_targets",
+          "columns": [
+            "tenant_id",
+            "asr",
+            "acd_min_seconds",
+            "pdd_p95_max_ms",
+            "updated_by"
+          ]
         }
       ],
       "retention": {
         "kind": "until_deleted",
         "evidence": [
           "services/reports/migrations/0001_init.sql",
+          "services/reports/migrations/0005_qos_slo_targets.sql",
           "services/reports/main.go"
         ],
         "counsel_required": false,
