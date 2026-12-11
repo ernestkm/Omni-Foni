@@ -1,0 +1,121 @@
+syntax = "proto3";
+
+package mnogateway.v1;
+
+option go_package = "omnifoni/mnogateway/gen/mnogatewaypb";
+
+// MNOGateway fronts host mobile network operators. Operations are accepted
+// durably (outbox) and executed by the gateway worker with retries, circuit
+// breaking and dead-lettering; the caller supplies an idempotency key so a
+// retried submission never duplicates a provisioning request at the MNO.
+service MNOGateway {
+  rpc SubmitOperation(SubmitOperationRequest) returns (SubmitOperationResponse);
+  rpc GetOperation(GetOperationRequest) returns (Operation);
+  rpc ListOperations(ListOperationsRequest) returns (ListOperationsResponse);
+  rpc IngestCallback(IngestCallbackRequest) returns (IngestCallbackResponse);
+  rpc FetchUsage(FetchUsageRequest) returns (FetchUsageResponse);
+  rpc ListAdapters(ListAdaptersRequest) returns (ListAdaptersResponse);
+}
+
+message Operation {
+  string request_id = 1;
+  string mno_code = 2;
+  string operation = 3;
+  string idempotency_key = 4;
+  string subject_id = 5;
+  string state = 6;
+  int32 attempt_count = 7;
+  string external_ref = 8;
+  string last_error = 9;
+  int64 next_attempt_at_ms = 10;
+  int64 created_at_ms = 11;
+  int64 updated_at_ms = 12;
+}
+
+message SubmitOperationRequest {
+  string mno_code = 1;
+  // allocate_number|reserve_sim|activate_subscriber|suspend_subscriber|
+  // deactivate_subscriber|bar_service|submit_mnp_port_in|query_port_status
+  string operation = 2;
+  string idempotency_key = 3;
+  // MSISDN, ICCID or IMSI the operation concerns.
+  string subject_id = 4;
+  // Adapter-specific JSON (barring service, port-in details, ...).
+  string payload_json = 5;
+}
+
+message SubmitOperationResponse {
+  Operation operation = 1;
+  bool replayed = 2;
+}
+
+message GetOperationRequest {
+  string request_id = 1;
+}
+
+message ListOperationsRequest {
+  string mno_code = 1;
+  string state = 2;
+  int32 limit = 3;
+  string cursor = 4;
+}
+
+message ListOperationsResponse {
+  repeated Operation operations = 1;
+  string next_cursor = 2;
+}
+
+message IngestCallbackRequest {
+  string mno_code = 1;
+  string external_ref = 2;
+  // completed|rejected
+  string status = 3;
+  string detail = 4;
+  string payload_json = 5;
+}
+
+message IngestCallbackResponse {
+  Operation operation = 1;
+  bool duplicate = 2;
+}
+
+message FetchUsageRequest {
+  string mno_code = 1;
+  int32 limit = 2;
+}
+
+message UsageRecord {
+  string carrier_event_id = 1;
+  string msisdn = 2;
+  string imsi = 3;
+  string iccid = 4;
+  // voice|sms|data
+  string record_type = 5;
+  int64 bytes_up = 6;
+  int64 bytes_down = 7;
+  int32 sms_count = 8;
+  int64 duration_seconds = 9;
+  string apn = 10;
+  string cell_id = 11;
+  int64 started_at_ms = 12;
+}
+
+message FetchUsageResponse {
+  repeated UsageRecord records = 1;
+  // Batches the mock carrier dropped on this fetch; a retry recovers them.
+  int32 dropped_batches = 2;
+}
+
+message ListAdaptersRequest {}
+
+message AdapterInfo {
+  string mno_code = 1;
+  string adapter_kind = 2;
+  bool enabled = 3;
+  // closed|open|half_open
+  string circuit_state = 4;
+}
+
+message ListAdaptersResponse {
+  repeated AdapterInfo adapters = 1;
+}

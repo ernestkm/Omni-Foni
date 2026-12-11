@@ -14,7 +14,55 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc"
+
+	mnogatewaypb "omnifoni/mnogateway/gen/mnogatewaypb"
 )
+
+// mnoDispatcher is the narrow MNO gateway surface catalogue needs; the real
+// client is mnogatewaypb.MNOGatewayClient.
+type mnoDispatcher interface {
+	SubmitOperation(ctx context.Context, in *mnogatewaypb.SubmitOperationRequest, opts ...grpc.CallOption) (*mnogatewaypb.SubmitOperationResponse, error)
+}
+
+// mobileActivation is one requested mobile resource that became active.
+type mobileActivation struct {
+	ResourceID string
+	MNO        string
+	MSISDN     string
+	IMSI       string
+	ICCID      string
+}
+
+func (m mobileActivation) subject() string {
+	for _, v := range []string{m.MSISDN, m.ICCID, m.IMSI} {
+		if v != "" {
+			return v
+		}
+	}
+	return m.ResourceID
+}
+
+// dispatchMobile asks the MNO gateway to run one carrier command. The
+// idempotency key is stable for the same logical transition, so a retried
+// order never duplicates the request at the carrier.
+func dispatchMobile(ctx context.Context, d mnoDispatcher, operation, key string, act mobileActivation) error {
+	if d == nil {
+		return errors.New("mno_gateway_unavailable")
+	}
+	if act.MNO == "" {
+		return nil
+	}
+	payload, _ := json.Marshal(map[string]string{
+		"resource_id": act.ResourceID, "msisdn": act.MSISDN,
+		"imsi": act.IMSI, "iccid": act.ICCID,
+	})
+	_, err := d.SubmitOperation(ctx, &mnogatewaypb.SubmitOperationRequest{
+		MnoCode: act.MNO, Operation: operation, IdempotencyKey: key,
+		SubjectId: act.subject(), PayloadJson: string(payload),
+	})
+	return err
+}
 
 // Mobile network inventory (SIM/eSIM/MSISDN) and the RICA activation gate.
 // A mobile row shares its primary key with the SID resource row, so orders and
@@ -449,15 +497,47 @@ func (a *httpAPI) patchMobileResource(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "update mobile resource failed")
 		return
 	}
+	var eventID int64
 	if targetLifecycle != current.LifecycleState || targetPortIn != current.PortInStatus {
-		if _, err := tx.Exec(r.Context(),
+		if err := tx.QueryRow(r.Context(),
 			`INSERT INTO mobile_resource_events
 			     (resource_id, from_state, to_state, from_port_in_status, to_port_in_status, reason, actor)
-			 VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)`,
+			 VALUES ($1::uuid, $2, $3, $4, $5, $6, $7) RETURNING event_id`,
 			id, current.LifecycleState, targetLifecycle, current.PortInStatus, targetPortIn,
-			strings.TrimSpace(req.Reason), me.Email); err != nil {
+			strings.TrimSpace(req.Reason), me.Email).Scan(&eventID); err != nil {
 			writeErr(w, http.StatusInternalServerError, "record mobile event failed")
 			return
+		}
+	}
+	// Carrier suspension/resume is dispatched inside the transaction: a
+	// gateway failure rolls the lifecycle change back instead of leaving the
+	// inventory and the host MNO out of step. The event id keeps the key
+	// unique per transition while stable across retries of the same one.
+	if a.mno != nil && current.MNOCode != "" && targetLifecycle != current.LifecycleState {
+		operation, prefix := "", ""
+		switch targetLifecycle {
+		case "suspended":
+			operation, prefix = "suspend_subscriber", "suspend"
+		case "active":
+			if current.LifecycleState == "suspended" {
+				operation, prefix = "activate_subscriber", "resume"
+			}
+		}
+		if operation != "" {
+			act := mobileActivation{ResourceID: id, MNO: current.MNOCode}
+			if current.MSISDN != nil {
+				act.MSISDN = *current.MSISDN
+			}
+			if current.IMSI != nil {
+				act.IMSI = *current.IMSI
+			}
+			if current.ICCID != nil {
+				act.ICCID = *current.ICCID
+			}
+			if err := dispatchMobile(r.Context(), a.mno, operation, fmt.Sprintf("%s:%s:%d", prefix, id, eventID), act); err != nil {
+				writeErr(w, http.StatusBadGateway, "mno gateway unavailable")
+				return
+			}
 		}
 	}
 	if err := tx.Commit(r.Context()); err != nil {
@@ -570,42 +650,49 @@ func (a *httpAPI) requestedMobile(ctx context.Context, resourceIDs []string) (bo
 // activateMobileResources marks the service's requested mobile resources
 // active and logs the transition. It is idempotent: a retried provisioning
 // finds them already active.
-func activateMobileResources(ctx context.Context, tx pgx.Tx, serviceOrderID, serviceID string) error {
+func activateMobileResources(ctx context.Context, tx pgx.Tx, serviceOrderID, serviceID string) ([]mobileActivation, error) {
 	rows, err := tx.Query(ctx,
-		`SELECT mr.resource_id::text, mr.lifecycle_state
+		`SELECT mr.resource_id::text, mr.lifecycle_state, mr.mno_code,
+		        COALESCE(mr.msisdn, ''), COALESCE(mr.imsi, ''), COALESCE(mr.iccid, '')
 		 FROM service_order_resources sor
 		 JOIN mobile_resources mr ON mr.resource_id = sor.resource_id
 		 WHERE sor.service_order_id = $1::uuid ORDER BY mr.resource_id FOR UPDATE OF mr`, serviceOrderID)
 	if err != nil {
-		return fmt.Errorf("read mobile resources: %w", err)
+		return nil, fmt.Errorf("read mobile resources: %w", err)
 	}
-	type ref struct{ id, state string }
+	type ref struct {
+		id, state string
+		act       mobileActivation
+	}
 	var refs []ref
 	for rows.Next() {
 		var x ref
-		if err := rows.Scan(&x.id, &x.state); err != nil {
+		if err := rows.Scan(&x.id, &x.state, &x.act.MNO, &x.act.MSISDN, &x.act.IMSI, &x.act.ICCID); err != nil {
 			rows.Close()
-			return fmt.Errorf("read mobile resource: %w", err)
+			return nil, fmt.Errorf("read mobile resource: %w", err)
 		}
+		x.act.ResourceID = x.id
 		refs = append(refs, x)
 	}
 	rows.Close()
+	activations := []mobileActivation{}
 	for _, x := range refs {
 		if x.state == "retired" {
-			return fmt.Errorf("mobile resource %s is retired", x.id)
+			return nil, fmt.Errorf("mobile resource %s is retired", x.id)
 		}
 		if _, err := tx.Exec(ctx,
 			`UPDATE mobile_resources SET lifecycle_state = 'active', service_id = $2::uuid, updated_at = now()
 			 WHERE resource_id = $1::uuid`, x.id, serviceID); err != nil {
-			return fmt.Errorf("activate mobile resource: %w", err)
+			return nil, fmt.Errorf("activate mobile resource: %w", err)
 		}
 		if x.state != "active" {
 			if _, err := tx.Exec(ctx,
 				`INSERT INTO mobile_resource_events (resource_id, from_state, to_state, reason, actor)
 				 VALUES ($1::uuid, $2, 'active', 'provisioned', 'system')`, x.id, x.state); err != nil {
-				return fmt.Errorf("record mobile activation: %w", err)
+				return nil, fmt.Errorf("record mobile activation: %w", err)
 			}
 		}
+		activations = append(activations, x.act)
 	}
-	return nil
+	return activations, nil
 }

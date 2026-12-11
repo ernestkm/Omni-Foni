@@ -149,3 +149,6 @@ protoc:
 	PATH=/root/go/bin:$(PATH) protoc -I proto --go_out=services/fraud --go_opt=module=omnifoni/fraud \
 		--go-grpc_out=services/fraud --go-grpc_opt=module=omnifoni/fraud \
 		proto/fraud/v1/fraud.proto
+	PATH=/root/go/bin:$(PATH) protoc -I proto --go_out=services/mnogateway --go_opt=module=omnifoni/mnogateway \
+		--go-grpc_out=services/mnogateway --go-grpc_opt=module=omnifoni/mnogateway \
+		proto/mnogateway/v1/mnogateway.proto

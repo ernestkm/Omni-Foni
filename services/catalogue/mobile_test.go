@@ -7,8 +7,37 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+
+	"google.golang.org/grpc"
+
+	mnogatewaypb "omnifoni/mnogateway/gen/mnogatewaypb"
 )
+
+// fakeDispatcher records the MNO gateway submissions provisioning makes.
+type fakeDispatcher struct {
+	mu    sync.Mutex
+	calls []*mnogatewaypb.SubmitOperationRequest
+	err   error
+}
+
+func (f *fakeDispatcher) SubmitOperation(_ context.Context, in *mnogatewaypb.SubmitOperationRequest, _ ...grpc.CallOption) (*mnogatewaypb.SubmitOperationResponse, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, in)
+	if f.err != nil {
+		return nil, f.err
+	}
+	return &mnogatewaypb.SubmitOperationResponse{
+		Operation: &mnogatewaypb.Operation{RequestId: "fake", State: "queued"}}, nil
+}
+
+func (f *fakeDispatcher) snapshot() []*mnogatewaypb.SubmitOperationRequest {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]*mnogatewaypb.SubmitOperationRequest(nil), f.calls...)
+}
 
 func newMobileHandler(t *testing.T) http.Handler {
 	t.Helper()
@@ -46,7 +75,7 @@ func createMobile(t *testing.T, h http.Handler, specID, tenantID, iccid, key str
 	// A distinct IMSI per ICCID keeps the identifier indexes independent.
 	imsi := "65501" + iccid[len(iccid)-10:]
 	body := fmt.Sprintf(`{"resource_kind":"sim_card","resource_specification_id":%q,
-		"iccid":%q,"imsi":%q,"tenant_id":%q}`, specID, iccid, imsi, tenantID)
+		"iccid":%q,"imsi":%q,"tenant_id":%q,"mno_code":"mtn"}`, specID, iccid, imsi, tenantID)
 	w := doJSONKey(t, h, "POST", "/mobile-resources", "admin", key, body)
 	if w.Code != want {
 		t.Fatalf("create mobile = %d, want %d: %s", w.Code, want, w.Body.String())
@@ -151,7 +180,8 @@ func TestMobileResourceLifecycle(t *testing.T) {
 }
 
 func TestMobileOrderRICAGate(t *testing.T) {
-	h := newOrderHandler(t)
+	dispatcher := &fakeDispatcher{}
+	h := newOrderHandlerWith(t, WithMNOGateway(dispatcher))
 	_, serviceSpecID, _ := activeOfferingServiceAndResourceSpecs(t, h)
 	resourceSpec := createInventoryRecord(t, h, "/resource-specifications", `{"name":"MSISDN"}`)
 	mobileSpecID := recordString(resourceSpec, "resource_specification_id")
@@ -198,6 +228,11 @@ func TestMobileOrderRICAGate(t *testing.T) {
 	}
 	if mobile.LifecycleState != "active" || mobile.ServiceID == nil {
 		t.Fatalf("mobile after provisioning: %+v", mobile)
+	}
+	calls := dispatcher.snapshot()
+	if len(calls) != 1 || calls[0].GetOperation() != "activate_subscriber" ||
+		calls[0].GetMnoCode() != "mtn" || !strings.HasPrefix(calls[0].GetIdempotencyKey(), "activate:") {
+		t.Fatalf("dispatched: %+v", calls)
 	}
 
 	// An accepted order whose verification expires before provisioning fails

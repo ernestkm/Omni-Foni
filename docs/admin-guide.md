@@ -16,6 +16,7 @@ TMF-aligned APIs and POPIA retention, on a Docker Compose stack.
 | Service | Dev port | Role | Storage |
 |---|---|---|---|
 | `sipedge` | `:50071` (internal) | SIP admission shim in front of Kamailio | none (calls switching) |
+| `mnogateway` | `:50072` | Host-MNO adapter gateway: durable carrier operations, callbacks, usage | Postgres `mnogateway` |
 | `switching` | `:50052` gRPC, `:50070` HTTP (internal) | Call lifecycle, OCS orchestration, live-call registry | Postgres `switching` |
 | `charging` | `:50051` | Online charging (OCS): authorize, charge, release, balances, ledger | Postgres `charging` |
 | `catalogue` | `:50053` gRPC, `:50065` HTTP | Rates, SID inventory, orders, assurance, ITIL, CMDB | Postgres `catalogue` |
@@ -171,6 +172,15 @@ stored. A customer order that activates a mobile resource must name
 `customer_party_id` and hold an unexpired verified RICA record; provisioning
 re-checks it and fails closed with `rica_unverified` otherwise. Details:
 [`api/rica.md`](api/rica.md).
+
+**MNO gateway.** Carrier commands (activate, suspend, bar, MNP) are submitted to
+`mnogateway` with an idempotency key and executed asynchronously from a durable
+Postgres outbox: retries use exponential backoff under a per-adapter circuit
+breaker, exhausted requests dead-letter, and carrier callbacks are deduplicated.
+Adapters are keyed by `mno_code` (`mno_adapters`), the reference one being
+`mock_sa_mno`. A mobile order only completes after its activation command is
+accepted by the gateway; a gateway outage fails the order and it can be retried
+safely because the key is stable.
 
 SIP endpoint credentials are managed by identity: `POST /sip-subscribers`
 (admin) takes `account_id`, `username`, `domain`, `password` and optional

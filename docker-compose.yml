@@ -20,6 +20,7 @@ services:
       CATALOGUE_ADDR: ":50053"
       CATALOGUE_HTTP_ADDR: ":50065"
       CATALOGUE_IDENTITY_ADDR: http://identity:50056
+      MNOGATEWAY_ADDR: mnogateway:50072
       # Opt-in background provisioning; empty means disabled.
       CATALOGUE_ORDER_WORKER_INTERVAL: ${CATALOGUE_ORDER_WORKER_INTERVAL:-}
       CATALOGUE_ORDER_WORKER_BATCH: ${CATALOGUE_ORDER_WORKER_BATCH:-}
@@ -318,6 +319,24 @@ services:
       postgres:
         condition: service_healthy
       kafka:
+        condition: service_healthy
+
+  mnogateway:
+    build:
+      context: ./services
+      dockerfile: mnogateway/Dockerfile
+    environment:
+      MNOGATEWAY_DSN: postgres://postgres:dev-only@postgres:5432/mnogateway
+      MNOGATEWAY_ADDR: ":50072"
+      MNOGATEWAY_WORKER_INTERVAL: ${MNOGATEWAY_WORKER_INTERVAL:-1s}
+      MNOGATEWAY_MAX_ATTEMPTS: ${MNOGATEWAY_MAX_ATTEMPTS:-5}
+      MNOGATEWAY_BACKOFF_BASE: ${MNOGATEWAY_BACKOFF_BASE:-2s}
+      OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
+      OBS_SAMPLE_RATIO: "1.0"
+    ports:
+      - "50072:50072"
+    depends_on:
+      postgres:
         condition: service_healthy
 
   reconciliation:

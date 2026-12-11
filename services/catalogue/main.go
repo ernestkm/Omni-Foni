@@ -9,9 +9,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/reflection"
 
 	pb "omnifoni/catalogue/gen/cataloguepb"
+	mnogatewaypb "omnifoni/mnogateway/gen/mnogatewaypb"
 	"omnifoni/observability"
 )
 
@@ -89,9 +91,22 @@ func main() {
 		if identityAddr == "" {
 			identityAddr = "http://identity:50056"
 		}
+		mnoAddr := os.Getenv("MNOGATEWAY_ADDR")
+		if mnoAddr == "" {
+			mnoAddr = "mnogateway:50072"
+		}
+		mnoConn, err := grpc.NewClient(mnoAddr, append([]grpc.DialOption{
+			grpc.WithTransportCredentials(insecure.NewCredentials()),
+		}, observability.ClientOptions()...)...)
+		if err != nil {
+			slog.Error("mno gateway client", "err", err)
+			os.Exit(1)
+		}
+		mnoClient := mnogatewaypb.NewMNOGatewayClient(mnoConn)
 		go func() {
-			srv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(NewHTTPHandler(pool, identityAddr))}
-			slog.Info("catalogue http up", "addr", httpAddr, "identity", identityAddr)
+			srv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(
+				NewHTTPHandler(pool, identityAddr, WithMNOGateway(mnoClient)))}
+			slog.Info("catalogue http up", "addr", httpAddr, "identity", identityAddr, "mnogateway", mnoAddr)
 			if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 				slog.Error("catalogue http failed", "err", err)
 			}

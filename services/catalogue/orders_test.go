@@ -10,13 +10,18 @@ import (
 
 func newOrderHandler(t *testing.T) http.Handler {
 	t.Helper()
+	return newOrderHandlerWith(t)
+}
+
+func newOrderHandlerWith(t *testing.T, opts ...HTTPOption) http.Handler {
+	t.Helper()
 	if _, err := pool.Exec(context.Background(),
 		`TRUNCATE order_events, service_order_resources, service_orders, customer_orders,
 		 service_resources, services, resources, product_offerings,
 		 resource_specifications, service_specifications, product_specifications CASCADE`); err != nil {
 		t.Fatal(err)
 	}
-	return NewHTTPHandler(pool, fakeIdentity(t).URL)
+	return NewHTTPHandler(pool, fakeIdentity(t).URL, opts...)
 }
 
 func createCustomerOrder(t *testing.T, h http.Handler, req customerOrderInput, want int) customerOrderJSON {

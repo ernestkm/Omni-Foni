@@ -20,7 +20,8 @@
         "notification_outbox",
         "configuration_catalogue_routing",
         "itil_service_operations",
-        "legal_hold_record"
+        "legal_hold_record",
+        "mno_gateway_operations"
       ]
     },
     {
@@ -42,7 +43,8 @@
         "notification_outbox",
         "configuration_catalogue_routing",
         "itil_service_operations",
-        "legal_hold_record"
+        "legal_hold_record",
+        "mno_gateway_operations"
       ]
     },
     {
@@ -99,7 +101,8 @@
         "notification_outbox",
         "configuration_catalogue_routing",
         "itil_service_operations",
-        "legal_hold_record"
+        "legal_hold_record",
+        "mno_gateway_operations"
       ]
     },
     {
@@ -131,7 +134,8 @@
       "class_ids": [
         "cdr",
         "billing_financial",
-        "payment"
+        "payment",
+        "mno_gateway_operations"
       ]
     },
     {
@@ -153,7 +157,8 @@
         "notification_outbox",
         "configuration_catalogue_routing",
         "itil_service_operations",
-        "legal_hold_record"
+        "legal_hold_record",
+        "mno_gateway_operations"
       ]
     },
     {
@@ -2180,6 +2185,162 @@
         ],
         "counsel_required": true,
         "assumption": "Hold metadata may outlive the held data; counsel must confirm who may release a hold and when a released hold record may be deleted."
+      },
+      "enforcement_status": "documented_target"
+    },
+    {
+      "id": "mno_gateway_operations",
+      "purpose": "Execute and audit host-MNO operations (SIM/MSISDN provisioning, barring, MNP), store carrier callbacks and ingest carrier usage records.",
+      "lawful_basis": "POPIA s11(1)(b) contract performance and s11(1)(f) legitimate interest",
+      "personal_data": [
+        {
+          "field": "subject_id",
+          "classification": "identifier",
+          "purpose": "Correlate an operation with the MSISDN/ICCID/IMSI it concerns."
+        },
+        {
+          "field": "msisdn",
+          "classification": "contact",
+          "purpose": "Address the mobile number at the host MNO and in usage records."
+        },
+        {
+          "field": "imsi",
+          "classification": "identifier",
+          "purpose": "Identify the subscriber module at the host MNO."
+        },
+        {
+          "field": "iccid",
+          "classification": "identifier",
+          "purpose": "Identify the SIM card at the host MNO."
+        },
+        {
+          "field": "payload",
+          "classification": "identifier",
+          "purpose": "Carry the adapter-specific operation parameters (barring service, port-in details)."
+        },
+        {
+          "field": "external_ref",
+          "classification": "identifier",
+          "purpose": "Match a carrier callback to the operation that caused it."
+        },
+        {
+          "field": "idempotency_key",
+          "classification": "security",
+          "purpose": "Deduplicate retried submissions so a carrier never sees the same provisioning request twice."
+        },
+        {
+          "field": "request_hash",
+          "classification": "security",
+          "purpose": "Detect an idempotency key reused with a different payload."
+        },
+        {
+          "field": "last_error",
+          "classification": "security",
+          "purpose": "Operate the retry/dead-letter state machine without storing secrets."
+        },
+        {
+          "field": "carrier_event_id",
+          "classification": "identifier",
+          "purpose": "Deduplicate re-fetched or re-delivered carrier usage records."
+        },
+        {
+          "field": "bytes_up",
+          "classification": "network",
+          "purpose": "Meter data upload usage."
+        },
+        {
+          "field": "bytes_down",
+          "classification": "network",
+          "purpose": "Meter data download usage."
+        },
+        {
+          "field": "apn",
+          "classification": "network",
+          "purpose": "Attribute data usage to an access point."
+        },
+        {
+          "field": "cell_id",
+          "classification": "network",
+          "purpose": "Carry the carrier cell identifier for usage records."
+        }
+      ],
+      "storage": [
+        {
+          "system": "postgres",
+          "database": "mnogateway",
+          "table": "mno_requests",
+          "columns": [
+            "request_id",
+            "mno_code",
+            "operation",
+            "idempotency_key",
+            "request_hash",
+            "subject_id",
+            "payload",
+            "state",
+            "attempt_count",
+            "next_attempt_at",
+            "external_ref",
+            "last_error"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "mnogateway",
+          "table": "mno_request_events",
+          "columns": [
+            "event_id",
+            "request_id",
+            "from_state",
+            "to_state",
+            "reason",
+            "actor"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "mnogateway",
+          "table": "mno_callbacks",
+          "columns": [
+            "callback_id",
+            "mno_code",
+            "external_ref",
+            "status",
+            "detail",
+            "payload",
+            "request_id"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "mnogateway",
+          "table": "mno_usage_records",
+          "columns": [
+            "carrier_event_id",
+            "mno_code",
+            "msisdn",
+            "imsi",
+            "iccid",
+            "record_type",
+            "bytes_up",
+            "bytes_down",
+            "sms_count",
+            "duration_seconds",
+            "apn",
+            "cell_id",
+            "started_at"
+          ]
+        }
+      ],
+      "retention": {
+        "kind": "until_deleted",
+        "evidence": [
+          "services/mnogateway/migrations/0001_init.sql",
+          "services/mnogateway/server.go",
+          "services/mnogateway/worker.go"
+        ],
+        "counsel_required": true,
+        "assumption": "Carrier usage records are traffic data; the retention period under RICA needs counsel validation."
       },
       "enforcement_status": "documented_target"
     }

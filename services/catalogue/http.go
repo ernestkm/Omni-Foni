@@ -28,13 +28,26 @@ type httpAPI struct {
 	pool         *pgxpool.Pool
 	identityBase string
 	client       *http.Client
+	mno          mnoDispatcher
 }
 
-func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
+// HTTPOption configures optional facade dependencies. Existing callers keep
+// working without any option (the MNO dispatch is then unavailable and mobile
+// provisioning fails closed).
+type HTTPOption func(*httpAPI)
+
+func WithMNOGateway(d mnoDispatcher) HTTPOption {
+	return func(a *httpAPI) { a.mno = d }
+}
+
+func NewHTTPHandler(pool *pgxpool.Pool, identityBase string, opts ...HTTPOption) http.Handler {
 	a := &httpAPI{
 		pool:         pool,
 		identityBase: strings.TrimRight(identityBase, "/"),
 		client:       &http.Client{Timeout: 5 * time.Second},
+	}
+	for _, opt := range opts {
+		opt(a)
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

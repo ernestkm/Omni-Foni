@@ -560,7 +560,7 @@ func (a *httpAPI) provisionOrderState(ctx context.Context, orderID string) (int,
 			if failure != "" {
 				break
 			}
-			if err := provisionOneService(ctx, tx, ref.serviceOrderID, ref.serviceID); err != nil {
+			if err := provisionOneService(ctx, tx, ref.serviceOrderID, ref.serviceID, a.mno); err != nil {
 				failure = err.Error()
 			}
 		}
@@ -593,7 +593,7 @@ func (a *httpAPI) provisionOrder(w http.ResponseWriter, r *http.Request, writeEr
 	writeOrder(w, r, orderID, http.StatusOK)
 }
 
-func provisionOneService(ctx context.Context, tx pgx.Tx, serviceOrderID, serviceID string) error {
+func provisionOneService(ctx context.Context, tx pgx.Tx, serviceOrderID, serviceID string, mno mnoDispatcher) error {
 	var serviceState string
 	if err := tx.QueryRow(ctx,
 		`SELECT state FROM services WHERE service_id = $1::uuid FOR UPDATE`, serviceID).Scan(&serviceState); err != nil {
@@ -685,8 +685,17 @@ func provisionOneService(ctx context.Context, tx pgx.Tx, serviceOrderID, service
 			return fmt.Errorf("activate resource: %w", err)
 		}
 	}
-	if err := activateMobileResources(ctx, tx, serviceOrderID, serviceID); err != nil {
+	activations, err := activateMobileResources(ctx, tx, serviceOrderID, serviceID)
+	if err != nil {
 		return err
+	}
+	// Enqueue the host-MNO activations in the provisioning transaction: a
+	// gateway failure rolls the order back (retryable), and the stable key
+	// makes the retry a no-op at the carrier.
+	for _, act := range activations {
+		if err := dispatchMobile(ctx, mno, "activate_subscriber", "activate:"+serviceID+":"+act.ResourceID, act); err != nil {
+			return fmt.Errorf("mno activation: %w", err)
+		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE services SET state = 'active' WHERE service_id = $1::uuid`, serviceID); err != nil {
 		return fmt.Errorf("activate service: %w", err)

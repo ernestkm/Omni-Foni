@@ -43,6 +43,15 @@ services:
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
 
+  mnogateway:
+    <<: *hardening
+    ports: !override []
+    networks: [data]
+    environment:
+      MNOGATEWAY_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/mnogateway
+      OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTLP_ENDPOINT:-jaeger:4317}
+
   postgres:
     <<: *hardening
     ports: !override []

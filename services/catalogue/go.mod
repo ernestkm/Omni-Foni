@@ -3,7 +3,7 @@ module omnifoni/catalogue
 go 1.27.4
 
 require (
-	github.com/jackc/pgx/v5 v5.12.0
+	github.com/jackc/pgx/v5 v5.13.0
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 	go.opentelemetry.io/otel/trace v1.47.0
@@ -11,6 +11,7 @@ require (
 	google.golang.org/protobuf v1.36.12
 	omnifoni/changeaudit v0.0.0-00010101000000-000000000000
 	omnifoni/dbmigrate v0.0.0-00010101000000-000000000000
+	omnifoni/mnogateway v0.0.0-00010101000000-000000000000
 	omnifoni/observability v0.0.0-00010101000000-000000000000
 )
 
@@ -50,3 +51,5 @@ replace omnifoni/dbmigrate => ../dbmigrate
 replace omnifoni/observability => ../observability
 
 replace omnifoni/changeaudit => ../changeaudit
+
+replace omnifoni/mnogateway => ../mnogateway
