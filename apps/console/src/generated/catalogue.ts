@@ -4,6 +4,111 @@
  */
 
 export interface paths {
+    "/fttx-accesses/{id}/configuration-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register an FTTx access line as a CMDB configuration item (admin-only) */
+        post: operations["catalogue_createFTTXConfigurationItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fttx-topology": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List FTTx configuration items and their parent links (admin-only) */
+        get: operations["catalogue_listFTTXTopology"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fttx-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List FTTx rate cards (admin-only) */
+        get: operations["catalogue_listFTTXRates"];
+        put?: never;
+        /** Create an FTTx rate card (admin-only) */
+        post: operations["catalogue_createFTTXRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fttx-accesses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List FTTx access lines (admin-only) */
+        get: operations["catalogue_listFTTXAccesses"];
+        put?: never;
+        /** Create an FTTx access line (admin-only) */
+        post: operations["catalogue_createFTTXAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fttx-accesses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one FTTx access line (admin-only) */
+        get: operations["catalogue_getFTTXAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change FTTx access status or profile (admin-only) */
+        patch: operations["catalogue_patchFTTXAccess"];
+        trace?: never;
+    };
+    "/fttx-accesses/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List FTTx access lifecycle events (admin-only) */
+        get: operations["catalogue_listFTTXAccessEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -1435,6 +1540,175 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        FTTXCICreateRequest: {
+            /**
+             * Format: uuid
+             * @description Optional FTTN/FTTC/FTTB element this access depends on
+             */
+            parent_ci_id?: string;
+            /** @enum {string} */
+            ci_type?: "service" | "resource" | "network" | "application" | "hardware" | "other";
+            /** @enum {string} */
+            relationship_type?: "depends_on" | "part_of" | "connected_to";
+        };
+        FTTXCIResponse: {
+            /** Format: uuid */
+            ci_id?: string;
+            /** Format: uuid */
+            relationship_id?: string;
+        };
+        FTTXTopologyEntry: {
+            /** Format: uuid */
+            ci_id?: string;
+            name?: string;
+            ci_type?: string;
+            status?: string;
+            fttx_type?: string;
+            circuit_id?: string;
+            fno_code?: string;
+            parent_ci_id?: string;
+        };
+        FTTXRateCard: {
+            /** Format: uuid */
+            rate_id?: string;
+            fttx_type?: components["schemas"]["FTTXType"];
+            speed_profile?: string;
+            /** Format: int64 */
+            monthly_rental_minor?: number;
+            /**
+             * Format: int64
+             * @description 0 means uncapped
+             */
+            data_cap_bytes?: number;
+            fup_throttle_kbps?: number;
+            /** Format: int64 */
+            installation_minor?: number;
+            /** Format: int64 */
+            activation_minor?: number;
+            wholesale_rate_minor?: string;
+            retail_rate_minor?: string;
+            /** Format: date-time */
+            effective_from?: string;
+            /** Format: date-time */
+            effective_to?: string;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        FTTXRateCardCreate: {
+            fttx_type: components["schemas"]["FTTXType"];
+            speed_profile?: string;
+            /** Format: int64 */
+            monthly_rental_minor: number;
+            /** Format: int64 */
+            data_cap_bytes?: number;
+            fup_throttle_kbps?: number;
+            /** Format: int64 */
+            installation_minor?: number;
+            /** Format: int64 */
+            activation_minor?: number;
+            wholesale_rate_minor: string;
+            retail_rate_minor: string;
+            /** Format: date-time */
+            effective_to?: string;
+        };
+        /** @enum {string} */
+        FTTXType: "ftth" | "fttp" | "fttb" | "fttc" | "fttn" | "ftta";
+        /** @enum {string} */
+        FTTXAccessStatus: "available" | "reserved" | "provisioning" | "active" | "suspended" | "ceased";
+        /** @enum {string} */
+        FTTXCoverageStatus: "covered" | "uncovered" | "unknown" | "planned";
+        FTTXAccess: {
+            /** Format: uuid */
+            access_id?: string;
+            /** Format: uuid */
+            tenant_id?: string;
+            account_id?: string;
+            /** Format: uuid */
+            service_id?: string;
+            fttx_type?: components["schemas"]["FTTXType"];
+            fno_code?: string;
+            circuit_id?: string;
+            ont_serial?: string;
+            cpe_serial?: string;
+            olt_port?: string;
+            splitter_port?: string;
+            cabinet_id?: string;
+            node_id?: string;
+            antenna_link_id?: string;
+            svlan?: number;
+            cvlan?: number;
+            pppoe_username?: string;
+            access_status?: components["schemas"]["FTTXAccessStatus"];
+            street_address?: string;
+            erf_or_stand?: string;
+            building_or_unit?: string;
+            coverage_status?: components["schemas"]["FTTXCoverageStatus"];
+            sla_tier?: string;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        FTTXAccessEvent: {
+            /** Format: int64 */
+            event_id?: number;
+            /** Format: uuid */
+            access_id?: string;
+            from_status?: string;
+            to_status?: string;
+            reason?: string;
+            actor?: string;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        FTTXAccessCreateRequest: {
+            /** Format: uuid */
+            tenant_id: string;
+            account_id?: string;
+            /** Format: uuid */
+            service_id?: string;
+            fttx_type: components["schemas"]["FTTXType"];
+            /** @description Short lowercase provider token */
+            fno_code: string;
+            circuit_id: string;
+            ont_serial?: string;
+            cpe_serial?: string;
+            olt_port?: string;
+            splitter_port?: string;
+            cabinet_id?: string;
+            node_id?: string;
+            antenna_link_id?: string;
+            svlan?: number;
+            cvlan?: number;
+            pppoe_username?: string;
+            street_address: string;
+            erf_or_stand?: string;
+            building_or_unit?: string;
+            coverage_status?: components["schemas"]["FTTXCoverageStatus"];
+            sla_tier?: string;
+        };
+        FTTXAccessPatchRequest: {
+            access_status?: components["schemas"]["FTTXAccessStatus"];
+            /** @description Empty clears the link */
+            service_id?: string;
+            account_id?: string;
+            ont_serial?: string;
+            cpe_serial?: string;
+            olt_port?: string;
+            splitter_port?: string;
+            cabinet_id?: string;
+            node_id?: string;
+            antenna_link_id?: string;
+            svlan?: number;
+            cvlan?: number;
+            pppoe_username?: string;
+            street_address?: string;
+            erf_or_stand?: string;
+            building_or_unit?: string;
+            coverage_status?: components["schemas"]["FTTXCoverageStatus"];
+            sla_tier?: string;
+            reason?: string;
+        };
         Error: {
             error: string;
         };
@@ -2839,6 +3113,285 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    catalogue_createFTTXConfigurationItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FTTXCICreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Configuration item already exists */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXCIResponse"];
+                };
+            };
+            /** @description Configuration item created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXCIResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_listFTTXTopology: {
+        parameters: {
+            query: {
+                tenant_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FTTx topology */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXTopologyEntry"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_listFTTXRates: {
+        parameters: {
+            query?: {
+                fttx_type?: components["schemas"]["FTTXType"];
+                speed_profile?: string;
+                active?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rate cards, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXRateCard"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_createFTTXRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FTTXRateCardCreate"];
+            };
+        };
+        responses: {
+            /** @description Rate card created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXRateCard"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_listFTTXAccesses: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                account_id?: string;
+                service_id?: string;
+                fttx_type?: components["schemas"]["FTTXType"];
+                access_status?: components["schemas"]["FTTXAccessStatus"];
+                fno_code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Access lines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXAccess"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_createFTTXAccess: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FTTXAccessCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Identical idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXAccess"];
+                };
+            };
+            /** @description Access line created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXAccess"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_getFTTXAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Access line */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXAccess"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_patchFTTXAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FTTXAccessPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated access line */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXAccess"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_listFTTXAccessEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXAccessEvent"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     catalogue_healthz: {
         parameters: {
             query?: never;

@@ -18,6 +18,7 @@ import { SbcPolicy } from "./pages/SbcPolicy";
 import { Operations } from "./pages/Operations";
 import { Inventory } from "./pages/Inventory";
 import { Mobile } from "./pages/Mobile";
+import { Fttx } from "./pages/Fttx";
 import { LegalHolds } from "./pages/LegalHolds";
 import { ResetPassword } from "./pages/ResetPassword";
 
@@ -45,6 +46,7 @@ const ROUTES: Route[] = [
   { id: "sbc", label: "SBC policy", icon: "shield", needsReport: false, adminOnly: true, render: () => <SbcPolicy /> },
   { id: "inventory", label: "Inventory", icon: "rows", needsReport: false, adminOnly: true, render: () => <Inventory /> },
   { id: "mobile", label: "Mobile", icon: "rows", needsReport: false, adminOnly: true, render: () => <Mobile /> },
+  { id: "fttx", label: "FTTx", icon: "route", needsReport: false, adminOnly: true, render: () => <Fttx /> },
   { id: "operations", label: "Operations", icon: "wrench", needsReport: false, adminOnly: true, render: () => <Operations /> },
   { id: "holds", label: "Legal holds", icon: "shield", needsReport: false, adminOnly: true, render: () => <LegalHolds /> },
   { id: "directory", label: "Directory", icon: "users", needsReport: false, render: () => <Directory /> },
@@ -188,11 +190,11 @@ export function App() {
               </button>
             ))}
 
-          {visible.some((r) => ["rates", "routes", "sbc", "inventory", "mobile"].includes(r.id)) ? (
+          {visible.some((r) => ["rates", "routes", "sbc", "inventory", "mobile", "fttx"].includes(r.id)) ? (
             <>
               <p className="rail-label">Network</p>
               {visible
-                .filter((r) => ["rates", "routes", "sbc", "inventory", "mobile"].includes(r.id))
+                .filter((r) => ["rates", "routes", "sbc", "inventory", "mobile", "fttx"].includes(r.id))
                 .map((item) => (
                   <button
                     key={item.id}

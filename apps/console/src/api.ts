@@ -814,3 +814,66 @@ export const billing = {
       `${BILLING}/mno-invoices${qs({ period })}`,
     ),
 };
+
+// --------------------------------------------------------------------- fttx
+// Fixed-access inventory, FNO gateway operations, rate cards and wholesale
+// reconciliation. Every route is admin-gated at the service.
+
+export type FTTXAccess = Catalogue["FTTXAccess"];
+export type FTTXAccessCreate = Catalogue["FTTXAccessCreateRequest"];
+export type FTTXAccessPatch = Catalogue["FTTXAccessPatchRequest"];
+export type FTTXAccessEvent = Catalogue["FTTXAccessEvent"];
+export type FTTXType = Catalogue["FTTXType"];
+export type FTTXAccessStatus = Catalogue["FTTXAccessStatus"];
+export type FTTXRateCard = Catalogue["FTTXRateCard"];
+export type FTTXRateCardCreate = Catalogue["FTTXRateCardCreate"];
+export type FNOAdapter = Mnogateway["FNOAdapter"];
+export type FNOOperation = Mnogateway["FNOOperation"];
+export type FNOOperationState = NonNullable<FNOOperation["state"]>;
+export type FNOOperationName = NonNullable<
+  Mnogateway["FNOOperationSubmitRequest"]["operation"]
+>;
+export type FNOInvoice = Billing["FNOInvoice"];
+export type FNOReconciliation = Billing["FNOReconciliation"];
+
+export const fttx = {
+  accesses: (params: Query = {}) =>
+    call<FTTXAccess[]>(`${CATALOGUE}/fttx-accesses${qs(params)}`),
+  access: (id: string) =>
+    call<FTTXAccess>(`${CATALOGUE}/fttx-accesses/${encodeURIComponent(id)}`),
+  createAccess: (body: FTTXAccessCreate, idempotencyKey: string) =>
+    call<FTTXAccess>(`${CATALOGUE}/fttx-accesses`, {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify(body),
+    }),
+  patchAccess: (id: string, body: FTTXAccessPatch) =>
+    call<FTTXAccess>(`${CATALOGUE}/fttx-accesses/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  accessEvents: (id: string) =>
+    call<FTTXAccessEvent[]>(
+      `${CATALOGUE}/fttx-accesses/${encodeURIComponent(id)}/events`,
+    ),
+  rates: (params: Query = {}) =>
+    call<FTTXRateCard[]>(`${CATALOGUE}/fttx-rates${qs(params)}`),
+  createRate: (body: FTTXRateCardCreate) =>
+    post<FTTXRateCard>(`${CATALOGUE}/fttx-rates`, body),
+
+  fnoAdapters: () =>
+    call<Mnogateway["FNOAdapterList"]>(`${MNOGATEWAY}/fno-adapters`),
+  fnoOperations: (params: Query = {}) =>
+    call<Mnogateway["FNOOperationList"]>(`${MNOGATEWAY}/fno-operations${qs(params)}`),
+  submitFNO: (body: Mnogateway["FNOOperationSubmitRequest"]) =>
+    post<Mnogateway["FNOOperationSubmitResponse"]>(`${MNOGATEWAY}/fno-operations`, body),
+
+  fnoInvoices: (period: string) =>
+    call<Billing["FNOInvoiceList"]>(`${BILLING}/fno-invoices${qs({ period })}`),
+  putFNOInvoice: (body: Billing["FNOInvoicePutRequest"]) =>
+    post<Billing["FNOInvoicePutResponse"]>(`${BILLING}/fno-invoices`, body),
+  fnoReconciliation: (period: string) =>
+    call<Billing["FNOReconciliationList"]>(
+      `${BILLING}/fno-reconciliation${qs({ period })}`,
+    ),
+};

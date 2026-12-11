@@ -11,6 +11,210 @@
   "security": [{ "bearerAuth": [] }],
   "tags": [{ "name": "mnogateway" }],
   "paths": {
+    "/fno-operations": {
+      "post": {
+        "operationId": "mnogateway_submitFNOOperation",
+        "tags": [
+          "mnogateway"
+        ],
+        "summary": "Submit a fixed-access FNO operation (admin-only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FNOOperationSubmitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Operation accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FNOOperationSubmitResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Identical idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FNOOperationSubmitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "mnogateway_listFNOOperations",
+        "tags": [
+          "mnogateway"
+        ],
+        "summary": "List fixed-access FNO operations (admin-only)",
+        "parameters": [
+          {
+            "name": "fno_code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "in_flight",
+                "awaiting_callback",
+                "succeeded",
+                "failed",
+                "dead"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operations newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FNOOperationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/fno-operations/{id}": {
+      "get": {
+        "operationId": "mnogateway_getFNOOperation",
+        "tags": [
+          "mnogateway"
+        ],
+        "summary": "Get one fixed-access FNO operation (admin-only)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FNOOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/fno-adapters": {
+      "get": {
+        "operationId": "mnogateway_listFNOAdapters",
+        "tags": [
+          "mnogateway"
+        ],
+        "summary": "List FNO adapters and circuit state (admin-only)",
+        "responses": {
+          "200": {
+            "description": "Configured FNO adapters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FNOAdapterList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "operationId": "mnogateway_health",
@@ -119,6 +323,156 @@
       "InternalError": { "description": "Server error", "content": { "text/plain": { "schema": { "type": "string" } } } }
     },
     "schemas": {
+    "FNOOperation": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fno_code": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "subject_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "in_flight",
+            "awaiting_callback",
+            "succeeded",
+            "failed",
+            "dead"
+          ]
+        },
+        "attempt_count": {
+          "type": "integer"
+        },
+        "external_ref": {
+          "type": "string"
+        },
+        "last_error": {
+          "type": "string"
+        },
+        "next_attempt_at_ms": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "created_at_ms": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "updated_at_ms": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "FNOOperationSubmitRequest": {
+      "type": "object",
+      "required": [
+        "fno_code",
+        "operation",
+        "idempotency_key"
+      ],
+      "properties": {
+        "fno_code": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "check_coverage",
+            "reserve_line",
+            "provision_service",
+            "modify_profile",
+            "suspend_service",
+            "resume_service",
+            "cease_service",
+            "query_diagnostics",
+            "ingest_usage_feed"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "subject_id": {
+          "type": "string",
+          "description": "Circuit id, service id or premises reference"
+        },
+        "payload_json": {
+          "type": "string",
+          "description": "Adapter-specific JSON object, encoded as a string"
+        }
+      }
+    },
+    "FNOOperationSubmitResponse": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "$ref": "#/components/schemas/FNOOperation"
+        },
+        "replayed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "FNOOperationList": {
+      "type": "object",
+      "properties": {
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/FNOOperation"
+          }
+        },
+        "next_cursor": {
+          "type": "string"
+        }
+      }
+    },
+    "FNOAdapter": {
+      "type": "object",
+      "properties": {
+        "fno_code": {
+          "type": "string"
+        },
+        "adapter_kind": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "circuit_state": {
+          "type": "string",
+          "enum": [
+            "closed",
+            "open",
+            "half_open"
+          ]
+        }
+      }
+    },
+    "FNOAdapterList": {
+      "type": "object",
+      "properties": {
+        "adapters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/FNOAdapter"
+          }
+        }
+      }
+    },
       "Operation": {
         "type": "object",
         "properties": {

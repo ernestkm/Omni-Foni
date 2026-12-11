@@ -88,6 +88,9 @@ func validateCases() []validateCase {
 		validateCase{"mobile data", mobile(&pb.CallCdr{ServiceType: "data", BytesUp: 10, BytesDown: 20, CarrierEventId: "evt-3"}), ""},
 		validateCase{"mobile data without volume", mobile(&pb.CallCdr{ServiceType: "data", CarrierEventId: "evt-4"}), "missing_data_volume"},
 		validateCase{"mobile data negative bytes", mobile(&pb.CallCdr{ServiceType: "data", BytesUp: -1, BytesDown: 20, CarrierEventId: "evt-5"}), "negative_bytes"},
+		validateCase{"fttx ipdr", mobile(&pb.CallCdr{ServiceType: "fttx", BytesUp: 10, BytesDown: 20, CarrierEventId: "evt-f1"}), ""},
+		validateCase{"fttx without volume", mobile(&pb.CallCdr{ServiceType: "fttx", CarrierEventId: "evt-f2"}), "missing_data_volume"},
+		validateCase{"fttx negative bytes", mobile(&pb.CallCdr{ServiceType: "fttx", BytesUp: -1, BytesDown: 20, CarrierEventId: "evt-f3"}), "negative_bytes"},
 		validateCase{"mobile unknown type", mobile(&pb.CallCdr{ServiceType: "fax"}), "unknown_service_type"},
 		validateCase{"carrier event without msisdn", &pb.CallCdr{CallId: "m2", AccountId: "a1", EndReason: "normal", CarrierEventId: "evt-6"}, "missing_msisdn"},
 	)

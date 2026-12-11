@@ -11,6 +11,133 @@
   "security": [{ "bearerAuth": [] }],
   "tags": [{ "name": "billing" }],
   "paths": {
+    "/fno-invoices": {
+      "post": {
+        "operationId": "billing_putFNOInvoice",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Record an FNO wholesale invoice summary (admin-only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FNOInvoicePutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FNOInvoicePutResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "billing_listFNOInvoices",
+        "tags": [
+          "billing"
+        ],
+        "summary": "List FNO invoice summaries for a period (admin-only)",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Summaries by FNO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FNOInvoiceList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/fno-reconciliation": {
+      "get": {
+        "operationId": "billing_fnoReconciliation",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Compare FNO invoices with settled wholesale totals (admin-only)",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per-FNO comparison with drift flags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FNOReconciliationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "operationId": "billing_health",
@@ -216,6 +343,117 @@
       "InternalError": { "description": "Server error", "content": { "text/plain": { "schema": { "type": "string" } } } }
     },
     "schemas": {
+    "FNOInvoice": {
+      "type": "object",
+      "properties": {
+        "invoice_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fno_code": {
+          "type": "string"
+        },
+        "period": {
+          "$ref": "#/components/schemas/Period"
+        },
+        "amount_minor": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "source": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "FNOInvoicePutRequest": {
+      "type": "object",
+      "required": [
+        "fno_code",
+        "period",
+        "amount_minor"
+      ],
+      "properties": {
+        "fno_code": {
+          "type": "string"
+        },
+        "period": {
+          "$ref": "#/components/schemas/Period"
+        },
+        "amount_minor": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string",
+          "description": "Defaults to manual"
+        }
+      }
+    },
+    "FNOInvoicePutResponse": {
+      "type": "object",
+      "properties": {
+        "invoice": {
+          "$ref": "#/components/schemas/FNOInvoice"
+        }
+      }
+    },
+    "FNOInvoiceList": {
+      "type": "object",
+      "properties": {
+        "invoices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/FNOInvoice"
+          }
+        }
+      }
+    },
+    "FNOReconciliation": {
+      "type": "object",
+      "properties": {
+        "fno_code": {
+          "type": "string"
+        },
+        "settled_minor": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "invoiced_minor": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "delta_minor": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "drift": {
+          "type": "boolean"
+        }
+      }
+    },
+    "FNOReconciliationList": {
+      "type": "object",
+      "properties": {
+        "period": {
+          "$ref": "#/components/schemas/Period"
+        },
+        "comparison": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/FNOReconciliation"
+          }
+        }
+      }
+    },
       "Period": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$", "description": "YYYY-MM in UTC" },
       "InvoiceLine": {
         "type": "object",

@@ -52,6 +52,9 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("GET /wholesale-totals", a.listWholesaleTotals)
 	mux.HandleFunc("POST /mno-invoices", a.putMNOWholesaleInvoice)
 	mux.HandleFunc("GET /mno-invoices", a.listMNOWholesaleInvoices)
+	mux.HandleFunc("POST /fno-invoices", a.putFNOInvoice)
+	mux.HandleFunc("GET /fno-invoices", a.listFNOInvoices)
+	mux.HandleFunc("GET /fno-reconciliation", a.fnoReconciliation)
 	return mux
 }
 
@@ -94,6 +97,12 @@ func (a *httpAPI) authorize(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	return true
+}
+
+func writeJSONPB(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 func writePB(w http.ResponseWriter, code int, msg proto.Message) {

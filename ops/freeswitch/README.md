@@ -35,13 +35,47 @@ answers `404 No Route`, so a misconfigured trunk fails closed.
 | `FREESWITCH_CARRIER_REGISTER` | `false` | Register the gateway with the carrier |
 | `FREESWITCH_CODECS` | `PCMU,PCMA,G722,OPUS` | Codec preference list for both directions; unknown codecs fail the boot |
 | `FREESWITCH_CARRIER_CODECS` | empty (inherit) | Codec list forced on the carrier bridge via `absolute_codec_string` |
+| `FREESWITCH_MAX_SESSIONS` | `100` | Switch-core session cap, rendered into `switch.conf.xml`; defaults to the published RTP capacity |
+| `FREESWITCH_SESSIONS_PER_SECOND` | `30` | Call-setup admission rate, rendered into `switch.conf.xml` |
 
 ## Ports
 
 - `5080/udp` SIP, private `sip` network only (never published).
 - `5081` TLS SIP, disabled.
 - `8021` Event Socket, bound to `127.0.0.1` inside the container.
-- `16384-16484/udp` RTP, published on the host (101 ports ≈ 50 calls).
+- `16384-16484/udp` RTP, published on the host. A bridged call holds one
+  RTP and one RTCP port on each of its two legs, so 101 ports is about 25
+  concurrent bridged calls (the `FREESWITCH_MAX_SESSIONS=100` default is two
+  SIP sessions per call).
+
+## Capacity and transcoding policy
+
+Three numbers bound media, and they must move together:
+
+| Knob | Default | Bounds |
+| --- | --- | --- |
+| RTP port range (`16384-16484/udp`) | 101 ports | ~25 bridged calls (4 ports each) |
+| `FREESWITCH_MAX_SESSIONS` | 100 | SIP sessions, 2 per bridged call |
+| `FREESWITCH_SESSIONS_PER_SECOND` | 30 | New sessions admitted per second |
+
+Raising the session cap without widening the RTP range only moves the failure
+from a clean SIP rejection to calls with no media ports. Widen the published
+range (compose `ports`, host firewall, cloud security group) first, then raise
+`FREESWITCH_MAX_SESSIONS` to twice the new call capacity.
+
+Transcoding is the CPU hot spot: when the two legs negotiate different codecs,
+FreeSWITCH decodes and re-encodes every packet. The policy is:
+
+- Keep G.711 (PCMU/PCMA) as the common denominator end to end; it is the
+  cheapest path and needs no DSP.
+- Put only codecs the carrier actually offers in `FREESWITCH_CARRIER_CODECS`,
+  and keep it a subset of `FREESWITCH_CODECS`. A carrier list that forces
+  G.729/AMR/OPUS-to-G.711 conversion on every call limits the box far below the
+  port-derived capacity.
+- G722 is narrow-band-signalling wideband codec; bridging G722 to G711 still
+  transcodes. Prefer matching the endpoints' negotiated codec when possible.
+- The codec lists are validated at boot; an unknown name fails the container
+  instead of silently negotiating something unintended.
 
 ## Files
 

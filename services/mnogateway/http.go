@@ -33,13 +33,17 @@ type identityMe struct {
 
 type httpAPI struct {
 	server       *gatewayServer
+	fno          *fnoRegistry
+	breakers     *breakerSet
 	identityBase string
 	client       *http.Client
 }
 
-func NewHTTPHandler(pool *pgxpool.Pool, registry *adapterRegistry, breakers *breakerSet, identityBase string) http.Handler {
+func NewHTTPHandler(pool *pgxpool.Pool, registry *adapterRegistry, fno *fnoRegistry, breakers *breakerSet, identityBase string) http.Handler {
 	a := &httpAPI{
 		server:       &gatewayServer{pool: pool, registry: registry, breakers: breakers},
+		fno:          fno,
+		breakers:     breakers,
 		identityBase: strings.TrimRight(identityBase, "/"),
 		client:       &http.Client{Timeout: 5 * time.Second},
 	}
@@ -49,6 +53,10 @@ func NewHTTPHandler(pool *pgxpool.Pool, registry *adapterRegistry, breakers *bre
 	mux.HandleFunc("POST /operations", a.submitOperation)
 	mux.HandleFunc("GET /operations/{id}", a.getOperation)
 	mux.HandleFunc("GET /adapters", a.listAdapters)
+	mux.HandleFunc("POST /fno-operations", a.submitFNOOperation)
+	mux.HandleFunc("GET /fno-operations", a.listFNOOperations)
+	mux.HandleFunc("GET /fno-operations/{id}", a.getFNOOperation)
+	mux.HandleFunc("GET /fno-adapters", a.listFNOAdapters)
 	return mux
 }
 

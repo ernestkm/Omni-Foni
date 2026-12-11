@@ -87,7 +87,7 @@ func todWindow(at time.Time) string {
 	return "off_peak"
 }
 
-var serviceRateTypes = map[string]bool{"voice": true, "sms": true, "data": true, "vas": true}
+var serviceRateTypes = map[string]bool{"voice": true, "sms": true, "data": true, "vas": true, "fttx": true}
 var serviceRateUnits = map[string]bool{"second": true, "message": true, "kilobyte": true, "event": true}
 var serviceRateZones = map[string]bool{"any": true, "on_net": true, "off_net": true, "national": true, "international": true, "roaming": true}
 var serviceRateWindows = map[string]bool{"any": true, "peak": true, "off_peak": true}

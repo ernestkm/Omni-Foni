@@ -4,6 +4,10 @@ cd "$(dirname "$0")/.."
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 
+# Host port of the reports HTTP facade (the dev stack may remap it when the
+# production project owns 50062).
+reports_http="${REPORTS_HTTP:-http://localhost:50062}"
+
 for c in postgres valkey kafka clickhouse jaeger; do
   h=$(docker inspect --format '{{.State.Health.Status}}' "omni-fon-$c-1" 2>/dev/null || echo missing)
   [ "$h" = "healthy" ] || fail "$c not healthy ($h)"
@@ -14,14 +18,14 @@ docker exec omni-fon-postgres-1 psql -U postgres -At -c "SELECT 1 FROM pg_databa
 
 docker exec omni-fon-postgres-1 psql -U postgres -At -c "SELECT 1 FROM pg_database WHERE datname='notifications'" | grep -q 1 || docker exec omni-fon-postgres-1 createdb -U postgres notifications
 
-dbs=$(docker exec omni-fon-postgres-1 psql -U postgres -At -c "SELECT count(*) FROM pg_database WHERE datistemplate=false AND datname IN ('identity','catalogue','charging','billing','payments','routing','sbc','fraud','mediation','reports_sched','notifications')")
-[ "$dbs" = "11" ] || fail "expected 11 context databases, got $dbs"
+dbs=$(docker exec omni-fon-postgres-1 psql -U postgres -At -c "SELECT count(*) FROM pg_database WHERE datistemplate=false AND datname IN ('identity','catalogue','charging','billing','payments','routing','sbc','fraud','mediation','reports_sched','notifications','mnogateway')")
+[ "$dbs" = "12" ] || fail "expected 12 context databases, got $dbs"
 
 docker exec omni-fon-valkey-1 valkey-cli ping | grep -q PONG || fail "valkey"
 curl -fsS http://localhost:8123/ping >/dev/null || fail "clickhouse"
 docker exec omni-fon-kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1 || fail "kafka"
 
-for s in charging switching mediation billing payments identity routing sbc fraud reconciliation reports notifications mailpit kamailio rtpengine rtpengine-2 sipedge sipuas; do
+for s in charging switching mediation billing payments identity routing sbc fraud reconciliation reports notifications mnogateway mailpit kamailio rtpengine rtpengine-2 sipedge sipuas; do
   st=$(docker inspect --format '{{.State.Status}}' "omni-fon-$s-1" 2>/dev/null || echo missing)
   [ "$st" = "running" ] || fail "$s not running ($st)"
   echo "ok: $s running"
@@ -47,7 +51,7 @@ docker exec omni-fon-postgres-1 psql -U postgres -d fraud -qAt -c "INSERT INTO f
 docker exec omni-fon-postgres-1 psql -U postgres -d fraud -qAt -c "INSERT INTO risk_prefixes(prefix,weight) VALUES ('900',30) ON CONFLICT (prefix) DO UPDATE SET weight=EXCLUDED.weight" >/dev/null
 docker exec omni-fon-postgres-1 psql -U postgres -d identity -qAt -c "INSERT INTO accounts(account_id,tenant_id,created_by) VALUES ('acc-smoke-live','$tid','$uid') ON CONFLICT (account_id) DO UPDATE SET tenant_id=EXCLUDED.tenant_id, created_by=EXCLUDED.created_by" >/dev/null
 docker exec omni-fon-postgres-1 psql -U postgres -d identity -qAt -c "INSERT INTO accounts(account_id,tenant_id,created_by) VALUES ('acc-sip-smoke','$tid','$uid') ON CONFLICT (account_id) DO UPDATE SET tenant_id=EXCLUDED.tenant_id, created_by=EXCLUDED.created_by" >/dev/null
-csv=$(curl -fsS -H 'Authorization: Bearer tok-smoke' "http://localhost:50062/reports/cdrs?from=2026-01-01&to=2026-01-02&tenant_id=$tid&format=csv")
+csv=$(curl -fsS -H 'Authorization: Bearer tok-smoke' "$reports_http/reports/cdrs?from=2026-01-01&to=2026-01-02&tenant_id=$tid&format=csv")
 hdr=${csv%%$'\n'*}
 [ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing,answer_state,answered_at_ms,pdd_ms,acd_seconds" ] || fail "reports csv"
 echo "ok: reports csv"
@@ -65,6 +69,24 @@ docker exec omni-fon-postgres-1 psql -U postgres -d identity -qAt -c \
   "SELECT count(*) FROM tenants WHERE name='$mvne_name' AND tenant_class='mvno'" | grep -qx 1 || fail "mvne tenant not created"
 echo "ok: mvne"
 
+# FTTx: create an access line and an FNO operation through the catalogue and
+# mnogateway HTTP facades (both reached inside the compose network), then a
+# rate card. The seeded admin session is the same one used for MVNE.
+fttx_tag="fttx-$(date +%s%N)"
+fttx_body="{\"tenant_id\":\"$tid\",\"fttx_type\":\"ftth\",\"fno_code\":\"openserve\",\"circuit_id\":\"$fttx_tag\",\"street_address\":\"1 Smoke Street\",\"ont_serial\":\"ONT-$fttx_tag\"}"
+fttx_out=$(docker exec omni-fon-kamailio-1 wget -qO-   --header="Authorization: Bearer tok-smoke" --header="Idempotency-Key: $fttx_tag"   --post-data="$fttx_body" http://catalogue:50065/fttx-accesses 2>&1) || fail "fttx create"
+fttx_id=$(echo "$fttx_out" | sed -n 's/.*"access_id":"\([^"]*\)".*/\1/p')
+[ -n "$fttx_id" ] || fail "fttx create: $fttx_out"
+docker exec omni-fon-kamailio-1 wget -qO-   --header="Authorization: Bearer tok-smoke" "http://catalogue:50065/fttx-accesses?fttx_type=ftth" \
+  | grep -q "$fttx_tag" || fail "fttx list"
+fno_body="{\"fno_code\":\"openserve\",\"operation\":\"check_coverage\",\"idempotency_key\":\"$fttx_tag\",\"subject_id\":\"$fttx_tag\",\"payload_json\":\"{}\"}"
+docker exec omni-fon-kamailio-1 wget -qO-   --header="Authorization: Bearer tok-smoke" --post-data="$fno_body" \
+  http://mnogateway:50074/fno-operations | grep -q '"request_id"' || fail "fno operation"
+docker exec omni-fon-kamailio-1 wget -qO-   --header="Authorization: Bearer tok-smoke" \
+  --post-data='{"fttx_type":"ftth","speed_profile":"smoke","monthly_rental_minor":1000,"wholesale_rate_minor":"1","retail_rate_minor":"2"}' \
+  http://catalogue:50065/fttx-rates | grep -q '"rate_id"' || fail "fttx rate card"
+echo "ok: fttx"
+
 (cd services/reconciliation && go run ./cmd/smokerecon) || fail "reconciliation probe"
 (cd services/reports && go run ./cmd/smokereports) || fail "reports probe"
 (cd services/reports && go run ./cmd/smokelive) || fail "live calls probe"
@@ -81,9 +103,13 @@ echo "ok: mvne"
 #             sees for host traffic, so SIPEDGE_TRUNK_ACCOUNTS must map it.
 nets() { docker inspect "$1" --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{"\n"}}{{end}}'; }
 sip_net=""
+fallback_net=""
 for n in $(nets omni-fon-kamailio-1); do
-  if nets omni-fon-sipedge-1 | grep -Fxq "$n"; then sip_net=$n; break; fi
+  nets omni-fon-sipedge-1 | grep -Fxq "$n" || continue
+  [ -n "$fallback_net" ] || fallback_net=$n
+  case "$n" in *sip*) sip_net=$n; break ;; esac
 done
+[ -n "$sip_net" ] || sip_net=$fallback_net
 [ -n "$sip_net" ] || fail "kamailio and sipedge share no docker network"
 sip_ip=$(docker inspect omni-fon-kamailio-1 --format '{{range $k, $v := .NetworkSettings.Networks}}{{if eq $k "'"$sip_net"'"}}{{$v.IPAddress}}{{end}}{{end}}')
 sip_gw=$(docker inspect omni-fon-kamailio-1 --format '{{range $k, $v := .NetworkSettings.Networks}}{{if eq $k "'"$sip_net"'"}}{{$v.Gateway}}{{end}}{{end}}')
@@ -174,8 +200,8 @@ echo "ok: qos historical unknown cdr"
 # gRPC, HTTP JSON and CSV must agree on the same account/window. The window
 # spans the smoke calls and the day-old legacy row, so all three states count.
 (cd services/reports && REPORTS_ADDR=localhost:50061 SMOKE_QOS_FROM="$qos_from" SMOKE_QOS_TO="$qos_to" SMOKE_QOS_ACCOUNT=acc-sip-smoke go run ./cmd/smokeqos >/tmp/qos-grpc.txt) || fail "qos grpc probe"
-curl -fsS -H 'Authorization: Bearer tok-smoke' "http://localhost:50062/reports/qos?from=$qos_from&to=$qos_to&tenant_id=$tid&account_id=acc-sip-smoke&group_by=account" -o /tmp/qos-http.json || fail "qos http probe"
-curl -fsS -H 'Authorization: Bearer tok-smoke' "http://localhost:50062/reports/qos?from=$qos_from&to=$qos_to&tenant_id=$tid&account_id=acc-sip-smoke&group_by=account&format=csv" -o /tmp/qos.csv || fail "qos csv probe"
+curl -fsS -H 'Authorization: Bearer tok-smoke' "$reports_http/reports/qos?from=$qos_from&to=$qos_to&tenant_id=$tid&account_id=acc-sip-smoke&group_by=account" -o /tmp/qos-http.json || fail "qos http probe"
+curl -fsS -H 'Authorization: Bearer tok-smoke' "$reports_http/reports/qos?from=$qos_from&to=$qos_to&tenant_id=$tid&account_id=acc-sip-smoke&group_by=account&format=csv" -o /tmp/qos.csv || fail "qos csv probe"
 python3 - /tmp/qos-grpc.txt /tmp/qos-http.json /tmp/qos.csv <<'PY' || fail "qos grpc/http/csv disagree"
 import csv, json, sys
 g = dict(kv.split("=", 1) for kv in open(sys.argv[1]).read().split())
@@ -214,16 +240,16 @@ curl -fsS -X DELETE http://localhost:8025/api/v1/messages >/dev/null || fail "ma
 
 sched=$(curl -fsS -X POST -H 'Authorization: Bearer tok-smoke' -H 'Content-Type: application/json' \
   -d '{"report_kind":"cdrs","window_kind":"previous_month","frequency":"daily","at_hour":0,"at_minute":0}' \
-  "http://localhost:50062/scheduled-reports?tenant_id=$tid")
+  "$reports_http/scheduled-reports?tenant_id=$tid")
 sid=$(echo "$sched" | sed -E 's/.*"schedule_id":"([^"]+)".*/\1/')
 [ -n "$sid" ] || fail "scheduled report create"
 code=$(curl -sS -o /tmp/sched-run.json -w '%{http_code}' -X POST -H 'Authorization: Bearer tok-smoke' \
-  "http://localhost:50062/scheduled-reports/$sid/run?tenant_id=$tid")
+  "$reports_http/scheduled-reports/$sid/run?tenant_id=$tid")
 [ "$code" = "202" ] || fail "scheduled report run ($code)"
 aid=$(sed -E 's/.*"artifact_id":"([^"]+)".*/\1/' /tmp/sched-run.json)
 [ -n "$aid" ] || fail "scheduled report artifact"
 curl -fsS -D /tmp/sched-hdr.txt -o /tmp/sched.csv -H 'Authorization: Bearer tok-smoke' \
-  "http://localhost:50062/scheduled-reports/$sid/artifacts/$aid/download?tenant_id=$tid" || fail "scheduled report download"
+  "$reports_http/scheduled-reports/$sid/artifacts/$aid/download?tenant_id=$tid" || fail "scheduled report download"
 hdr=$(head -n 1 /tmp/sched.csv)
 [ "$hdr" = "call_id,account_id,destination,cli,started_at_ms,ended_at_ms,charged_seconds,end_reason,trunk_id,rate_per_sec,amount_minor,rate_missing,answer_state,answered_at_ms,pdd_ms,acd_seconds" ] || fail "scheduled report csv"
 grep -qi '^content-disposition: attachment' /tmp/sched-hdr.txt || fail "scheduled report headers"
@@ -238,7 +264,7 @@ done
 [ -n "$mid" ] || fail "notification email missing"
 msg=$(curl -fsS "http://localhost:8025/api/v1/message/$mid")
 msg=$(printf '%s' "$msg" | sed 's/\\u0026/\&/g')
-link=$(printf '%s' "$msg" | grep -oE 'http://localhost:50062/scheduled-reports/[^"\\ ]+/download\?[^"\\ ]+' | head -n1 || true)
+link=$(printf '%s' "$msg" | grep -oE 'https?://[^/]+/scheduled-reports/[^"\\ ]+/download\?[^"\\ ]+' | head -n1 || true)
 [ -n "$link" ] || fail "notification link missing"
 curl -fsS "$link" -o /tmp/notified.csv || fail "notification link download"
 hdr=$(head -n 1 /tmp/notified.csv)
@@ -249,16 +275,16 @@ echo "ok: notification email"
 curl -fsS -X DELETE http://localhost:8025/api/v1/messages >/dev/null || fail "mailpit reset (qos)"
 qos_sched=$(curl -fsS -X POST -H 'Authorization: Bearer tok-smoke' -H 'Content-Type: application/json' \
   -d '{"report_kind":"qos","group_by":"account","window_kind":"last_day","frequency":"daily","at_hour":0,"at_minute":0,"account_ids":["acc-sip-smoke"]}' \
-  "http://localhost:50062/scheduled-reports?tenant_id=$tid")
+  "$reports_http/scheduled-reports?tenant_id=$tid")
 qid=$(echo "$qos_sched" | sed -E 's/.*"schedule_id":"([^"]+)".*/\1/')
 [ -n "$qid" ] || fail "scheduled qos create"
 code=$(curl -sS -o /tmp/qos-sched-run.json -w '%{http_code}' -X POST -H 'Authorization: Bearer tok-smoke' \
-  "http://localhost:50062/scheduled-reports/$qid/run?tenant_id=$tid")
+  "$reports_http/scheduled-reports/$qid/run?tenant_id=$tid")
 [ "$code" = "202" ] || fail "scheduled qos run ($code)"
 qaid=$(sed -E 's/.*"artifact_id":"([^"]+)".*/\1/' /tmp/qos-sched-run.json)
 [ -n "$qaid" ] || fail "scheduled qos artifact"
 curl -fsS -o /tmp/qos-sched.csv -H 'Authorization: Bearer tok-smoke' \
-  "http://localhost:50062/scheduled-reports/$qid/artifacts/$qaid/download?tenant_id=$tid" || fail "scheduled qos download"
+  "$reports_http/scheduled-reports/$qid/artifacts/$qaid/download?tenant_id=$tid" || fail "scheduled qos download"
 hdr=$(head -n 1 /tmp/qos-sched.csv)
 [ "$hdr" = "key,attempts,answered_calls,unanswered_calls,unknown_calls,known_attempts,asr,acd_seconds,pdd_avg_ms,pdd_p95_ms,status,breaches,insufficient,target_asr,target_acd_min_seconds,target_pdd_p95_max_ms" ] || fail "scheduled qos csv header"
 grep -q '^TOTAL,' /tmp/qos-sched.csv || fail "scheduled qos TOTAL row"
@@ -273,7 +299,7 @@ done
 [ -n "$qmid" ] || fail "qos notification email missing"
 qmsg=$(curl -fsS "http://localhost:8025/api/v1/message/$qmid")
 qmsg=$(printf '%s' "$qmsg" | sed 's/\\u0026/\&/g')
-qlink=$(printf '%s' "$qmsg" | grep -oE 'http://localhost:50062/scheduled-reports/[^"\\ ]+/download\?[^"\\ ]+' | head -n1 || true)
+qlink=$(printf '%s' "$qmsg" | grep -oE 'https?://[^/]+/scheduled-reports/[^"\\ ]+/download\?[^"\\ ]+' | head -n1 || true)
 [ -n "$qlink" ] || fail "qos notification link missing"
 curl -fsS "$qlink" -o /tmp/qos-notified.csv || fail "qos notification link download"
 hdr=$(head -n 1 /tmp/qos-notified.csv)

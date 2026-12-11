@@ -21,7 +21,7 @@ func unitFor(serviceType string) (unit, bucketType string) {
 	switch serviceType {
 	case "sms":
 		return "message", "sms_units"
-	case "data":
+	case "data", "fttx":
 		return "kilobyte", "data_bytes"
 	case "vas":
 		return "event", ""

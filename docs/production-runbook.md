@@ -145,9 +145,16 @@ FREESWITCH_DEFAULT_PASSWORD=<random>          # directory password
 FREESWITCH_ESL_PASSWORD=<random>              # event socket, loopback only
 ```
 
-RTP is published on UDP 16384-16484 (101 ports ≈ 50 concurrent calls). Open
-that range in the host firewall and in any cloud security group. See
-`ops/freeswitch/README.md` for the full variable and port list.
+RTP is published on UDP 16384-16484 (101 ports, about 25 bridged calls at four
+ports each). Open that range in the host firewall and in any cloud security
+group. The session guardrail is `FREESWITCH_MAX_SESSIONS` (default 100 sessions
+= two per call) with `FREESWITCH_SESSIONS_PER_SECOND` (default 30); widen the
+RTP range before raising the cap, and keep the carrier codec list a subset of
+the negotiated codecs to avoid per-packet transcoding. See
+`ops/freeswitch/README.md` for the capacity and transcoding policy and the full
+variable list. The media relays reclaim silent streams after
+`RTPENGINE_TIMEOUT` (default 60 s); `ops/rtpengine/README.md` documents the
+failover boundaries.
 
 ### Reusing a development volume
 
@@ -273,15 +280,16 @@ pinned per release yet — record `git rev-parse HEAD` with each deployment.
 
 ## Known gaps (be honest with the operator)
 
-- **Single FreeSWITCH, no transcoding policy.** FreeSWITCH anchors media and
-  bridges to one carrier gateway. It runs as a single instance with no HA, no
-  codec-transcoding policy and no registrations; calls fail closed when the
-  carrier gateway is unset. See `ops/freeswitch/README.md`.
+- **Single FreeSWITCH.** It anchors media and bridges to one carrier gateway
+  with no HA and no registrations; calls fail closed when the carrier gateway
+  is unset. Codec choice and session capacity are now bounded by policy
+  (`FREESWITCH_MAX_SESSIONS`, RTP range), but there is no automatic transcoding
+  offload. See `ops/freeswitch/README.md`.
 - **SIP transport only.** Kamailio terminates 5060; TLS/SIPS and registrations
   are not configured.
-- **Notifications are plain SMTP.** `net/smtp` with no STARTTLS/auth; use an
-  internal relay that trusts this network. Extend `services/notifications`
-  before pointing at an authenticated provider.
+- **Notifications SMTP.** `net/smtp` upgrades opportunistically with STARTTLS
+  and authenticates with PLAIN when credentials are set; a relay that offers
+  neither works only on a trusted internal network.
 - **Single host.** No HA, no broker replication, no cross-host DR. Kafka,
   ClickHouse and Postgres run with single-node settings.
 - **gVisor hardening is opt-in** (`make up-gvisor`) and must be validated on a

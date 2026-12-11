@@ -24,6 +24,12 @@ xml_escape() {
 : "${FREESWITCH_CARRIER_REGISTER:=false}"
 : "${FREESWITCH_CODECS:=PCMU,PCMA,G722,OPUS}"
 : "${FREESWITCH_CARRIER_CODECS:=}"
+# Media capacity guardrail. One bridged call holds two SIP sessions (one per
+# leg) and four RTP/RTCP ports; the default matches the 101-port range
+# published in compose. Raising it without widening the port range lets
+# FreeSWITCH accept calls it has no media ports for.
+: "${FREESWITCH_MAX_SESSIONS:=100}"
+: "${FREESWITCH_SESSIONS_PER_SECOND:=30}"
 
 # The media image supports these; an unknown or empty list fails the boot
 # instead of silently negotiating a codec nobody meant to allow.
@@ -49,6 +55,15 @@ if [ -n "$FREESWITCH_CARRIER_CODECS" ] && ! valid_codecs "$FREESWITCH_CARRIER_CO
   exit 1
 fi
 
+case "$FREESWITCH_MAX_SESSIONS" in
+  ''|*[!0-9]*) echo "FREESWITCH_MAX_SESSIONS must be a positive integer" >&2; exit 1 ;;
+esac
+[ "$FREESWITCH_MAX_SESSIONS" -gt 0 ] || { echo "FREESWITCH_MAX_SESSIONS must be a positive integer" >&2; exit 1; }
+case "$FREESWITCH_SESSIONS_PER_SECOND" in
+  ''|*[!0-9]*) echo "FREESWITCH_SESSIONS_PER_SECOND must be a positive integer" >&2; exit 1 ;;
+esac
+[ "$FREESWITCH_SESSIONS_PER_SECOND" -gt 0 ] || { echo "FREESWITCH_SESSIONS_PER_SECOND must be a positive integer" >&2; exit 1; }
+
 case "$FREESWITCH_CARRIER_REGISTER" in
   true|false) ;;
   *) echo "FREESWITCH_CARRIER_REGISTER must be true or false" >&2; exit 1 ;;
@@ -56,6 +71,9 @@ esac
 
 mkdir -p "$CONF" "$CONF/dialplan/public" /var/log/freeswitch /var/run/freeswitch
 cp -a "$TMPL"/. "$CONF"/
+# Apply the capacity guardrail to the switch core config.
+sed -i -E "s/(name=\"max-sessions\" value=\")[0-9]+/\1$FREESWITCH_MAX_SESSIONS/; s/(name=\"sessions-per-second\" value=\")[0-9]+/\1$FREESWITCH_SESSIONS_PER_SECOND/" \
+  "$CONF/autoload_configs/switch.conf.xml"
 
 {
   printf '<include>\n'

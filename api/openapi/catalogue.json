@@ -28,6 +28,522 @@
     }
   ],
   "paths": {
+    "/fttx-accesses/{id}/configuration-item": {
+      "post": {
+        "operationId": "catalogue_createFTTXConfigurationItem",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Register an FTTx access line as a CMDB configuration item (admin-only)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FTTXCICreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Configuration item created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FTTXCIResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Configuration item already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FTTXCIResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/fttx-topology": {
+      "get": {
+        "operationId": "catalogue_listFTTXTopology",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "List FTTx configuration items and their parent links (admin-only)",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FTTx topology",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FTTXTopologyEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/fttx-rates": {
+      "get": {
+        "operationId": "catalogue_listFTTXRates",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "List FTTx rate cards (admin-only)",
+        "parameters": [
+          {
+            "name": "fttx_type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FTTXType"
+            }
+          },
+          {
+            "name": "speed_profile",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rate cards, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FTTXRateCard"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "catalogue_createFTTXRate",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Create an FTTx rate card (admin-only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FTTXRateCardCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Rate card created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FTTXRateCard"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/fttx-accesses": {
+      "post": {
+        "operationId": "catalogue_createFTTXAccess",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Create an FTTx access line (admin-only)",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FTTXAccessCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Access line created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FTTXAccess"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Identical idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FTTXAccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listFTTXAccesses",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "List FTTx access lines (admin-only)",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fttx_type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FTTXType"
+            }
+          },
+          {
+            "name": "access_status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FTTXAccessStatus"
+            }
+          },
+          {
+            "name": "fno_code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Access lines",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FTTXAccess"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/fttx-accesses/{id}": {
+      "get": {
+        "operationId": "catalogue_getFTTXAccess",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Get one FTTx access line (admin-only)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Access line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FTTXAccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchFTTXAccess",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Change FTTx access status or profile (admin-only)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FTTXAccessPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated access line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FTTXAccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/fttx-accesses/{id}/events": {
+      "get": {
+        "operationId": "catalogue_listFTTXAccessEvents",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "List FTTx access lifecycle events (admin-only)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FTTXAccessEvent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "operationId": "catalogue_healthz",
@@ -7013,6 +7529,476 @@
       }
     },
     "schemas": {
+    "FTTXCICreateRequest": {
+      "type": "object",
+      "properties": {
+        "parent_ci_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Optional FTTN/FTTC/FTTB element this access depends on"
+        },
+        "ci_type": {
+          "type": "string",
+          "enum": [
+            "service",
+            "resource",
+            "network",
+            "application",
+            "hardware",
+            "other"
+          ]
+        },
+        "relationship_type": {
+          "type": "string",
+          "enum": [
+            "depends_on",
+            "part_of",
+            "connected_to"
+          ]
+        }
+      }
+    },
+    "FTTXCIResponse": {
+      "type": "object",
+      "properties": {
+        "ci_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "relationship_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "FTTXTopologyEntry": {
+      "type": "object",
+      "properties": {
+        "ci_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "ci_type": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "fttx_type": {
+          "type": "string"
+        },
+        "circuit_id": {
+          "type": "string"
+        },
+        "fno_code": {
+          "type": "string"
+        },
+        "parent_ci_id": {
+          "type": "string"
+        }
+      }
+    },
+    "FTTXRateCard": {
+      "type": "object",
+      "properties": {
+        "rate_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fttx_type": {
+          "$ref": "#/components/schemas/FTTXType"
+        },
+        "speed_profile": {
+          "type": "string"
+        },
+        "monthly_rental_minor": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "data_cap_bytes": {
+          "type": "integer",
+          "format": "int64",
+          "description": "0 means uncapped"
+        },
+        "fup_throttle_kbps": {
+          "type": "integer"
+        },
+        "installation_minor": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "activation_minor": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "wholesale_rate_minor": {
+          "type": "string"
+        },
+        "retail_rate_minor": {
+          "type": "string"
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effective_to": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "FTTXRateCardCreate": {
+      "type": "object",
+      "required": [
+        "fttx_type",
+        "monthly_rental_minor",
+        "wholesale_rate_minor",
+        "retail_rate_minor"
+      ],
+      "properties": {
+        "fttx_type": {
+          "$ref": "#/components/schemas/FTTXType"
+        },
+        "speed_profile": {
+          "type": "string"
+        },
+        "monthly_rental_minor": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "data_cap_bytes": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "fup_throttle_kbps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "installation_minor": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "activation_minor": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "wholesale_rate_minor": {
+          "type": "string"
+        },
+        "retail_rate_minor": {
+          "type": "string"
+        },
+        "effective_to": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "FTTXType": {
+      "type": "string",
+      "enum": [
+        "ftth",
+        "fttp",
+        "fttb",
+        "fttc",
+        "fttn",
+        "ftta"
+      ]
+    },
+    "FTTXAccessStatus": {
+      "type": "string",
+      "enum": [
+        "available",
+        "reserved",
+        "provisioning",
+        "active",
+        "suspended",
+        "ceased"
+      ]
+    },
+    "FTTXCoverageStatus": {
+      "type": "string",
+      "enum": [
+        "covered",
+        "uncovered",
+        "unknown",
+        "planned"
+      ]
+    },
+    "FTTXAccess": {
+      "type": "object",
+      "properties": {
+        "access_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tenant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "service_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fttx_type": {
+          "$ref": "#/components/schemas/FTTXType"
+        },
+        "fno_code": {
+          "type": "string"
+        },
+        "circuit_id": {
+          "type": "string"
+        },
+        "ont_serial": {
+          "type": "string"
+        },
+        "cpe_serial": {
+          "type": "string"
+        },
+        "olt_port": {
+          "type": "string"
+        },
+        "splitter_port": {
+          "type": "string"
+        },
+        "cabinet_id": {
+          "type": "string"
+        },
+        "node_id": {
+          "type": "string"
+        },
+        "antenna_link_id": {
+          "type": "string"
+        },
+        "svlan": {
+          "type": "integer"
+        },
+        "cvlan": {
+          "type": "integer"
+        },
+        "pppoe_username": {
+          "type": "string"
+        },
+        "access_status": {
+          "$ref": "#/components/schemas/FTTXAccessStatus"
+        },
+        "street_address": {
+          "type": "string"
+        },
+        "erf_or_stand": {
+          "type": "string"
+        },
+        "building_or_unit": {
+          "type": "string"
+        },
+        "coverage_status": {
+          "$ref": "#/components/schemas/FTTXCoverageStatus"
+        },
+        "sla_tier": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "FTTXAccessEvent": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "access_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "from_status": {
+          "type": "string"
+        },
+        "to_status": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "FTTXAccessCreateRequest": {
+      "type": "object",
+      "required": [
+        "tenant_id",
+        "fttx_type",
+        "fno_code",
+        "circuit_id",
+        "street_address"
+      ],
+      "properties": {
+        "tenant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "service_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "fttx_type": {
+          "$ref": "#/components/schemas/FTTXType"
+        },
+        "fno_code": {
+          "type": "string",
+          "description": "Short lowercase provider token"
+        },
+        "circuit_id": {
+          "type": "string"
+        },
+        "ont_serial": {
+          "type": "string"
+        },
+        "cpe_serial": {
+          "type": "string"
+        },
+        "olt_port": {
+          "type": "string"
+        },
+        "splitter_port": {
+          "type": "string"
+        },
+        "cabinet_id": {
+          "type": "string"
+        },
+        "node_id": {
+          "type": "string"
+        },
+        "antenna_link_id": {
+          "type": "string"
+        },
+        "svlan": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4094
+        },
+        "cvlan": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4094
+        },
+        "pppoe_username": {
+          "type": "string"
+        },
+        "street_address": {
+          "type": "string"
+        },
+        "erf_or_stand": {
+          "type": "string"
+        },
+        "building_or_unit": {
+          "type": "string"
+        },
+        "coverage_status": {
+          "$ref": "#/components/schemas/FTTXCoverageStatus"
+        },
+        "sla_tier": {
+          "type": "string"
+        }
+      }
+    },
+    "FTTXAccessPatchRequest": {
+      "type": "object",
+      "properties": {
+        "access_status": {
+          "$ref": "#/components/schemas/FTTXAccessStatus"
+        },
+        "service_id": {
+          "type": "string",
+          "description": "Empty clears the link"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "ont_serial": {
+          "type": "string"
+        },
+        "cpe_serial": {
+          "type": "string"
+        },
+        "olt_port": {
+          "type": "string"
+        },
+        "splitter_port": {
+          "type": "string"
+        },
+        "cabinet_id": {
+          "type": "string"
+        },
+        "node_id": {
+          "type": "string"
+        },
+        "antenna_link_id": {
+          "type": "string"
+        },
+        "svlan": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4094
+        },
+        "cvlan": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4094
+        },
+        "pppoe_username": {
+          "type": "string"
+        },
+        "street_address": {
+          "type": "string"
+        },
+        "erf_or_stand": {
+          "type": "string"
+        },
+        "building_or_unit": {
+          "type": "string"
+        },
+        "coverage_status": {
+          "$ref": "#/components/schemas/FTTXCoverageStatus"
+        },
+        "sla_tier": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
       "Error": {
         "type": "object",
         "required": [

@@ -220,6 +220,7 @@ services:
     environment:
       IDENTITY_DSN: postgres://postgres:dev-only@postgres:5432/identity
       IDENTITY_ADDR: ":50056"
+      IDENTITY_INTERNAL_TOKEN: ${IDENTITY_INTERNAL_TOKEN:-dev-internal}
       IDENTITY_OIDC_ISSUER: ${IDENTITY_OIDC_ISSUER:-}
       IDENTITY_OIDC_CLIENT_ID: ${IDENTITY_OIDC_CLIENT_ID:-}
       IDENTITY_OIDC_CLIENT_SECRET: ${IDENTITY_OIDC_CLIENT_SECRET:-}
@@ -389,6 +390,8 @@ services:
       NOTIFICATIONS_SMTP_USERNAME: ${NOTIFICATIONS_SMTP_USERNAME:-}
       NOTIFICATIONS_SMTP_PASSWORD: ${NOTIFICATIONS_SMTP_PASSWORD:-}
       NOTIFICATIONS_SMTP_FROM: omnifoni@example.test
+      NOTIFICATIONS_IDENTITY_ADDR: http://identity:50056
+      NOTIFICATIONS_IDENTITY_TOKEN: ${IDENTITY_INTERNAL_TOKEN:-dev-internal}
       NOTIFICATIONS_MAX_ATTEMPTS: "5"
       NOTIFICATIONS_POLL_INTERVAL: 1s
       NOTIFICATIONS_BATCH_SIZE: "32"
@@ -482,6 +485,7 @@ services:
       RTPENGINE_PORT_MIN: ${RTPENGINE_PORT_MIN:-30000}
       RTPENGINE_PORT_MAX: ${RTPENGINE_PORT_MAX:-30100}
       RTPENGINE_LOG_LEVEL: ${RTPENGINE_LOG_LEVEL:-6}
+      RTPENGINE_TIMEOUT: ${RTPENGINE_TIMEOUT:-60}
     # No published ports in dev: the host routes the sip bridge subnet, and
     # the RTP ranges only need to be public in the production overlay.
     networks: [sip]
@@ -495,6 +499,7 @@ services:
       RTPENGINE_PORT_MIN: ${RTPENGINE2_PORT_MIN:-30101}
       RTPENGINE_PORT_MAX: ${RTPENGINE2_PORT_MAX:-30201}
       RTPENGINE_LOG_LEVEL: ${RTPENGINE_LOG_LEVEL:-6}
+      RTPENGINE_TIMEOUT: ${RTPENGINE_TIMEOUT:-60}
     networks: [sip]
 
   kamailio:
@@ -546,6 +551,8 @@ services:
       FREESWITCH_CARRIER_REGISTER: ${FREESWITCH_CARRIER_REGISTER:-false}
       FREESWITCH_CODECS: ${FREESWITCH_CODECS:-PCMU,PCMA,G722,OPUS}
       FREESWITCH_CARRIER_CODECS: ${FREESWITCH_CARRIER_CODECS:-}
+      FREESWITCH_MAX_SESSIONS: ${FREESWITCH_MAX_SESSIONS:-100}
+      FREESWITCH_SESSIONS_PER_SECOND: ${FREESWITCH_SESSIONS_PER_SECOND:-30}
     volumes:
       - ./ops/freeswitch/conf:/etc/freeswitch-tmpl:ro
       - ./ops/freeswitch/docker-entrypoint.sh:/docker-entrypoint.sh:ro

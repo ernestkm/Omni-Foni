@@ -49,7 +49,7 @@ func validateMobile(c *pb.CallCdr) string {
 		if c.GetSmsCount() <= 0 {
 			return "missing_sms_count"
 		}
-	case "data":
+	case "data", "fttx":
 		if c.GetBytesUp() < 0 || c.GetBytesDown() < 0 {
 			return "negative_bytes"
 		}

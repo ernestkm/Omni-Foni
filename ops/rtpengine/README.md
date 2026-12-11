@@ -32,6 +32,25 @@ working when one relay dies. Media of an in-progress call does not migrate -
 endpoints hold the dead relay's ports - and the host or FreeSWITCH (the B2BUA)
 dying still takes calls down.
 
+## Session behaviour and failure boundaries
+
+One call's offer, answer and delete are pinned to one relay: Kamailio's
+`rtpengine_sock` selection happens at offer time and the module remembers the
+node for the call id. The boundaries that follow from that:
+
+| Failure | Effect |
+| --- | --- |
+| One relay process dies | New calls land on the surviving relay after `rtpengine_disable_tout` (60 s); in-progress calls on the dead node lose media because endpoints hold its ports. |
+| Kamailio dies | Existing media keeps flowing (the relay forwards independently), but nothing can tear it down; streams are reclaimed after `RTPENGINE_TIMEOUT` of silence. |
+| The host dies | Everything is down; this is single-host HA only. |
+| Signaling lost mid-call | No `rtpengine_delete` arrives; the `--timeout` backstop frees the ports. |
+| Offer relayed, call cancelled | `CANCEL`/failure routes call `rtpengine_delete`, so ports are freed immediately. |
+
+The timeout is set from `RTPENGINE_TIMEOUT` (default 60 s) and validated at
+start. To verify a relay is answering, check its logs for ng-protocol commands
+while placing a call (`docker logs -f omni-fon-rtpengine-1`), or list its media
+ports with `ss -lun` inside the container.
+
 ## Interfaces and ports
 
 - `22222/udp` ng control protocol, `sip` network only (Kamailio dials both
@@ -53,6 +72,7 @@ address (production: the host's public IPv4).
 | `RTPENGINE_PORT_MIN` / `_MAX` | `30000` / `30100` | Relay 1 media range |
 | `RTPENGINE2_PORT_MIN` / `_MAX` | `30101` / `30201` | Relay 2 media range |
 | `RTPENGINE_LOG_LEVEL` | `6` | 0-7, 6 info, 7 debug |
+| `RTPENGINE_TIMEOUT` | `60` | Seconds of silence before a media stream's ports are reclaimed (the backstop when signalling is lost) |
 
 ## Image
 

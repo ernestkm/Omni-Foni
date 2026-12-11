@@ -59,6 +59,7 @@ func TestBillingHTTPInvoicesAndWholesale(t *testing.T) {
 			`DELETE FROM wholesale_settlement_lines WHERE account_id = '` + account + `'`,
 			`DELETE FROM wholesale_settlements WHERE period = '` + period + `'`,
 			`DELETE FROM mno_wholesale_invoices WHERE period = '` + period + `'`,
+			`DELETE FROM fno_wholesale_invoices WHERE period = '` + period + `'`,
 			`DELETE FROM invoice_lines WHERE account_id = '` + account + `'`,
 		} {
 			if _, err := pool.Exec(ctx, q); err != nil {
@@ -140,6 +141,22 @@ func TestBillingHTTPInvoicesAndWholesale(t *testing.T) {
 		t.Fatalf("list mno invoices %d: %s", rec.Code, rec.Body)
 	}
 
+	if rec := doHTTP(t, h, "POST", "/fno-invoices", "admin", map[string]any{
+		"fno_code": "openserve", "period": period, "amount_minor": 100, "source": "portal"}); rec.Code != http.StatusOK {
+		t.Fatalf("put fno invoice %d: %s", rec.Code, rec.Body)
+	}
+	if rec := doHTTP(t, h, "GET", "/fno-invoices?period="+period, "admin", nil); rec.Code != http.StatusOK ||
+		!bytes.Contains(rec.Body.Bytes(), []byte(`"fno_code":"openserve"`)) {
+		t.Fatalf("list fno invoices %d: %s", rec.Code, rec.Body)
+	}
+	if rec := doHTTP(t, h, "GET", "/fno-reconciliation?period="+period, "admin", nil); rec.Code != http.StatusOK ||
+		!bytes.Contains(rec.Body.Bytes(), []byte(`"fno_code":"openserve"`)) ||
+		!bytes.Contains(rec.Body.Bytes(), []byte(`"drift":true`)) {
+		t.Fatalf("fno reconciliation %d: %s", rec.Code, rec.Body)
+	}
+	if rec := doHTTP(t, h, "GET", "/fno-reconciliation?period=bogus", "admin", nil); rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad fno period %d, want 400", rec.Code)
+	}
 	if rec := doHTTP(t, h, "GET", "/period-ledger?period=bogus", "admin", nil); rec.Code != http.StatusBadRequest {
 		t.Fatalf("bad period %d, want 400", rec.Code)
 	}

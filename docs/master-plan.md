@@ -210,3 +210,64 @@ Service desk with severity levels SVT1 (billing money movement or total outage, 
 ## 9. Cross-cutting production standards
 
 Every service must ship: input validation at every boundary (schema-validated, allowlisted); structured JSON logging with tenant, request, and session correlation IDs, PII redacted at the log layer; explicit error taxonomy with no raw exception leakage; idempotency on all write APIs; OpenTelemetry traces across zone boundaries; documented SLOs with alerting; chaos tests for OCS fail-closed and Kafka replay; and a per-service vulnerability-class review (injection, broken access control, cryptographic failures, SSRF, unsafe deserialization) as a merge gate.
+
+## 10. Implementation addendum (2026-12-11)
+
+This section records what has been built since the approved v1.0 plan. It is
+descriptive, not a new source claim: the clean-room basis in section 0 still
+governs, and no ASTPP code, schema or asset has been read.
+
+### 10.1 Delivered platform
+
+- **VoIP core:** charging/OCS (prepaid and postpaid, balances, ledger), rating
+  and tariff catalogue, mediation, billing, payments (Stripe, PayFast,
+  Paystack, PayPal), reconciliation, routing/LCR, SBC policy, fraud, switching
+  and the Kamailio/rtpengine/FreeSWITCH SIP and media edge.
+- **Tenancy and identity:** reseller hierarchy, parties, billing accounts,
+  account access grants, commission rules and payouts, OIDC login, MFA,
+  password reset, SIP subscribers and RICA verifications.
+- **MVNE/MVNA/MVNX:** tenant classes (`mvna|mvne|mvno`), wholesale commitments
+  and allocations, turnkey MVNX onboarding (tenant, first admin, commission
+  rule, allocation, sender profile), mobile SIM/eSIM/MSISDN inventory, host-MNO
+  adapter gateway, allowance bundles with rollover and OOB caps, and
+  MVNA-to-MVNO wholesale settlement plus host-MNO invoice recording.
+- **FTTx family:** FTTH/FTTP/FTTB/FTTC/FTTN/FTTA access inventory with ONT/CPE,
+  OLT/splitter, cabinet/node/antenna link, VLANs, PPPoE and premises; FTTx
+  tariff cards with cached/uncapped quotas, FUP throttle and wholesale/retail
+  prices; FNO adapter operations through the durable gateway; FNO invoice and
+  settlement reconciliation; and CMDB topology linking access lines to parent
+  network elements for transitive impact.
+- **Standards and operations:** TMF-aligned party, catalog, inventory, order,
+  assurance, balance and bill APIs; ITIL-aligned assurance (alarms, SLA
+  tickets, incidents, problems, CMDB, change audit); OpenAPI 3.1 contracts with
+  generated console types; POPIA data classification, legal holds and runtime
+  retention pruning; structured logs, traces and Kafka context propagation.
+- **Operator console:** React/Vite pages for telemetry and money reports,
+  rates, routes, SBC policy, inventory, mobile, FTTx, operations, legal holds
+  and directory.
+
+### 10.2 FTTx design notes
+
+Access topology is a first-class inventory attribute rather than a separate
+silo: an access line carries the FNO circuit and the physical chain (ONT/CPE →
+splitter/OLT port → cabinet/node/antenna link) plus `svlan`/`cvlan` and the
+PPPoE identity. Type-specific validation requires the premises address for
+every type and the relevant element (`building_or_unit` for FTTB, `cabinet_id`
+for FTTC, `node_id` for FTTN, `antenna_link_id` for FTTA).
+
+Fixed-access IPDR is validated in mediation as a byte-metered service type
+(`fttx`), rated through catalogue `service_rates` per kilobyte, and charged
+against the same prepaid allowance buckets and OOB caps as mobile data. The FNO
+gateway keeps a durable outbox per operator with idempotency, backoff, circuit
+breaking and dead-lettering, mirroring the MNO gateway. Wholesale invoices are
+recorded per FNO and compared with settlement totals; drift is surfaced on the
+billing facade for the reconciliation service to publish.
+
+### 10.3 Clean-room verification
+
+`make cleanroom` remains the gate: feature claims come only from the four
+public ASTPP marketing pages listed in section 0, the source basis of every
+skill/asset is declared, and only FOSS licences are present. `make compliance`
+checks the data-classification manifest and POPIA control coverage, and
+`make apicheck`/`make api-check` prove the OpenAPI contracts match the
+registered HTTP routes and the committed console types.

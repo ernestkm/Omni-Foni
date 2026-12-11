@@ -80,6 +80,11 @@ func main() {
 		slog.Error("load mno adapters", "err", err)
 		os.Exit(1)
 	}
+	fnoRegistry, err := loadFNORegistry(ctx, pool)
+	if err != nil {
+		slog.Error("load fno adapters", "err", err)
+		os.Exit(1)
+	}
 	breakers := newBreakerSet()
 	cfg := WorkerConfig{
 		Interval:         envDuration("MNOGATEWAY_WORKER_INTERVAL", time.Second),
@@ -91,12 +96,13 @@ func main() {
 		BreakerOpen:      envDuration("MNOGATEWAY_BREAKER_OPEN", 30*time.Second),
 	}
 	go newWorker(pool, cfg, registry, breakers).run(ctx)
+	go newFNOWorker(pool, cfg, fnoRegistry, breakers).run(ctx)
 
 	if httpAddr := os.Getenv("MNOGATEWAY_HTTP_ADDR"); httpAddr != "" {
 		identityAddr := env("MNOGATEWAY_IDENTITY_ADDR", "http://identity:50056")
 		go func() {
 			httpSrv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(
-				NewHTTPHandler(pool, registry, breakers, identityAddr))}
+				NewHTTPHandler(pool, registry, fnoRegistry, breakers, identityAddr))}
 			slog.Info("mnogateway http up", "addr", httpAddr, "identity", identityAddr)
 			if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 				slog.Error("mnogateway http failed", "err", err)

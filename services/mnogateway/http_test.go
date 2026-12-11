@@ -52,7 +52,8 @@ func doHTTP(t *testing.T, h http.Handler, method, path, token string, body any) 
 
 func TestMNOGatewayHTTPOperations(t *testing.T) {
 	reset(t)
-	h := NewHTTPHandler(pool, testRegistry(newMockAdapter(mockConfig{})), newBreakerSet(), fakeIdentity(t).URL)
+	h := NewHTTPHandler(pool, testRegistry(newMockAdapter(mockConfig{})),
+		testFNORegistry(newMockFNOAdapter(mockConfig{})), newBreakerSet(), fakeIdentity(t).URL)
 
 	if rec := doHTTP(t, h, "GET", "/operations", "", nil); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("anonymous %d, want 401", rec.Code)

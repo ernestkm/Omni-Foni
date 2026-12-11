@@ -2062,6 +2062,70 @@
             "effective_from",
             "effective_to"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "fttx_access_lines",
+          "columns": [
+            "access_id",
+            "tenant_id",
+            "account_id",
+            "service_id",
+            "fttx_type",
+            "fno_code",
+            "circuit_id",
+            "ont_serial",
+            "cpe_serial",
+            "olt_port",
+            "splitter_port",
+            "cabinet_id",
+            "node_id",
+            "antenna_link_id",
+            "svlan",
+            "cvlan",
+            "pppoe_username",
+            "access_status",
+            "street_address",
+            "erf_or_stand",
+            "building_or_unit",
+            "coverage_status",
+            "sla_tier",
+            "idempotency_key",
+            "request_hash"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "fttx_access_events",
+          "columns": [
+            "event_id",
+            "access_id",
+            "from_status",
+            "to_status",
+            "reason",
+            "actor"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "fttx_rate_cards",
+          "columns": [
+            "rate_id",
+            "fttx_type",
+            "speed_profile",
+            "monthly_rental_minor",
+            "data_cap_bytes",
+            "fup_throttle_kbps",
+            "installation_minor",
+            "activation_minor",
+            "wholesale_rate_minor",
+            "retail_rate_minor",
+            "effective_from",
+            "effective_to"
+          ]
         }
       ],
       "retention": {
@@ -2092,7 +2156,11 @@
           "services/routing/migrations/0002_change_audit.sql",
           "services/changeaudit/changeaudit.go",
           "services/catalogue/migrations/0014_mobile_inventory.sql",
-          "services/catalogue/mobile.go"
+          "services/catalogue/mobile.go",
+          "services/catalogue/migrations/0016_fttx_access.sql",
+          "services/catalogue/fttx.go",
+          "services/catalogue/migrations/0017_fttx_rates.sql",
+          "services/catalogue/fttx_rate.go"
         ],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."
@@ -2442,7 +2510,7 @@
     },
     {
       "id": "mno_gateway_operations",
-      "purpose": "Execute and audit host-MNO operations (SIM/MSISDN provisioning, barring, MNP), store carrier callbacks and ingest carrier usage records.",
+      "purpose": "Execute and audit host-MNO and FNO operations (SIM/MSISDN provisioning, barring, MNP, fixed-access lines), store carrier callbacks and ingest carrier/operator usage records.",
       "lawful_basis": "POPIA s11(1)(b) contract performance and s11(1)(f) legitimate interest",
       "personal_data": [
         {
@@ -2514,6 +2582,16 @@
           "field": "cell_id",
           "classification": "network",
           "purpose": "Carry the carrier cell identifier for usage records."
+        },
+        {
+          "field": "circuit_id",
+          "classification": "identifier",
+          "purpose": "Identify the FNO access circuit a fixed-access operation or usage record concerns."
+        },
+        {
+          "field": "session_id",
+          "classification": "identifier",
+          "purpose": "Correlate an IPDR session with the FNO usage record."
         }
       ],
       "storage": [
@@ -2580,6 +2658,65 @@
             "duration_seconds",
             "apn",
             "cell_id",
+            "started_at"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "mnogateway",
+          "table": "fno_adapters",
+          "columns": [
+            "fno_code",
+            "adapter_kind",
+            "enabled",
+            "config"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "mnogateway",
+          "table": "fno_requests",
+          "columns": [
+            "request_id",
+            "fno_code",
+            "operation",
+            "idempotency_key",
+            "request_hash",
+            "subject_id",
+            "payload",
+            "state",
+            "attempt_count",
+            "next_attempt_at",
+            "external_ref",
+            "last_error"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "mnogateway",
+          "table": "fno_request_events",
+          "columns": [
+            "event_id",
+            "request_id",
+            "from_state",
+            "to_state",
+            "reason",
+            "actor"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "mnogateway",
+          "table": "fno_usage_records",
+          "columns": [
+            "carrier_event_id",
+            "fno_code",
+            "circuit_id",
+            "record_type",
+            "bytes_up",
+            "bytes_down",
+            "duration_seconds",
+            "session_id",
             "started_at"
           ]
         }
@@ -2687,13 +2824,27 @@
             "amount_minor",
             "source"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "billing",
+          "table": "fno_wholesale_invoices",
+          "columns": [
+            "invoice_id",
+            "fno_code",
+            "period",
+            "amount_minor",
+            "source"
+          ]
         }
       ],
       "retention": {
         "kind": "until_deleted",
         "evidence": [
           "services/billing/migrations/0004_wholesale_settlements.sql",
-          "services/billing/wholesale.go"
+          "services/billing/wholesale.go",
+          "services/billing/migrations/0005_fno_wholesale.sql",
+          "services/billing/fno_wholesale.go"
         ],
         "counsel_required": true,
         "assumption": "Wholesale settlement retention is a commercial record; counsel must confirm the period."

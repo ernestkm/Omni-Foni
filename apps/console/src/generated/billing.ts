@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/fno-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List FNO invoice summaries for a period (admin-only) */
+        get: operations["billing_listFNOInvoices"];
+        put?: never;
+        /** Record an FNO wholesale invoice summary (admin-only) */
+        post: operations["billing_putFNOInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fno-reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare FNO invoices with settled wholesale totals (admin-only) */
+        get: operations["billing_fnoReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -162,6 +197,47 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        FNOInvoice: {
+            /** Format: uuid */
+            invoice_id?: string;
+            fno_code?: string;
+            period?: components["schemas"]["Period"];
+            /** Format: int64 */
+            amount_minor?: number;
+            source?: string;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        FNOInvoicePutRequest: {
+            fno_code: string;
+            period: components["schemas"]["Period"];
+            /** Format: int64 */
+            amount_minor: number;
+            /** @description Defaults to manual */
+            source?: string;
+        };
+        FNOInvoicePutResponse: {
+            invoice?: components["schemas"]["FNOInvoice"];
+        };
+        FNOInvoiceList: {
+            invoices?: components["schemas"]["FNOInvoice"][];
+        };
+        FNOReconciliation: {
+            fno_code?: string;
+            /** Format: int64 */
+            settled_minor?: number;
+            /** Format: int64 */
+            invoiced_minor?: number;
+            /** Format: int64 */
+            delta_minor?: number;
+            drift?: boolean;
+        };
+        FNOReconciliationList: {
+            period?: components["schemas"]["Period"];
+            comparison?: components["schemas"]["FNOReconciliation"][];
+        };
         /** @description YYYY-MM in UTC */
         Period: string;
         InvoiceLine: {
@@ -345,6 +421,86 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    billing_listFNOInvoices: {
+        parameters: {
+            query: {
+                period: components["schemas"]["Period"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Summaries by FNO */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FNOInvoiceList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    billing_putFNOInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FNOInvoicePutRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FNOInvoicePutResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    billing_fnoReconciliation: {
+        parameters: {
+            query: {
+                period: components["schemas"]["Period"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Per-FNO comparison with drift flags */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FNOReconciliationList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     billing_health: {
         parameters: {
             query?: never;
