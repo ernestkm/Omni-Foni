@@ -188,11 +188,11 @@ export function App() {
               </button>
             ))}
 
-          {visible.some((r) => ["rates", "routes", "sbc", "inventory"].includes(r.id)) ? (
+          {visible.some((r) => ["rates", "routes", "sbc", "inventory", "mobile"].includes(r.id)) ? (
             <>
               <p className="rail-label">Network</p>
               {visible
-                .filter((r) => ["rates", "routes", "sbc", "inventory"].includes(r.id))
+                .filter((r) => ["rates", "routes", "sbc", "inventory", "mobile"].includes(r.id))
                 .map((item) => (
                   <button
                     key={item.id}
