@@ -17,6 +17,7 @@ import { Routes } from "./pages/Routes";
 import { SbcPolicy } from "./pages/SbcPolicy";
 import { Operations } from "./pages/Operations";
 import { Inventory } from "./pages/Inventory";
+import { Mobile } from "./pages/Mobile";
 import { LegalHolds } from "./pages/LegalHolds";
 import { ResetPassword } from "./pages/ResetPassword";
 
@@ -43,6 +44,7 @@ const ROUTES: Route[] = [
   { id: "routes", label: "Routes", icon: "route", needsReport: false, adminOnly: true, render: () => <Routes /> },
   { id: "sbc", label: "SBC policy", icon: "shield", needsReport: false, adminOnly: true, render: () => <SbcPolicy /> },
   { id: "inventory", label: "Inventory", icon: "rows", needsReport: false, adminOnly: true, render: () => <Inventory /> },
+  { id: "mobile", label: "Mobile", icon: "rows", needsReport: false, adminOnly: true, render: () => <Mobile /> },
   { id: "operations", label: "Operations", icon: "wrench", needsReport: false, adminOnly: true, render: () => <Operations /> },
   { id: "holds", label: "Legal holds", icon: "shield", needsReport: false, adminOnly: true, render: () => <LegalHolds /> },
   { id: "directory", label: "Directory", icon: "users", needsReport: false, render: () => <Directory /> },

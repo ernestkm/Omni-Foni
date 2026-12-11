@@ -683,3 +683,18 @@ export async function download(
 export function reportsUrl(path: string, params: Query): string {
   return `${REPORTS}${path}${qs(params)}`;
 }
+
+// ------------------------------------------------------------------ mobile
+// Mobile (MVNE) read views: SIM/eSIM/MSISDN inventory, RICA verification
+// state and MVNA wholesale pools. Every route is admin-gated at the service.
+
+export type MobileResource = Catalogue["MobileResource"];
+export type RICAVerification = Identity["RICAVerification"];
+export type WholesaleCommitment = Identity["WholesaleCommitment"];
+
+export const mobile = {
+  resources: () => call<MobileResource[]>(`${CATALOGUE}/mobile-resources`),
+  rica: () => call<RICAVerification[]>(`${IDENTITY}/rica-verifications`),
+  commitments: () =>
+    call<WholesaleCommitment[]>(`${IDENTITY}/wholesale-commitments`),
+};
