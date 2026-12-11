@@ -173,8 +173,8 @@ func main() {
 	if strings.Contains(answer, "m=audio 40000") {
 		fail("SDP was not rewritten by the media relay")
 	}
-	if want := os.Getenv("SIP_SMOKE_EXPECT_MEDIA_HOST"); want != "" && !sdpHasAddr(answer, want) {
-		fail("SDP does not point at the media relay %s", want)
+	if want := os.Getenv("SIP_SMOKE_EXPECT_MEDIA_HOST"); want != "" && !sdpHasAnyAddr(answer, strings.Split(want, ",")) {
+		fail("SDP does not point at any media relay in %s", want)
 	}
 	fmt.Println("ok: sip media anchored")
 	targetURI := contactURI(final)
@@ -318,6 +318,16 @@ func messageBody(msg string) string {
 		return msg[i+4:]
 	}
 	return ""
+}
+
+// sdpHasAnyAddr reports whether a connection line names any of hosts.
+func sdpHasAnyAddr(sdp string, hosts []string) bool {
+	for _, h := range hosts {
+		if sdpHasAddr(sdp, strings.TrimSpace(h)) {
+			return true
+		}
+	}
+	return false
 }
 
 // sdpHasAddr reports whether a connection line names host.

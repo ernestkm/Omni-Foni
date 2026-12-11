@@ -21,7 +21,7 @@ docker exec omni-fon-valkey-1 valkey-cli ping | grep -q PONG || fail "valkey"
 curl -fsS http://localhost:8123/ping >/dev/null || fail "clickhouse"
 docker exec omni-fon-kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1 || fail "kafka"
 
-for s in charging switching mediation billing payments identity routing sbc fraud reconciliation reports notifications mailpit kamailio rtpengine sipedge sipuas; do
+for s in charging switching mediation billing payments identity routing sbc fraud reconciliation reports notifications mailpit kamailio rtpengine rtpengine-2 sipedge sipuas; do
   st=$(docker inspect --format '{{.State.Status}}' "omni-fon-$s-1" 2>/dev/null || echo missing)
   [ "$st" = "running" ] || fail "$s not running ($st)"
   echo "ok: $s running"
@@ -90,12 +90,16 @@ case ",$trunk_accounts" in
 esac
 export SIP_SMOKE_TARGET="$sip_target"
 export SIP_SMOKE_CONTACT_HOST="$sip_gw"
-# The media relay advertises its own address on the sip network, so the
-# answer SDP must name it (proves the SDP actually crossed rtpengine).
-rtp_ip=$(docker inspect omni-fon-rtpengine-1 --format '{{range $k, $v := .NetworkSettings.Networks}}{{if eq $k "'"$sip_net"'"}}{{$v.IPAddress}}{{end}}{{end}}')
-[ -n "$rtp_ip" ] || fail "cannot resolve rtpengine address on network '$sip_net'"
-export SIP_SMOKE_EXPECT_MEDIA_HOST="$rtp_ip"
-echo "ok: sip targets ($sip_target via $sip_gw, media $rtp_ip)"
+# The media relays advertise their own addresses on the sip network, so the
+# answer SDP must name one of them (proves the SDP actually crossed rtpengine).
+rtp_ips=""
+for relay in omni-fon-rtpengine-1 omni-fon-rtpengine-2-1; do
+  ip=$(docker inspect "$relay" --format '{{range $k, $v := .NetworkSettings.Networks}}{{if eq $k "'"$sip_net"'"}}{{$v.IPAddress}}{{end}}{{end}}')
+  [ -n "$ip" ] || fail "cannot resolve $relay address on network '$sip_net'"
+  rtp_ips="${rtp_ips:+$rtp_ips,}$ip"
+done
+export SIP_SMOKE_EXPECT_MEDIA_HOST="$rtp_ips"
+echo "ok: sip targets ($sip_target via $sip_gw, media $rtp_ips)"
 
 sip_call="smoke-sip-$(date +%s%N)"
 sip_before=$(docker exec omni-fon-postgres-1 psql -U postgres -d charging -At -c "SELECT count(*) FROM sessions WHERE account_id='acc-sip-smoke'")

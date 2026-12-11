@@ -4,7 +4,7 @@
 set -eu
 : "${KAMAILIO_DB_URL:?KAMAILIO_DB_URL is required}"
 : "${SIP_DOMAIN:=localhost}"
-: "${RTPENGINE_SOCK:=udp:rtpengine:22222}"
+: "${RTPENGINE_SOCK:=udp:rtpengine:22222 udp:rtpengine-2:22222}"
 sed -e "s|__KAMAILIO_DB_URL__|${KAMAILIO_DB_URL}|g" \
     -e "s|__SIP_DOMAIN__|${SIP_DOMAIN}|g" \
     -e "s|__RTPENGINE_SOCK__|${RTPENGINE_SOCK}|g" \

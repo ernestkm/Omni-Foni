@@ -441,6 +441,8 @@ services:
         condition: service_started
     networks: [default, sip]
 
+  # Two media relays: Kamailio balances new calls across both and fails over
+  # when one stops answering. A call's media stays on the node that offered it.
   rtpengine:
     build:
       context: ./ops/rtpengine
@@ -451,7 +453,18 @@ services:
       RTPENGINE_PORT_MAX: ${RTPENGINE_PORT_MAX:-30100}
       RTPENGINE_LOG_LEVEL: ${RTPENGINE_LOG_LEVEL:-6}
     # No published ports in dev: the host routes the sip bridge subnet, and
-    # the RTP range only needs to be public in the production overlay.
+    # the RTP ranges only need to be public in the production overlay.
+    networks: [sip]
+
+  rtpengine-2:
+    build:
+      context: ./ops/rtpengine
+      dockerfile: Dockerfile
+    environment:
+      RTPENGINE_EXTERNAL_IP: ${RTPENGINE_EXTERNAL_IP:-}
+      RTPENGINE_PORT_MIN: ${RTPENGINE2_PORT_MIN:-30101}
+      RTPENGINE_PORT_MAX: ${RTPENGINE2_PORT_MAX:-30201}
+      RTPENGINE_LOG_LEVEL: ${RTPENGINE_LOG_LEVEL:-6}
     networks: [sip]
 
   kamailio:
@@ -463,13 +476,14 @@ services:
     environment:
       KAMAILIO_DB_URL: postgres://postgres:dev-only@postgres:5432/identity
       SIP_DOMAIN: ${SIP_DOMAIN:-ofcf.hostedservices.cloud}
-      RTPENGINE_SOCK: ${RTPENGINE_SOCK:-udp:rtpengine:22222}
+      RTPENGINE_SOCK: "${RTPENGINE_SOCK:-udp:rtpengine:22222 udp:rtpengine-2:22222}"
     ports:
       - "5060:5060/udp"
       - "5060:5060/tcp"
     depends_on:
       - sipedge
       - rtpengine
+      - rtpengine-2
       - postgres
     networks: [sip, default]
     healthcheck:

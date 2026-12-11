@@ -77,6 +77,12 @@ func TestSDPMessageHelpers(t *testing.T) {
 	if sdpHasAddr(body, "192.0.2.8") {
 		t.Fatal("sdpHasAddr matched the wrong address")
 	}
+	if !sdpHasAnyAddr(body, []string{"192.0.2.8", " 192.0.2.7"}) {
+		t.Fatal("sdpHasAnyAddr missed the second relay")
+	}
+	if sdpHasAnyAddr(body, []string{"192.0.2.8", "192.0.2.9"}) {
+		t.Fatal("sdpHasAnyAddr matched an absent relay")
+	}
 	if got := messageBody("SIP/2.0 200 OK\r\nContent-Length: 0\r\n\r\n"); got != "" {
 		t.Fatalf("empty body = %q", got)
 	}

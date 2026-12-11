@@ -251,10 +251,20 @@ services:
     networks: [sip]
     environment:
       # The address advertised in SDP; defaults to the FreeSWITCH public IP
-      # because both media nodes sit on the same host.
+      # because every media node sits on the same host.
       RTPENGINE_EXTERNAL_IP: ${RTPENGINE_EXTERNAL_IP:-${FREESWITCH_EXTERNAL_IP:?set RTPENGINE_EXTERNAL_IP or FREESWITCH_EXTERNAL_IP in deploy/.env.production}}
       RTPENGINE_PORT_MIN: ${RTPENGINE_PORT_MIN:-30000}
       RTPENGINE_PORT_MAX: ${RTPENGINE_PORT_MAX:-30100}
+
+  rtpengine-2:
+    <<: *hardening
+    ports: !override
+      - "${RTPENGINE2_PORT_MIN:-30101}-${RTPENGINE2_PORT_MAX:-30201}:${RTPENGINE2_PORT_MIN:-30101}-${RTPENGINE2_PORT_MAX:-30201}/udp"
+    networks: [sip]
+    environment:
+      RTPENGINE_EXTERNAL_IP: ${RTPENGINE_EXTERNAL_IP:-${FREESWITCH_EXTERNAL_IP:?set RTPENGINE_EXTERNAL_IP or FREESWITCH_EXTERNAL_IP in deploy/.env.production}}
+      RTPENGINE_PORT_MIN: ${RTPENGINE2_PORT_MIN:-30101}
+      RTPENGINE_PORT_MAX: ${RTPENGINE2_PORT_MAX:-30201}
 
   kamailio:
     <<: *hardening
