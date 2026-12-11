@@ -1615,6 +1615,7 @@
               "null"
             ],
             "format": "int64",
+            "exclusiveMinimum": 0,
             "description": "Minimum acceptable mean answered-call duration in seconds"
           },
           "pdd_p95_max_ms": {
@@ -1623,6 +1624,7 @@
               "null"
             ],
             "format": "int64",
+            "exclusiveMinimum": 0,
             "description": "Maximum acceptable exact p95 post-dial delay in milliseconds"
           }
         }

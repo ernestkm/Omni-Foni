@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/csv"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -258,5 +259,32 @@ func TestHTTPQoSSourceErrors(t *testing.T) {
 		qualityErrorAPI{err: status.Error(codes.InvalidArgument, "bad")})
 	if code, _ := get(t, bad.URL+"/reports/qos?"+q, "reseller"); code != http.StatusBadRequest {
 		t.Fatalf("invalid argument = %d, want 400", code)
+	}
+}
+
+// qosCapAPI answers every quality query with one row more than the CSV cap.
+type qosCapAPI struct {
+	API
+}
+
+func (qosCapAPI) GetCallQuality(context.Context, *pb.GetCallQualityRequest) (*pb.GetCallQualityResponse, error) {
+	rows := make([]*pb.CallQualityRow, 0, csvMaxRows+1)
+	for i := 0; i < csvMaxRows+1; i++ {
+		rows = append(rows, &pb.CallQualityRow{Key: fmt.Sprintf("k%05d", i), Attempts: 1})
+	}
+	return &pb.GetCallQualityResponse{Rows: rows, Totals: &pb.CallQualityRow{Key: "TOTAL"}}, nil
+}
+
+// TestHTTPQoSCSVCap: a QoS CSV write stops at csvMaxRows data rows and still
+// appends the totals row, like every other CSV report.
+func TestHTTPQoSCSVCap(t *testing.T) {
+	srv := qualityFacadeWithAPI(t, SLOConfig{}, qosCapAPI{})
+	code, _, body := getRaw(t, srv.URL+"/reports/qos?from=2026-11-12&to=2026-11-13&group_by=account&format=csv", "reseller")
+	if code != http.StatusOK {
+		t.Fatalf("code = %d", code)
+	}
+	lines := strings.Split(strings.TrimSpace(body), "\n")
+	if len(lines) != csvMaxRows+2 {
+		t.Fatalf("lines = %d, want %d (header + %d rows + total)", len(lines), csvMaxRows+2, csvMaxRows)
 	}
 }

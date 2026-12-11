@@ -122,9 +122,14 @@ func (h *httpServer) CallQuality(w http.ResponseWriter, r *http.Request) {
 		cw := csv.NewWriter(w)
 		_ = cw.Write(qualityCSVHeader)
 		rows := resp.GetRows()
+		written := 0
 		for _, row := range rows {
+			if written >= csvMaxRows {
+				break
+			}
 			qr := qualityRowFromProto(row)
 			_ = cw.Write(qualityCSVRow(qr, evaluateSLO(h.slo, qr)))
+			written++
 		}
 		if len(rows) > 0 {
 			tr := qualityRowFromProto(resp.GetTotals())

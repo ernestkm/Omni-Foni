@@ -85,7 +85,8 @@ target_asr,target_acd_min_seconds,target_pdd_p95_max_ms
   (for example `asr|pdd_p95`), in the fixed `asr`, `acd`, `pdd_p95` order. An
   empty list is an empty field.
 - A `TOTAL` row is appended for non-empty results. `key` is `TOTAL` there; the
-  JSON totals row has an empty `key`.
+  JSON totals row has an empty `key`. CSV writes at most 10,000 data rows
+  (the totals row still reflects the whole filtered set).
 - An empty tenant account scope returns the header only and never queries an
   unscoped internal API.
 - Scheduled artifacts reuse the same header, rows, `TOTAL` row and 10,000 data
@@ -167,10 +168,11 @@ Query parameters:
 - `prefix_len` — 1–15, default 3, only for `prefix`.
 - `format=csv` — CSV export instead of JSON.
 
-Role `user` is rejected because identity has no user-to-account link. A missing
-or invalid bearer is `401`; an out-of-scope tenant or role is `403`; invalid
-parameters are `400`; a source failure is `503`. An empty account scope returns
-an empty JSON result (`rows: []`) or a CSV header, with `200`.
+Role `user` is scoped to the accounts they hold explicit access grants on. A
+missing or invalid bearer is `401`; an out-of-scope tenant is `403`; invalid
+parameters are `400`; an unreachable identity facade is `502`; a source failure
+is `503`. An empty account scope returns an empty JSON result (`rows: []`) or a
+CSV header, with `200` - that check runs before `group_by` is validated.
 
 JSON shape:
 
