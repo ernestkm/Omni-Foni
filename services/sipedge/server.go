@@ -344,11 +344,17 @@ func (s *sipedgeServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *sipedgeServer) invite(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(io.LimitReader(r.Body, 4096))
 	parts := strings.Split(strings.TrimSpace(string(body)), "|")
-	if len(parts) != 7 {
+	if len(parts) != 7 && len(parts) != 8 {
 		http.Error(w, "bad invite body", http.StatusBadRequest)
 		return
 	}
 	ci, srcIP, from, _, ruri, hEntry, hID := parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], parts[6]
+	// The eighth field is the account of an authenticated, registered
+	// subscriber; it wins over the trunk source-IP mapping.
+	registeredAccount := ""
+	if len(parts) == 8 {
+		registeredAccount = parts[7]
+	}
 	ctx, span := otel.Tracer("omnifoni/sipedge").Start(r.Context(), "sipedge.invite",
 		trace.WithAttributes(attribute.String("source_ip", srcIP), attribute.String("call_id", ci)))
 	defer span.End()
@@ -366,6 +372,9 @@ func (s *sipedgeServer) invite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	account, ok := s.accounts[srcIP]
+	if registeredAccount != "" {
+		account, ok = registeredAccount, true
+	}
 	if !ok {
 		s.deny(ci, w, span, "ip_blocked")
 		return

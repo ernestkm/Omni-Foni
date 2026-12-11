@@ -561,6 +561,21 @@
           "field": "token_hash",
           "classification": "security",
           "purpose": "Verify a mailed password-reset link without storing the link itself; pruned one day past expiry."
+        },
+        {
+          "field": "username",
+          "classification": "identifier",
+          "purpose": "Identify a SIP endpoint during digest authentication at the Kamailio edge."
+        },
+        {
+          "field": "domain",
+          "classification": "identifier",
+          "purpose": "Scope a SIP credential to its registration realm."
+        },
+        {
+          "field": "ha1",
+          "classification": "security",
+          "purpose": "Verify SIP digest credentials without storing the endpoint password."
         }
       ],
       "storage": [
@@ -712,6 +727,23 @@
             "expires_at",
             "created_at",
             "used_at"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "sip_subscribers",
+          "columns": [
+            "subscriber_id",
+            "tenant_id",
+            "account_id",
+            "username",
+            "domain",
+            "ha1",
+            "ha1b",
+            "enabled",
+            "created_at",
+            "updated_at"
           ]
         }
       ],

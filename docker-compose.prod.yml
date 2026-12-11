@@ -244,10 +244,13 @@ services:
 
   kamailio:
     <<: *hardening
-    networks: [sip]
+    networks: !override [sip, data]
     ports: !override
       - "5060:5060/udp"
       - "5060:5060/tcp"
+    environment:
+      KAMAILIO_DB_URL: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/identity
+      SIP_DOMAIN: ${SIP_DOMAIN:-${CONSOLE_HOST}}
 
   sipuas:
     networks: [sip]

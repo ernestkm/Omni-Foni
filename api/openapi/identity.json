@@ -1577,7 +1577,209 @@
         }
       }
     },
-      "/tmf-api/party/v5/individual": {
+      "/sip-subscribers": {
+      "get": {
+        "operationId": "identity_listSIPSubscribers",
+        "tags": [
+          "identity"
+        ],
+        "summary": "List SIP subscriber credentials (admin-only)",
+        "description": "Digests are never returned.",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subscribers, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SIPSubscriber"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "identity_createSIPSubscriber",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Provision a SIP endpoint credential (admin-only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSIPSubscriberRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Subscriber created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SIPSubscriber"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/sip-subscribers/{subscriber_id}": {
+      "patch": {
+        "operationId": "identity_patchSIPSubscriber",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Enable/disable or rotate the password of a SIP subscriber (admin-only)",
+        "parameters": [
+          {
+            "name": "subscriber_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchSIPSubscriberRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated subscriber",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SIPSubscriber"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "identity_deleteSIPSubscriber",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Delete a SIP subscriber credential (admin-only)",
+        "parameters": [
+          {
+            "name": "subscriber_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/party/v5/individual": {
         "post": {
           "operationId": "identity_createTMFIndividual",
           "tags": [
@@ -2579,7 +2781,94 @@
         }
     },
     "schemas": {
-      "RetentionRunRequest": {
+      "SIPSubscriber": {
+      "type": "object",
+      "required": [
+        "subscriber_id",
+        "tenant_id",
+        "account_id",
+        "username",
+        "domain",
+        "enabled",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "subscriber_id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "tenant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "CreateSIPSubscriberRequest": {
+      "type": "object",
+      "required": [
+        "account_id",
+        "username",
+        "domain",
+        "password"
+      ],
+      "properties": {
+        "account_id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "domain": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 72
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "PatchSIPSubscriberRequest": {
+      "type": "object",
+      "description": "At least one of enabled or password is required.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 72
+        }
+      }
+    },
+    "RetentionRunRequest": {
         "type": "object",
         "properties": {
           "dry_run": {

@@ -443,14 +443,20 @@ services:
 
   kamailio:
     image: ghcr.io/kamailio/kamailio:5.8.3-bookworm
+    entrypoint: ["/docker-entrypoint.sh"]
     volumes:
       - ./ops/kamailio/kamailio.cfg:/etc/kamailio/kamailio.cfg:ro
+      - ./ops/kamailio/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    environment:
+      KAMAILIO_DB_URL: postgres://postgres:dev-only@postgres:5432/identity
+      SIP_DOMAIN: ${SIP_DOMAIN:-ofcf.hostedservices.cloud}
     ports:
       - "5060:5060/udp"
       - "5060:5060/tcp"
     depends_on:
       - sipedge
-    networks: [sip]
+      - postgres
+    networks: [sip, default]
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null --post-data='{\"jsonrpc\":\"2.0\",\"method\":\"core.uptime\",\"id\":1}' --header='Content-Type: application/json' http://127.0.0.1:5060/RPC"]
       interval: 10s

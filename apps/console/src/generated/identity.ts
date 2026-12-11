@@ -556,6 +556,45 @@ export interface paths {
         patch: operations["identity_patchCommissionRule"];
         trace?: never;
     };
+    "/sip-subscribers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List SIP subscriber credentials (admin-only)
+         * @description Digests are never returned.
+         */
+        get: operations["identity_listSIPSubscribers"];
+        put?: never;
+        /** Provision a SIP endpoint credential (admin-only) */
+        post: operations["identity_createSIPSubscriber"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sip-subscribers/{subscriber_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a SIP subscriber credential (admin-only) */
+        delete: operations["identity_deleteSIPSubscriber"];
+        options?: never;
+        head?: never;
+        /** Enable/disable or rotate the password of a SIP subscriber (admin-only) */
+        patch: operations["identity_patchSIPSubscriber"];
+        trace?: never;
+    };
     "/tmf-api/party/v5/individual": {
         parameters: {
             query?: never;
@@ -715,6 +754,33 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SIPSubscriber: {
+            /** Format: int64 */
+            subscriber_id: number;
+            /** Format: uuid */
+            tenant_id: string;
+            account_id: string;
+            username: string;
+            domain: string;
+            enabled: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateSIPSubscriberRequest: {
+            account_id: string;
+            username: string;
+            domain: string;
+            password: string;
+            /** @default true */
+            enabled?: boolean;
+        };
+        /** @description At least one of enabled or password is required. */
+        PatchSIPSubscriberRequest: {
+            enabled?: boolean;
+            password?: string;
+        };
         RetentionRunRequest: {
             /** @description Count candidates and delete nothing; defaults to false. */
             dry_run?: boolean;
@@ -2264,6 +2330,119 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommissionRule"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listSIPSubscribers: {
+        parameters: {
+            query?: {
+                account_id?: string;
+                username?: string;
+                domain?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Subscribers, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SIPSubscriber"][];
+                };
+            };
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_createSIPSubscriber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSIPSubscriberRequest"];
+            };
+        };
+        responses: {
+            /** @description Subscriber created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SIPSubscriber"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_deleteSIPSubscriber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscriber_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_patchSIPSubscriber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subscriber_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchSIPSubscriberRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated subscriber */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SIPSubscriber"];
                 };
             };
             400: components["responses"]["TextBadRequest"];

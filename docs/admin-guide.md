@@ -123,9 +123,13 @@ plain users see only the accounts they hold explicit access grants on.
 
 ## 4. Call path
 
-1. **Kamailio** receives SIP. On INVITE it asks `sipedge` `POST /invite`; the
-   shim maps the source IP to an account (`SIPEDGE_TRUNK_ACCOUNTS`; unknown IP
-   → `ip_blocked`), resolves the LCR target and returns it for relay.
+1. **Kamailio** receives SIP. REGISTER is digest-authenticated against
+   identity's `sip_subscribers` and saved to usrloc; INVITEs claiming a local
+   subscriber domain must authenticate and hold an active registration. On
+   INVITE it asks `sipedge` `POST /invite`; the shim uses the registered
+   subscriber's account when present, otherwise maps the source IP to an
+   account (`SIPEDGE_TRUNK_ACCOUNTS`; unknown IP → `ip_blocked`), resolves the
+   LCR target and returns it for relay.
 2. **switching** `StartCall` runs, in order: **routing** `ResolveLcr`
    (`no_route`, `routing_unavailable`) → **SBC** `CheckCall`
    (`barring_destination`, `barring_cli`, `ip_blocked`, `trunk_limit_exceeded`,
@@ -143,6 +147,14 @@ plain users see only the accounts they hold explicit access grants on.
 FreeSWITCH is the media/B2BUA hop: a trunk with `target_uri =
 sip:freeswitch:5080` gets bridged to the carrier gateway
 (`FREESWITCH_CARRIER_*`); without a carrier it answers `404 No Route`.
+
+SIP endpoint credentials are managed by identity: `POST /sip-subscribers`
+(admin) takes `account_id`, `username`, `domain`, `password` and optional
+`enabled`; `GET /sip-subscribers` lists them, `PATCH /sip-subscribers/{id}`
+rotates the password or toggles the endpoint, and `DELETE` removes it. Only
+HA1/HA1B digests are stored, never the password. Kamailio renders its config
+at start from `KAMAILIO_DB_URL` (the identity database) and `SIP_DOMAIN` (the
+registration realm, default `ofcf.hostedservices.cloud`).
 
 ## 5. Charging and money
 
@@ -351,8 +363,11 @@ values. Telemetry is fail-open: an exporter outage never fails a call.
 
 Product and platform gaps, tracked in `AGENTS.md` and the plan:
 
-1. **SIP registration/registrar** is absent; endpoints authenticate by trunk
-   source IP. No SUBSCRIBE/NOTIFY, no SBC media relay.
+1. **SIP registrar**: endpoints can register (digest auth, one contact per AoR)
+   and local-domain INVITEs require a live registration, but there is no
+   inbound routing to registered contacts (calls still leave through the LCR
+   trunk), no SUBSCRIBE/NOTIFY presence, and no SBC media relay. usrloc is
+   in-memory, so a restart clears registrations until endpoints re-register.
 2. **Authentication**: MFA is TOTP only (no WebAuthn); SSO signs in existing
    users only (no just-in-time provisioning); email reset is single-use links
    (no one-time codes), depends on an operator-supplied SMTP relay, and is not

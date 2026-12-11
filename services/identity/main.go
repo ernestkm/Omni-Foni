@@ -161,6 +161,10 @@ func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("POST /commission/rules", id.CreateCommissionRule)
 	mux.HandleFunc("GET /commission/rules", id.ListCommissionRules)
 	mux.HandleFunc("PATCH /commission/rules/{commission_rule_id}", id.PatchCommissionRule)
+	mux.HandleFunc("POST /sip-subscribers", id.CreateSIPSubscriber)
+	mux.HandleFunc("GET /sip-subscribers", id.ListSIPSubscribers)
+	mux.HandleFunc("PATCH /sip-subscribers/{subscriber_id}", id.PatchSIPSubscriber)
+	mux.HandleFunc("DELETE /sip-subscribers/{subscriber_id}", id.DeleteSIPSubscriber)
 	mux.HandleFunc("POST /retention/run", id.RetentionRun)
 	// TMF-aligned party/customer resources (Phase 3 slice one).
 	mux.HandleFunc("POST /tmf-api/party/v5/individual", id.CreateTMFIndividual)
