@@ -11,6 +11,12 @@ service Catalogue {
   rpc GetRate(GetRateRequest) returns (GetRateResponse);
   // PutRate upserts one rate (admin/dev path).
   rpc PutRate(PutRateRequest) returns (PutRateResponse);
+  // ResolveServiceRate is the multi-service rating lookup: longest prefix wins
+  // within the service type, then the most specific network zone and
+  // time-of-day window.
+  rpc ResolveServiceRate(ResolveServiceRateRequest) returns (ResolveServiceRateResponse);
+  // PutServiceRate upserts one dimensioned rate (admin/dev path).
+  rpc PutServiceRate(PutServiceRateRequest) returns (PutServiceRateResponse);
 }
 
 message GetRateRequest {
@@ -29,3 +35,36 @@ message PutRateRequest {
 }
 
 message PutRateResponse {}
+
+message ResolveServiceRateRequest {
+  string destination = 1;
+  // voice|sms|data|vas; empty means voice.
+  string service_type = 2;
+  // any|on_net|off_net|national|international|roaming; empty means any.
+  string network_zone = 3;
+  // Unix milliseconds; 0 means now. Selects the peak/off-peak window.
+  int64 at_ms = 4;
+}
+
+message ResolveServiceRateResponse {
+  bool found = 1;
+  string matched_prefix = 2;
+  string rate_minor = 3;           // minor units per unit of measure
+  string wholesale_rate_minor = 4; // empty when unset
+  string unit = 5;                // second|message|kilobyte|event
+  string service_type = 6;
+  string network_zone = 7;
+  string tod_window = 8; // any|peak|off_peak
+}
+
+message PutServiceRateRequest {
+  string prefix = 1;
+  string service_type = 2;
+  string unit = 3;
+  string network_zone = 4;
+  string tod_window = 5;
+  string rate_minor = 6;
+  string wholesale_rate_minor = 7;
+}
+
+message PutServiceRateResponse {}

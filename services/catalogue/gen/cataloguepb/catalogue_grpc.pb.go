@@ -19,8 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Catalogue_GetRate_FullMethodName = "/catalogue.v1.Catalogue/GetRate"
-	Catalogue_PutRate_FullMethodName = "/catalogue.v1.Catalogue/PutRate"
+	Catalogue_GetRate_FullMethodName            = "/catalogue.v1.Catalogue/GetRate"
+	Catalogue_PutRate_FullMethodName            = "/catalogue.v1.Catalogue/PutRate"
+	Catalogue_ResolveServiceRate_FullMethodName = "/catalogue.v1.Catalogue/ResolveServiceRate"
+	Catalogue_PutServiceRate_FullMethodName     = "/catalogue.v1.Catalogue/PutServiceRate"
 )
 
 // CatalogueClient is the client API for Catalogue service.
@@ -34,6 +36,12 @@ type CatalogueClient interface {
 	GetRate(ctx context.Context, in *GetRateRequest, opts ...grpc.CallOption) (*GetRateResponse, error)
 	// PutRate upserts one rate (admin/dev path).
 	PutRate(ctx context.Context, in *PutRateRequest, opts ...grpc.CallOption) (*PutRateResponse, error)
+	// ResolveServiceRate is the multi-service rating lookup: longest prefix wins
+	// within the service type, then the most specific network zone and
+	// time-of-day window.
+	ResolveServiceRate(ctx context.Context, in *ResolveServiceRateRequest, opts ...grpc.CallOption) (*ResolveServiceRateResponse, error)
+	// PutServiceRate upserts one dimensioned rate (admin/dev path).
+	PutServiceRate(ctx context.Context, in *PutServiceRateRequest, opts ...grpc.CallOption) (*PutServiceRateResponse, error)
 }
 
 type catalogueClient struct {
@@ -64,6 +72,26 @@ func (c *catalogueClient) PutRate(ctx context.Context, in *PutRateRequest, opts 
 	return out, nil
 }
 
+func (c *catalogueClient) ResolveServiceRate(ctx context.Context, in *ResolveServiceRateRequest, opts ...grpc.CallOption) (*ResolveServiceRateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResolveServiceRateResponse)
+	err := c.cc.Invoke(ctx, Catalogue_ResolveServiceRate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogueClient) PutServiceRate(ctx context.Context, in *PutServiceRateRequest, opts ...grpc.CallOption) (*PutServiceRateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PutServiceRateResponse)
+	err := c.cc.Invoke(ctx, Catalogue_PutServiceRate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogueServer is the server API for Catalogue service.
 // All implementations must embed UnimplementedCatalogueServer
 // for forward compatibility.
@@ -75,6 +103,12 @@ type CatalogueServer interface {
 	GetRate(context.Context, *GetRateRequest) (*GetRateResponse, error)
 	// PutRate upserts one rate (admin/dev path).
 	PutRate(context.Context, *PutRateRequest) (*PutRateResponse, error)
+	// ResolveServiceRate is the multi-service rating lookup: longest prefix wins
+	// within the service type, then the most specific network zone and
+	// time-of-day window.
+	ResolveServiceRate(context.Context, *ResolveServiceRateRequest) (*ResolveServiceRateResponse, error)
+	// PutServiceRate upserts one dimensioned rate (admin/dev path).
+	PutServiceRate(context.Context, *PutServiceRateRequest) (*PutServiceRateResponse, error)
 	mustEmbedUnimplementedCatalogueServer()
 }
 
@@ -90,6 +124,12 @@ func (UnimplementedCatalogueServer) GetRate(context.Context, *GetRateRequest) (*
 }
 func (UnimplementedCatalogueServer) PutRate(context.Context, *PutRateRequest) (*PutRateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PutRate not implemented")
+}
+func (UnimplementedCatalogueServer) ResolveServiceRate(context.Context, *ResolveServiceRateRequest) (*ResolveServiceRateResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResolveServiceRate not implemented")
+}
+func (UnimplementedCatalogueServer) PutServiceRate(context.Context, *PutServiceRateRequest) (*PutServiceRateResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PutServiceRate not implemented")
 }
 func (UnimplementedCatalogueServer) mustEmbedUnimplementedCatalogueServer() {}
 func (UnimplementedCatalogueServer) testEmbeddedByValue()                   {}
@@ -148,6 +188,42 @@ func _Catalogue_PutRate_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Catalogue_ResolveServiceRate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveServiceRateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogueServer).ResolveServiceRate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Catalogue_ResolveServiceRate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogueServer).ResolveServiceRate(ctx, req.(*ResolveServiceRateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Catalogue_PutServiceRate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PutServiceRateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogueServer).PutServiceRate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Catalogue_PutServiceRate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogueServer).PutServiceRate(ctx, req.(*PutServiceRateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Catalogue_ServiceDesc is the grpc.ServiceDesc for Catalogue service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -162,6 +238,14 @@ var Catalogue_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PutRate",
 			Handler:    _Catalogue_PutRate_Handler,
+		},
+		{
+			MethodName: "ResolveServiceRate",
+			Handler:    _Catalogue_ResolveServiceRate_Handler,
+		},
+		{
+			MethodName: "PutServiceRate",
+			Handler:    _Catalogue_PutServiceRate_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

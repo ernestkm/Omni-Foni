@@ -27,6 +27,7 @@ const (
 	reasonNoAccount           = "no_account"
 	reasonNoRate              = "no_rate"
 	reasonInsufficientBalance = "insufficient_balance"
+	reasonOOBCap              = "oob_cap_reached"
 	reasonInternalError       = "internal_error"
 )
 
@@ -111,14 +112,33 @@ func (s *Server) authorizeTx(ctx context.Context, req *pb.AuthorizeRequest) (*pb
 	if s.cat == nil {
 		return nil, errors.New("no catalogue client")
 	}
-	crate, err := s.cat.GetRate(ctx, &cataloguepb.GetRateRequest{Destination: req.GetDestination()})
-	if err != nil {
-		return nil, err
+	serviceType := req.GetServiceType()
+	if serviceType == "" {
+		serviceType = "voice"
 	}
-	if !crate.GetFound() {
-		return deny(reasonNoRate), errDeny
+	unit, bucketType := unitFor(serviceType)
+	var rate string
+	if serviceType == "voice" {
+		// Legacy voice path: the plain rate table keeps its exact behaviour.
+		crate, err := s.cat.GetRate(ctx, &cataloguepb.GetRateRequest{Destination: req.GetDestination()})
+		if err != nil {
+			return nil, err
+		}
+		if !crate.GetFound() {
+			return deny(reasonNoRate), errDeny
+		}
+		rate = crate.GetRatePerSec()
+	} else {
+		srate, err := s.cat.ResolveServiceRate(ctx, &cataloguepb.ResolveServiceRateRequest{
+			Destination: req.GetDestination(), ServiceType: serviceType})
+		if err != nil {
+			return nil, err
+		}
+		if !srate.GetFound() {
+			return deny(reasonNoRate), errDeny
+		}
+		rate = srate.GetRateMinor()
 	}
-	rate := crate.GetRatePerSec()
 
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
@@ -138,21 +158,48 @@ func (s *Server) authorizeTx(ctx context.Context, req *pb.AuthorizeRequest) (*pb
 		return nil, err
 	}
 
-	var maxSeconds int64
-	err = tx.QueryRow(ctx, `SELECT FLOOR($1::numeric / $2::numeric)::bigint`,
-		availableFor(kind, balance, creditLimit), rate).Scan(&maxSeconds)
+	// Bundles are spendable before the wallet; an OOB cap bounds the wallet
+	// part (and the whole call when no bundle units are left).
+	allowance, err := allowanceAvailable(ctx, tx, req.GetAccountId(), req.GetMsisdn(), bucketType)
 	if err != nil {
 		return nil, err
 	}
-	if maxSeconds < 1 {
+	capMinor, spent, err := oobSnapshot(ctx, tx, req.GetAccountId(), req.GetMsisdn())
+	if err != nil {
+		return nil, err
+	}
+	wallet := availableFor(kind, balance, creditLimit)
+	if capMinor > 0 {
+		if remaining := capMinor - spent; remaining < wallet {
+			wallet = remaining
+		}
+		if wallet < 0 {
+			wallet = 0
+		}
+	}
+	var maxUnits int64
+	err = tx.QueryRow(ctx, `SELECT $1::bigint + FLOOR($2::numeric / $3::numeric)::bigint`,
+		allowance, wallet, rate).Scan(&maxUnits)
+	if err != nil {
+		return nil, err
+	}
+	if maxUnits < 1 {
+		if capMinor > 0 && allowance == 0 {
+			return deny(reasonOOBCap), errDeny
+		}
 		return deny(reasonInsufficientBalance), errDeny
 	}
 
+	var oobCap any
+	if capMinor > 0 {
+		oobCap = capMinor
+	}
 	sessionID := uuid.New().String()
 	_, err = tx.Exec(ctx,
-		`INSERT INTO sessions (session_id, account_id, rate_per_sec, reserved_seconds)
-		 VALUES ($1, $2, $3::numeric, $4)`,
-		sessionID, req.GetAccountId(), rate, maxSeconds)
+		`INSERT INTO sessions
+		     (session_id, account_id, rate_per_sec, reserved_seconds, service_type, unit, msisdn, oob_cap_minor)
+		 VALUES ($1, $2, $3::numeric, $4, $5, $6, $7, $8)`,
+		sessionID, req.GetAccountId(), rate, maxUnits, serviceType, unit, req.GetMsisdn(), oobCap)
 	if err != nil {
 		return nil, err
 	}
@@ -161,8 +208,13 @@ func (s *Server) authorizeTx(ctx context.Context, req *pb.AuthorizeRequest) (*pb
 		return nil, err
 	}
 	slog.InfoContext(ctx, "authorized", "session", sessionID, "account", req.GetAccountId(),
-		"max_seconds", maxSeconds)
-	return &pb.AuthorizeResponse{Allow: true, MaxSeconds: maxSeconds, SessionId: sessionID}, nil
+		"service_type", serviceType, "max_units", maxUnits, "allowance", allowance)
+	resp := &pb.AuthorizeResponse{Allow: true, MaxSeconds: maxUnits, MaxUnits: maxUnits, Unit: unit,
+		AllowanceUnits: allowance, OobCapMinor: capMinor, OobSpentMinor: spent, SessionId: sessionID}
+	if unit != "second" {
+		resp.MaxSeconds = 0
+	}
+	return resp, nil
 }
 
 func (s *Server) chargeTx(ctx context.Context, req *pb.ChargeRequest) (*pb.ChargeResponse, error) {
@@ -172,29 +224,51 @@ func (s *Server) chargeTx(ctx context.Context, req *pb.ChargeRequest) (*pb.Charg
 	}
 	defer tx.Rollback(ctx)
 
-	var accountID, rate string
-	var charged int64
+	var accountID, rate, unit, msisdn string
+	var charged, allowanceUsed int64
 	var released bool
+	var oobCap *int64
 	err = tx.QueryRow(ctx,
-		`SELECT account_id, rate_per_sec::text, charged_seconds, released
+		`SELECT account_id, rate_per_sec::text, charged_seconds, released, unit, allowance_used, oob_cap_minor, msisdn
 		 FROM sessions WHERE session_id = $1 FOR UPDATE`,
-		req.GetSessionId()).Scan(&accountID, &rate, &charged, &released)
+		req.GetSessionId()).Scan(&accountID, &rate, &charged, &released, &unit, &allowanceUsed, &oobCap, &msisdn)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return chargeNoopUnknown(), nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if released || req.GetTotalSeconds() <= charged {
+	total := req.GetTotalSeconds()
+	if req.GetTotalUnits() > 0 {
+		total = req.GetTotalUnits()
+	}
+	if released || total <= charged {
 		return chargeNoop(ctx, tx, accountID), nil
 	}
-	delta := req.GetTotalSeconds() - charged
+	delta := total - charged
 
-	var cost int64
-	err = tx.QueryRow(ctx, `SELECT ROUND($1::numeric * $2::numeric)::bigint`,
-		delta, rate).Scan(&cost)
+	// Bundles absorb the delta first; only the remainder touches the wallet.
+	bundleUsed, err := consumeAllowance(ctx, tx, accountID, msisdn, bucketTypeForUnit(unit), delta)
 	if err != nil {
 		return nil, err
+	}
+	var cost int64
+	err = tx.QueryRow(ctx, `SELECT ROUND($1::numeric * $2::numeric)::bigint`,
+		delta-bundleUsed, rate).Scan(&cost)
+	if err != nil {
+		return nil, err
+	}
+	if oobCap != nil && cost > 0 {
+		capMinor, spent, err := oobSnapshot(ctx, tx, accountID, msisdn)
+		if err != nil {
+			return nil, err
+		}
+		if capMinor > 0 && spent+cost > capMinor {
+			// Deny: the deferred rollback also discards the bundle
+			// consumption, so the switch's BYE leaves no partial charge.
+			return &pb.ChargeResponse{Applied: false, Denied: true,
+				ChargedSeconds: charged, ChargedUnits: charged}, nil
+		}
 	}
 
 	var balance int64
@@ -206,16 +280,16 @@ func (s *Server) chargeTx(ctx context.Context, req *pb.ChargeRequest) (*pb.Charg
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Insufficient funds: no state change, switch terminates the call.
 		return &pb.ChargeResponse{Applied: false, Denied: true,
-			ChargedSeconds: charged}, nil
+			ChargedSeconds: charged, ChargedUnits: charged}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
 
 	tag, err := tx.Exec(ctx,
-		`UPDATE sessions SET charged_seconds = $2
+		`UPDATE sessions SET charged_seconds = $2, allowance_used = allowance_used + $3
 		 WHERE session_id = $1 AND charged_seconds < $2`,
-		req.GetSessionId(), req.GetTotalSeconds())
+		req.GetSessionId(), total, bundleUsed)
 	if err != nil {
 		return nil, err
 	}
@@ -223,11 +297,13 @@ func (s *Server) chargeTx(ctx context.Context, req *pb.ChargeRequest) (*pb.Charg
 		return chargeNoop(ctx, tx, accountID), nil
 	}
 
-	_, err = tx.Exec(ctx,
+	if _, err = tx.Exec(ctx,
 		`INSERT INTO ledger (session_id, account_id, amount_minor, balance_after)
 		 VALUES ($1, $2, $3, $4)`,
-		req.GetSessionId(), accountID, -cost, balance)
-	if err != nil {
+		req.GetSessionId(), accountID, -cost, balance); err != nil {
+		return nil, err
+	}
+	if err := addOOBSpend(ctx, tx, accountID, msisdn, cost); err != nil {
 		return nil, err
 	}
 
@@ -235,7 +311,8 @@ func (s *Server) chargeTx(ctx context.Context, req *pb.ChargeRequest) (*pb.Charg
 		return nil, err
 	}
 	return &pb.ChargeResponse{Applied: true, Denied: false,
-		ChargedSeconds: req.GetTotalSeconds(), BalanceMinor: balance}, nil
+		ChargedSeconds: total, BalanceMinor: balance,
+		ChargedUnits: total, AllowanceUsed: allowanceUsed + bundleUsed}, nil
 }
 
 // availableFor returns the spendable amount in minor units. Postpaid balances

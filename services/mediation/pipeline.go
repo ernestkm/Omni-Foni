@@ -60,15 +60,19 @@ func (p *Processor) reject(ctx context.Context, rec *kgo.Record, reason string, 
 }
 
 func (p *Processor) publish(ctx context.Context, rec *kgo.Record, c *pb.CallCdr) error {
+	// ON CONFLICT without a target covers both identities: the call id and,
+	// for mobile xDRs, the carrier's event id.
 	tag, err := p.pool.Exec(ctx,
-		`INSERT INTO cdrs (call_id) VALUES ($1) ON CONFLICT (call_id) DO NOTHING`, c.GetCallId())
+		`INSERT INTO cdrs (call_id, carrier_event_id) VALUES ($1, NULLIF($2, ''))
+		 ON CONFLICT DO NOTHING`, c.GetCallId(), c.GetCarrierEventId())
 	if err != nil {
 		return err
 	}
 	published := false
 	if tag.RowsAffected() == 0 {
 		if err := p.pool.QueryRow(ctx,
-			`SELECT published FROM cdrs WHERE call_id = $1`, c.GetCallId()).Scan(&published); err != nil {
+			`SELECT published FROM cdrs WHERE call_id = $1 OR ($2 <> '' AND carrier_event_id = $2) LIMIT 1`,
+			c.GetCallId(), c.GetCarrierEventId()).Scan(&published); err != nil {
 			return err
 		}
 	}
@@ -78,7 +82,9 @@ func (p *Processor) publish(ctx context.Context, rec *kgo.Record, c *pb.CallCdr)
 	if err := p.produce(ctx, p.normalized, rec.Key, rec.Value, ""); err != nil {
 		return err
 	}
-	_, err = p.pool.Exec(ctx, `UPDATE cdrs SET published = true WHERE call_id = $1`, c.GetCallId())
+	_, err = p.pool.Exec(ctx,
+		`UPDATE cdrs SET published = true WHERE call_id = $1 OR ($2 <> '' AND carrier_event_id = $2)`,
+		c.GetCallId(), c.GetCarrierEventId())
 	return err
 }
 

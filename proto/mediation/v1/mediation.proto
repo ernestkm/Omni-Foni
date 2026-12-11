@@ -25,4 +25,17 @@ message CallCdr {
   string trunk_id = 9; // LCR-resolved trunk; empty when routing is unwired or did not match
   AnswerState answer_state = 10;
   int64 answered_at_ms = 11; // non-zero only for ANSWERED
+  // Mobile xDR fields. Empty on legacy voice CDRs; a record with a carrier
+  // event id is deduplicated on it.
+  string msisdn = 12;
+  string imsi = 13;
+  string iccid = 14;
+  string mno_code = 15;
+  int64 bytes_up = 16;
+  int64 bytes_down = 17;
+  int32 sms_count = 18;
+  string apn = 19;
+  string cell_id = 20;
+  string service_type = 21; // voice|sms|data (empty = legacy voice)
+  string carrier_event_id = 22;
 }

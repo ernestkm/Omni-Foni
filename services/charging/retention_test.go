@@ -17,7 +17,7 @@ func pruneOptions() retention.Options {
 // resetRetention clears the charging money tables and the hold interlock.
 func resetRetention(t *testing.T) {
 	t.Helper()
-	if _, err := pool.Exec(context.Background(), `TRUNCATE ledger, sessions, accounts, legal_holds`); err != nil {
+	if _, err := pool.Exec(context.Background(), `TRUNCATE ledger, sessions, accounts, legal_holds CASCADE`); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -34,7 +34,35 @@ func Validate(c *pb.CallCdr) string {
 	case !validReason(c.GetEndReason()):
 		return "unknown_end_reason"
 	}
-	return validateAnswer(c)
+	if reason := validateAnswer(c); reason != "" {
+		return reason
+	}
+	return validateMobile(c)
+}
+
+// validateMobile enforces the mobile xDR invariants. Legacy voice CDRs carry
+// no service_type and skip the type-specific checks.
+func validateMobile(c *pb.CallCdr) string {
+	switch c.GetServiceType() {
+	case "", "voice":
+	case "sms":
+		if c.GetSmsCount() <= 0 {
+			return "missing_sms_count"
+		}
+	case "data":
+		if c.GetBytesUp() < 0 || c.GetBytesDown() < 0 {
+			return "negative_bytes"
+		}
+		if c.GetBytesUp()+c.GetBytesDown() == 0 {
+			return "missing_data_volume"
+		}
+	default:
+		return "unknown_service_type"
+	}
+	if c.GetCarrierEventId() != "" && c.GetMsisdn() == "" {
+		return "missing_msisdn"
+	}
+	return ""
 }
 
 // validReason accepts every terminal reason Switching can publish. The first

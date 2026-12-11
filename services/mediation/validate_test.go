@@ -76,6 +76,21 @@ func validateCases() []validateCase {
 		}, "unexpected_answered_at"},
 		validateCase{"invalid answer state", badState, "unknown_answer_state"},
 	)
+
+	mobile := func(c *pb.CallCdr) *pb.CallCdr {
+		c.CallId, c.AccountId, c.EndReason = "m1", "a1", "normal"
+		c.Msisdn, c.MnoCode = "27821110000", "mtn"
+		return c
+	}
+	cases = append(cases,
+		validateCase{"mobile sms", mobile(&pb.CallCdr{ServiceType: "sms", SmsCount: 1, CarrierEventId: "evt-1"}), ""},
+		validateCase{"mobile sms without count", mobile(&pb.CallCdr{ServiceType: "sms", CarrierEventId: "evt-2"}), "missing_sms_count"},
+		validateCase{"mobile data", mobile(&pb.CallCdr{ServiceType: "data", BytesUp: 10, BytesDown: 20, CarrierEventId: "evt-3"}), ""},
+		validateCase{"mobile data without volume", mobile(&pb.CallCdr{ServiceType: "data", CarrierEventId: "evt-4"}), "missing_data_volume"},
+		validateCase{"mobile data negative bytes", mobile(&pb.CallCdr{ServiceType: "data", BytesUp: -1, BytesDown: 20, CarrierEventId: "evt-5"}), "negative_bytes"},
+		validateCase{"mobile unknown type", mobile(&pb.CallCdr{ServiceType: "fax"}), "unknown_service_type"},
+		validateCase{"carrier event without msisdn", &pb.CallCdr{CallId: "m2", AccountId: "a1", EndReason: "normal", CarrierEventId: "evt-6"}, "missing_msisdn"},
+	)
 	return cases
 }
 

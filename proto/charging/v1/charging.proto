@@ -19,24 +19,44 @@ service Charging {
   rpc ListCharges(ListChargesRequest) returns (ListChargesResponse);
   // ListLowBalance returns accounts with balance <= threshold_minor.
   rpc ListLowBalance(ListLowBalanceRequest) returns (ListLowBalanceResponse);
+  // GrantAllowance adds a prepaid voice/SMS/data bucket consumed before the
+  // wallet balance.
+  rpc GrantAllowance(GrantAllowanceRequest) returns (GrantAllowanceResponse);
+  // ListAllowances returns buckets for an account (optionally one MSISDN).
+  rpc ListAllowances(ListAllowancesRequest) returns (ListAllowancesResponse);
+  // SetOOBSpendCap bounds out-of-bundle wallet spend for an account/MSISDN.
+  rpc SetOOBSpendCap(SetOOBSpendCapRequest) returns (SetOOBSpendCapResponse);
 }
 
 message AuthorizeRequest {
   string account_id = 1;
   string destination = 2; // E.164 normalized
   string cli = 3;         // reserved for CLI-based rate selection (plan D1)
+  // voice|sms|data|vas; empty means voice (legacy callers).
+  string service_type = 4;
+  // Units the caller intends to meter; informational, the server computes
+  // the affordable maximum.
+  int64 requested_units = 5;
+  // Subscriber MSISDN for per-MSISDN allowance buckets and OOB caps.
+  string msisdn = 6;
 }
 
 message AuthorizeResponse {
   bool allow = 1;
-  string reason = 2; // "": ok, else no_account|no_rate|insufficient_balance|internal_error
-  int64 max_seconds = 3;
+  string reason = 2; // "": ok, else no_account|no_rate|insufficient_balance|oob_cap_reached|internal_error
+  int64 max_seconds = 3; // legacy voice view, equal to max_units for seconds
   string session_id = 4; // UUID issued by the server when allowed
+  int64 max_units = 5;   // in the session unit
+  string unit = 6;      // second|message|kilobyte|event
+  int64 allowance_units = 7;  // bundle units included in max_units
+  int64 oob_cap_minor = 8;    // 0 when no cap is configured
+  int64 oob_spent_minor = 9;
 }
 
 message ChargeRequest {
   string session_id = 1;
   int64 total_seconds = 2; // monotonic cumulative, never decreases
+  int64 total_units = 3;   // cumulative in the session unit; takes precedence
 }
 
 message ChargeResponse {
@@ -44,6 +64,8 @@ message ChargeResponse {
   bool denied = 2;     // true: insufficient funds, switch must terminate
   int64 charged_seconds = 3;
   int64 balance_minor = 4;
+  int64 charged_units = 5;
+  int64 allowance_used = 6; // cumulative bundle units consumed by this session
 }
 
 message ReleaseRequest {
@@ -94,4 +116,57 @@ message BalanceRow {
 message ListLowBalanceResponse {
   repeated BalanceRow accounts = 1;
   string next_cursor = 2;
+}
+
+// AllowanceBucket is a prepaid allowance consumed before the wallet balance.
+message AllowanceBucket {
+  string bucket_id = 1;
+  string account_id = 2;
+  string msisdn = 3;       // empty = applies to every MSISDN of the account
+  string bucket_type = 4;  // voice_seconds|sms_units|data_bytes
+  int32 priority = 5;     // lower is consumed first
+  int64 granted_units = 6;
+  int64 used_units = 7;
+  int64 rollover_units = 8;
+  string rollover_policy = 9; // none|carry_over|carry_over_capped
+  int64 rollover_cap_units = 10;
+  int64 valid_from_ms = 11;
+  int64 expires_at_ms = 12; // 0 = never
+  int64 expired_at_ms = 13; // 0 = still open
+}
+
+message GrantAllowanceRequest {
+  string account_id = 1;
+  string msisdn = 2;
+  string bucket_type = 3;
+  int32 priority = 4;
+  int64 granted_units = 5;
+  int64 expires_at_ms = 6; // 0 = never
+  string rollover_policy = 7;
+  int64 rollover_cap_units = 8;
+}
+
+message GrantAllowanceResponse {
+  AllowanceBucket bucket = 1;
+}
+
+message ListAllowancesRequest {
+  string account_id = 1;
+  string msisdn = 2;
+  string bucket_type = 3;
+}
+
+message ListAllowancesResponse {
+  repeated AllowanceBucket buckets = 1;
+}
+
+message SetOOBSpendCapRequest {
+  string account_id = 1;
+  string msisdn = 2;
+  int64 cap_minor = 3; // negative removes the cap
+}
+
+message SetOOBSpendCapResponse {
+  int64 cap_minor = 1;
+  int64 spent_minor = 2;
 }

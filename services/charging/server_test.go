@@ -76,7 +76,7 @@ func TestMain(m *testing.M) {
 func truncate(t *testing.T) {
 	t.Helper()
 	_, err := pool.Exec(context.Background(),
-		`TRUNCATE ledger, sessions, accounts`)
+		`TRUNCATE ledger, sessions, accounts CASCADE`)
 	if err != nil {
 		t.Fatal(err)
 	}

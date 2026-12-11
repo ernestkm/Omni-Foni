@@ -24,6 +24,9 @@ const (
 	Charging_Release_FullMethodName        = "/charging.v1.Charging/Release"
 	Charging_ListCharges_FullMethodName    = "/charging.v1.Charging/ListCharges"
 	Charging_ListLowBalance_FullMethodName = "/charging.v1.Charging/ListLowBalance"
+	Charging_GrantAllowance_FullMethodName = "/charging.v1.Charging/GrantAllowance"
+	Charging_ListAllowances_FullMethodName = "/charging.v1.Charging/ListAllowances"
+	Charging_SetOOBSpendCap_FullMethodName = "/charging.v1.Charging/SetOOBSpendCap"
 )
 
 // ChargingClient is the client API for Charging service.
@@ -45,6 +48,13 @@ type ChargingClient interface {
 	ListCharges(ctx context.Context, in *ListChargesRequest, opts ...grpc.CallOption) (*ListChargesResponse, error)
 	// ListLowBalance returns accounts with balance <= threshold_minor.
 	ListLowBalance(ctx context.Context, in *ListLowBalanceRequest, opts ...grpc.CallOption) (*ListLowBalanceResponse, error)
+	// GrantAllowance adds a prepaid voice/SMS/data bucket consumed before the
+	// wallet balance.
+	GrantAllowance(ctx context.Context, in *GrantAllowanceRequest, opts ...grpc.CallOption) (*GrantAllowanceResponse, error)
+	// ListAllowances returns buckets for an account (optionally one MSISDN).
+	ListAllowances(ctx context.Context, in *ListAllowancesRequest, opts ...grpc.CallOption) (*ListAllowancesResponse, error)
+	// SetOOBSpendCap bounds out-of-bundle wallet spend for an account/MSISDN.
+	SetOOBSpendCap(ctx context.Context, in *SetOOBSpendCapRequest, opts ...grpc.CallOption) (*SetOOBSpendCapResponse, error)
 }
 
 type chargingClient struct {
@@ -105,6 +115,36 @@ func (c *chargingClient) ListLowBalance(ctx context.Context, in *ListLowBalanceR
 	return out, nil
 }
 
+func (c *chargingClient) GrantAllowance(ctx context.Context, in *GrantAllowanceRequest, opts ...grpc.CallOption) (*GrantAllowanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GrantAllowanceResponse)
+	err := c.cc.Invoke(ctx, Charging_GrantAllowance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *chargingClient) ListAllowances(ctx context.Context, in *ListAllowancesRequest, opts ...grpc.CallOption) (*ListAllowancesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAllowancesResponse)
+	err := c.cc.Invoke(ctx, Charging_ListAllowances_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *chargingClient) SetOOBSpendCap(ctx context.Context, in *SetOOBSpendCapRequest, opts ...grpc.CallOption) (*SetOOBSpendCapResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetOOBSpendCapResponse)
+	err := c.cc.Invoke(ctx, Charging_SetOOBSpendCap_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ChargingServer is the server API for Charging service.
 // All implementations must embed UnimplementedChargingServer
 // for forward compatibility.
@@ -124,6 +164,13 @@ type ChargingServer interface {
 	ListCharges(context.Context, *ListChargesRequest) (*ListChargesResponse, error)
 	// ListLowBalance returns accounts with balance <= threshold_minor.
 	ListLowBalance(context.Context, *ListLowBalanceRequest) (*ListLowBalanceResponse, error)
+	// GrantAllowance adds a prepaid voice/SMS/data bucket consumed before the
+	// wallet balance.
+	GrantAllowance(context.Context, *GrantAllowanceRequest) (*GrantAllowanceResponse, error)
+	// ListAllowances returns buckets for an account (optionally one MSISDN).
+	ListAllowances(context.Context, *ListAllowancesRequest) (*ListAllowancesResponse, error)
+	// SetOOBSpendCap bounds out-of-bundle wallet spend for an account/MSISDN.
+	SetOOBSpendCap(context.Context, *SetOOBSpendCapRequest) (*SetOOBSpendCapResponse, error)
 	mustEmbedUnimplementedChargingServer()
 }
 
@@ -148,6 +195,15 @@ func (UnimplementedChargingServer) ListCharges(context.Context, *ListChargesRequ
 }
 func (UnimplementedChargingServer) ListLowBalance(context.Context, *ListLowBalanceRequest) (*ListLowBalanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListLowBalance not implemented")
+}
+func (UnimplementedChargingServer) GrantAllowance(context.Context, *GrantAllowanceRequest) (*GrantAllowanceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GrantAllowance not implemented")
+}
+func (UnimplementedChargingServer) ListAllowances(context.Context, *ListAllowancesRequest) (*ListAllowancesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAllowances not implemented")
+}
+func (UnimplementedChargingServer) SetOOBSpendCap(context.Context, *SetOOBSpendCapRequest) (*SetOOBSpendCapResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetOOBSpendCap not implemented")
 }
 func (UnimplementedChargingServer) mustEmbedUnimplementedChargingServer() {}
 func (UnimplementedChargingServer) testEmbeddedByValue()                  {}
@@ -260,6 +316,60 @@ func _Charging_ListLowBalance_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Charging_GrantAllowance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GrantAllowanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChargingServer).GrantAllowance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charging_GrantAllowance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChargingServer).GrantAllowance(ctx, req.(*GrantAllowanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charging_ListAllowances_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAllowancesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChargingServer).ListAllowances(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charging_ListAllowances_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChargingServer).ListAllowances(ctx, req.(*ListAllowancesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Charging_SetOOBSpendCap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetOOBSpendCapRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChargingServer).SetOOBSpendCap(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Charging_SetOOBSpendCap_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChargingServer).SetOOBSpendCap(ctx, req.(*SetOOBSpendCapRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Charging_ServiceDesc is the grpc.ServiceDesc for Charging service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -286,6 +396,18 @@ var Charging_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListLowBalance",
 			Handler:    _Charging_ListLowBalance_Handler,
+		},
+		{
+			MethodName: "GrantAllowance",
+			Handler:    _Charging_GrantAllowance_Handler,
+		},
+		{
+			MethodName: "ListAllowances",
+			Handler:    _Charging_ListAllowances_Handler,
+		},
+		{
+			MethodName: "SetOOBSpendCap",
+			Handler:    _Charging_SetOOBSpendCap_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -86,6 +86,19 @@ type CallCdr struct {
 	TrunkId        string                 `protobuf:"bytes,9,opt,name=trunk_id,json=trunkId,proto3" json:"trunk_id,omitempty"`       // LCR-resolved trunk; empty when routing is unwired or did not match
 	AnswerState    AnswerState            `protobuf:"varint,10,opt,name=answer_state,json=answerState,proto3,enum=mediation.v1.AnswerState" json:"answer_state,omitempty"`
 	AnsweredAtMs   int64                  `protobuf:"varint,11,opt,name=answered_at_ms,json=answeredAtMs,proto3" json:"answered_at_ms,omitempty"` // non-zero only for ANSWERED
+	// Mobile xDR fields. Empty on legacy voice CDRs; a record with a carrier
+	// event id is deduplicated on it.
+	Msisdn         string `protobuf:"bytes,12,opt,name=msisdn,proto3" json:"msisdn,omitempty"`
+	Imsi           string `protobuf:"bytes,13,opt,name=imsi,proto3" json:"imsi,omitempty"`
+	Iccid          string `protobuf:"bytes,14,opt,name=iccid,proto3" json:"iccid,omitempty"`
+	MnoCode        string `protobuf:"bytes,15,opt,name=mno_code,json=mnoCode,proto3" json:"mno_code,omitempty"`
+	BytesUp        int64  `protobuf:"varint,16,opt,name=bytes_up,json=bytesUp,proto3" json:"bytes_up,omitempty"`
+	BytesDown      int64  `protobuf:"varint,17,opt,name=bytes_down,json=bytesDown,proto3" json:"bytes_down,omitempty"`
+	SmsCount       int32  `protobuf:"varint,18,opt,name=sms_count,json=smsCount,proto3" json:"sms_count,omitempty"`
+	Apn            string `protobuf:"bytes,19,opt,name=apn,proto3" json:"apn,omitempty"`
+	CellId         string `protobuf:"bytes,20,opt,name=cell_id,json=cellId,proto3" json:"cell_id,omitempty"`
+	ServiceType    string `protobuf:"bytes,21,opt,name=service_type,json=serviceType,proto3" json:"service_type,omitempty"` // voice|sms|data (empty = legacy voice)
+	CarrierEventId string `protobuf:"bytes,22,opt,name=carrier_event_id,json=carrierEventId,proto3" json:"carrier_event_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -197,11 +210,88 @@ func (x *CallCdr) GetAnsweredAtMs() int64 {
 	return 0
 }
 
+func (x *CallCdr) GetMsisdn() string {
+	if x != nil {
+		return x.Msisdn
+	}
+	return ""
+}
+
+func (x *CallCdr) GetImsi() string {
+	if x != nil {
+		return x.Imsi
+	}
+	return ""
+}
+
+func (x *CallCdr) GetIccid() string {
+	if x != nil {
+		return x.Iccid
+	}
+	return ""
+}
+
+func (x *CallCdr) GetMnoCode() string {
+	if x != nil {
+		return x.MnoCode
+	}
+	return ""
+}
+
+func (x *CallCdr) GetBytesUp() int64 {
+	if x != nil {
+		return x.BytesUp
+	}
+	return 0
+}
+
+func (x *CallCdr) GetBytesDown() int64 {
+	if x != nil {
+		return x.BytesDown
+	}
+	return 0
+}
+
+func (x *CallCdr) GetSmsCount() int32 {
+	if x != nil {
+		return x.SmsCount
+	}
+	return 0
+}
+
+func (x *CallCdr) GetApn() string {
+	if x != nil {
+		return x.Apn
+	}
+	return ""
+}
+
+func (x *CallCdr) GetCellId() string {
+	if x != nil {
+		return x.CellId
+	}
+	return ""
+}
+
+func (x *CallCdr) GetServiceType() string {
+	if x != nil {
+		return x.ServiceType
+	}
+	return ""
+}
+
+func (x *CallCdr) GetCarrierEventId() string {
+	if x != nil {
+		return x.CarrierEventId
+	}
+	return ""
+}
+
 var File_mediation_v1_mediation_proto protoreflect.FileDescriptor
 
 const file_mediation_v1_mediation_proto_rawDesc = "" +
 	"\n" +
-	"\x1cmediation/v1/mediation.proto\x12\fmediation.v1\"\x80\x03\n" +
+	"\x1cmediation/v1/mediation.proto\x12\fmediation.v1\"\xac\x05\n" +
 	"\aCallCdr\x12\x17\n" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x1d\n" +
 	"\n" +
@@ -216,7 +306,19 @@ const file_mediation_v1_mediation_proto_rawDesc = "" +
 	"\btrunk_id\x18\t \x01(\tR\atrunkId\x12<\n" +
 	"\fanswer_state\x18\n" +
 	" \x01(\x0e2\x19.mediation.v1.AnswerStateR\vanswerState\x12$\n" +
-	"\x0eanswered_at_ms\x18\v \x01(\x03R\fansweredAtMs*?\n" +
+	"\x0eanswered_at_ms\x18\v \x01(\x03R\fansweredAtMs\x12\x16\n" +
+	"\x06msisdn\x18\f \x01(\tR\x06msisdn\x12\x12\n" +
+	"\x04imsi\x18\r \x01(\tR\x04imsi\x12\x14\n" +
+	"\x05iccid\x18\x0e \x01(\tR\x05iccid\x12\x19\n" +
+	"\bmno_code\x18\x0f \x01(\tR\amnoCode\x12\x19\n" +
+	"\bbytes_up\x18\x10 \x01(\x03R\abytesUp\x12\x1d\n" +
+	"\n" +
+	"bytes_down\x18\x11 \x01(\x03R\tbytesDown\x12\x1b\n" +
+	"\tsms_count\x18\x12 \x01(\x05R\bsmsCount\x12\x10\n" +
+	"\x03apn\x18\x13 \x01(\tR\x03apn\x12\x17\n" +
+	"\acell_id\x18\x14 \x01(\tR\x06cellId\x12!\n" +
+	"\fservice_type\x18\x15 \x01(\tR\vserviceType\x12(\n" +
+	"\x10carrier_event_id\x18\x16 \x01(\tR\x0ecarrierEventId*?\n" +
 	"\vAnswerState\x12\x12\n" +
 	"\x0eANSWER_UNKNOWN\x10\x00\x12\f\n" +
 	"\bANSWERED\x10\x01\x12\x0e\n" +

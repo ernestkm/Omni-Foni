@@ -70,6 +70,15 @@ func main() {
 	if retentionOpts.Interval > 0 {
 		go RunRetentionTicker(rctx, pool, retentionOpts)
 	}
+	rolloverEvery, err := rolloverInterval(os.Getenv)
+	if err != nil {
+		slog.Error("rollover options", "err", err)
+		os.Exit(1)
+	}
+	if rolloverEvery > 0 {
+		go RunAllowanceRollover(rctx, pool, rolloverEvery)
+		slog.Info("allowance rollover up", "interval", rolloverEvery)
+	}
 
 	catConn, err := grpc.NewClient(catAddr, append([]grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),

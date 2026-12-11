@@ -22,10 +22,17 @@ const (
 )
 
 type AuthorizeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	Destination   string                 `protobuf:"bytes,2,opt,name=destination,proto3" json:"destination,omitempty"` // E.164 normalized
-	Cli           string                 `protobuf:"bytes,3,opt,name=cli,proto3" json:"cli,omitempty"`                 // reserved for CLI-based rate selection (plan D1)
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	AccountId   string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Destination string                 `protobuf:"bytes,2,opt,name=destination,proto3" json:"destination,omitempty"` // E.164 normalized
+	Cli         string                 `protobuf:"bytes,3,opt,name=cli,proto3" json:"cli,omitempty"`                 // reserved for CLI-based rate selection (plan D1)
+	// voice|sms|data|vas; empty means voice (legacy callers).
+	ServiceType string `protobuf:"bytes,4,opt,name=service_type,json=serviceType,proto3" json:"service_type,omitempty"`
+	// Units the caller intends to meter; informational, the server computes
+	// the affordable maximum.
+	RequestedUnits int64 `protobuf:"varint,5,opt,name=requested_units,json=requestedUnits,proto3" json:"requested_units,omitempty"`
+	// Subscriber MSISDN for per-MSISDN allowance buckets and OOB caps.
+	Msisdn        string `protobuf:"bytes,6,opt,name=msisdn,proto3" json:"msisdn,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -81,14 +88,40 @@ func (x *AuthorizeRequest) GetCli() string {
 	return ""
 }
 
+func (x *AuthorizeRequest) GetServiceType() string {
+	if x != nil {
+		return x.ServiceType
+	}
+	return ""
+}
+
+func (x *AuthorizeRequest) GetRequestedUnits() int64 {
+	if x != nil {
+		return x.RequestedUnits
+	}
+	return 0
+}
+
+func (x *AuthorizeRequest) GetMsisdn() string {
+	if x != nil {
+		return x.Msisdn
+	}
+	return ""
+}
+
 type AuthorizeResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Allow         bool                   `protobuf:"varint,1,opt,name=allow,proto3" json:"allow,omitempty"`
-	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"` // "": ok, else no_account|no_rate|insufficient_balance|internal_error
-	MaxSeconds    int64                  `protobuf:"varint,3,opt,name=max_seconds,json=maxSeconds,proto3" json:"max_seconds,omitempty"`
-	SessionId     string                 `protobuf:"bytes,4,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"` // UUID issued by the server when allowed
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Allow          bool                   `protobuf:"varint,1,opt,name=allow,proto3" json:"allow,omitempty"`
+	Reason         string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`                                        // "": ok, else no_account|no_rate|insufficient_balance|oob_cap_reached|internal_error
+	MaxSeconds     int64                  `protobuf:"varint,3,opt,name=max_seconds,json=maxSeconds,proto3" json:"max_seconds,omitempty"`             // legacy voice view, equal to max_units for seconds
+	SessionId      string                 `protobuf:"bytes,4,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`                 // UUID issued by the server when allowed
+	MaxUnits       int64                  `protobuf:"varint,5,opt,name=max_units,json=maxUnits,proto3" json:"max_units,omitempty"`                   // in the session unit
+	Unit           string                 `protobuf:"bytes,6,opt,name=unit,proto3" json:"unit,omitempty"`                                            // second|message|kilobyte|event
+	AllowanceUnits int64                  `protobuf:"varint,7,opt,name=allowance_units,json=allowanceUnits,proto3" json:"allowance_units,omitempty"` // bundle units included in max_units
+	OobCapMinor    int64                  `protobuf:"varint,8,opt,name=oob_cap_minor,json=oobCapMinor,proto3" json:"oob_cap_minor,omitempty"`        // 0 when no cap is configured
+	OobSpentMinor  int64                  `protobuf:"varint,9,opt,name=oob_spent_minor,json=oobSpentMinor,proto3" json:"oob_spent_minor,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *AuthorizeResponse) Reset() {
@@ -149,10 +182,46 @@ func (x *AuthorizeResponse) GetSessionId() string {
 	return ""
 }
 
+func (x *AuthorizeResponse) GetMaxUnits() int64 {
+	if x != nil {
+		return x.MaxUnits
+	}
+	return 0
+}
+
+func (x *AuthorizeResponse) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *AuthorizeResponse) GetAllowanceUnits() int64 {
+	if x != nil {
+		return x.AllowanceUnits
+	}
+	return 0
+}
+
+func (x *AuthorizeResponse) GetOobCapMinor() int64 {
+	if x != nil {
+		return x.OobCapMinor
+	}
+	return 0
+}
+
+func (x *AuthorizeResponse) GetOobSpentMinor() int64 {
+	if x != nil {
+		return x.OobSpentMinor
+	}
+	return 0
+}
+
 type ChargeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	TotalSeconds  int64                  `protobuf:"varint,2,opt,name=total_seconds,json=totalSeconds,proto3" json:"total_seconds,omitempty"` // monotonic cumulative, never decreases
+	TotalUnits    int64                  `protobuf:"varint,3,opt,name=total_units,json=totalUnits,proto3" json:"total_units,omitempty"`       // cumulative in the session unit; takes precedence
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -201,12 +270,21 @@ func (x *ChargeRequest) GetTotalSeconds() int64 {
 	return 0
 }
 
+func (x *ChargeRequest) GetTotalUnits() int64 {
+	if x != nil {
+		return x.TotalUnits
+	}
+	return 0
+}
+
 type ChargeResponse struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Applied        bool                   `protobuf:"varint,1,opt,name=applied,proto3" json:"applied,omitempty"` // false on retry of an already-applied total or after release
 	Denied         bool                   `protobuf:"varint,2,opt,name=denied,proto3" json:"denied,omitempty"`   // true: insufficient funds, switch must terminate
 	ChargedSeconds int64                  `protobuf:"varint,3,opt,name=charged_seconds,json=chargedSeconds,proto3" json:"charged_seconds,omitempty"`
 	BalanceMinor   int64                  `protobuf:"varint,4,opt,name=balance_minor,json=balanceMinor,proto3" json:"balance_minor,omitempty"`
+	ChargedUnits   int64                  `protobuf:"varint,5,opt,name=charged_units,json=chargedUnits,proto3" json:"charged_units,omitempty"`
+	AllowanceUsed  int64                  `protobuf:"varint,6,opt,name=allowance_used,json=allowanceUsed,proto3" json:"allowance_used,omitempty"` // cumulative bundle units consumed by this session
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -265,6 +343,20 @@ func (x *ChargeResponse) GetChargedSeconds() int64 {
 func (x *ChargeResponse) GetBalanceMinor() int64 {
 	if x != nil {
 		return x.BalanceMinor
+	}
+	return 0
+}
+
+func (x *ChargeResponse) GetChargedUnits() int64 {
+	if x != nil {
+		return x.ChargedUnits
+	}
+	return 0
+}
+
+func (x *ChargeResponse) GetAllowanceUsed() int64 {
+	if x != nil {
+		return x.AllowanceUsed
 	}
 	return 0
 }
@@ -765,32 +857,545 @@ func (x *ListLowBalanceResponse) GetNextCursor() string {
 	return ""
 }
 
+// AllowanceBucket is a prepaid allowance consumed before the wallet balance.
+type AllowanceBucket struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	BucketId         string                 `protobuf:"bytes,1,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
+	AccountId        string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Msisdn           string                 `protobuf:"bytes,3,opt,name=msisdn,proto3" json:"msisdn,omitempty"`                           // empty = applies to every MSISDN of the account
+	BucketType       string                 `protobuf:"bytes,4,opt,name=bucket_type,json=bucketType,proto3" json:"bucket_type,omitempty"` // voice_seconds|sms_units|data_bytes
+	Priority         int32                  `protobuf:"varint,5,opt,name=priority,proto3" json:"priority,omitempty"`                      // lower is consumed first
+	GrantedUnits     int64                  `protobuf:"varint,6,opt,name=granted_units,json=grantedUnits,proto3" json:"granted_units,omitempty"`
+	UsedUnits        int64                  `protobuf:"varint,7,opt,name=used_units,json=usedUnits,proto3" json:"used_units,omitempty"`
+	RolloverUnits    int64                  `protobuf:"varint,8,opt,name=rollover_units,json=rolloverUnits,proto3" json:"rollover_units,omitempty"`
+	RolloverPolicy   string                 `protobuf:"bytes,9,opt,name=rollover_policy,json=rolloverPolicy,proto3" json:"rollover_policy,omitempty"` // none|carry_over|carry_over_capped
+	RolloverCapUnits int64                  `protobuf:"varint,10,opt,name=rollover_cap_units,json=rolloverCapUnits,proto3" json:"rollover_cap_units,omitempty"`
+	ValidFromMs      int64                  `protobuf:"varint,11,opt,name=valid_from_ms,json=validFromMs,proto3" json:"valid_from_ms,omitempty"`
+	ExpiresAtMs      int64                  `protobuf:"varint,12,opt,name=expires_at_ms,json=expiresAtMs,proto3" json:"expires_at_ms,omitempty"` // 0 = never
+	ExpiredAtMs      int64                  `protobuf:"varint,13,opt,name=expired_at_ms,json=expiredAtMs,proto3" json:"expired_at_ms,omitempty"` // 0 = still open
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *AllowanceBucket) Reset() {
+	*x = AllowanceBucket{}
+	mi := &file_charging_v1_charging_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AllowanceBucket) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AllowanceBucket) ProtoMessage() {}
+
+func (x *AllowanceBucket) ProtoReflect() protoreflect.Message {
+	mi := &file_charging_v1_charging_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AllowanceBucket.ProtoReflect.Descriptor instead.
+func (*AllowanceBucket) Descriptor() ([]byte, []int) {
+	return file_charging_v1_charging_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *AllowanceBucket) GetBucketId() string {
+	if x != nil {
+		return x.BucketId
+	}
+	return ""
+}
+
+func (x *AllowanceBucket) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *AllowanceBucket) GetMsisdn() string {
+	if x != nil {
+		return x.Msisdn
+	}
+	return ""
+}
+
+func (x *AllowanceBucket) GetBucketType() string {
+	if x != nil {
+		return x.BucketType
+	}
+	return ""
+}
+
+func (x *AllowanceBucket) GetPriority() int32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
+}
+
+func (x *AllowanceBucket) GetGrantedUnits() int64 {
+	if x != nil {
+		return x.GrantedUnits
+	}
+	return 0
+}
+
+func (x *AllowanceBucket) GetUsedUnits() int64 {
+	if x != nil {
+		return x.UsedUnits
+	}
+	return 0
+}
+
+func (x *AllowanceBucket) GetRolloverUnits() int64 {
+	if x != nil {
+		return x.RolloverUnits
+	}
+	return 0
+}
+
+func (x *AllowanceBucket) GetRolloverPolicy() string {
+	if x != nil {
+		return x.RolloverPolicy
+	}
+	return ""
+}
+
+func (x *AllowanceBucket) GetRolloverCapUnits() int64 {
+	if x != nil {
+		return x.RolloverCapUnits
+	}
+	return 0
+}
+
+func (x *AllowanceBucket) GetValidFromMs() int64 {
+	if x != nil {
+		return x.ValidFromMs
+	}
+	return 0
+}
+
+func (x *AllowanceBucket) GetExpiresAtMs() int64 {
+	if x != nil {
+		return x.ExpiresAtMs
+	}
+	return 0
+}
+
+func (x *AllowanceBucket) GetExpiredAtMs() int64 {
+	if x != nil {
+		return x.ExpiredAtMs
+	}
+	return 0
+}
+
+type GrantAllowanceRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	AccountId        string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Msisdn           string                 `protobuf:"bytes,2,opt,name=msisdn,proto3" json:"msisdn,omitempty"`
+	BucketType       string                 `protobuf:"bytes,3,opt,name=bucket_type,json=bucketType,proto3" json:"bucket_type,omitempty"`
+	Priority         int32                  `protobuf:"varint,4,opt,name=priority,proto3" json:"priority,omitempty"`
+	GrantedUnits     int64                  `protobuf:"varint,5,opt,name=granted_units,json=grantedUnits,proto3" json:"granted_units,omitempty"`
+	ExpiresAtMs      int64                  `protobuf:"varint,6,opt,name=expires_at_ms,json=expiresAtMs,proto3" json:"expires_at_ms,omitempty"` // 0 = never
+	RolloverPolicy   string                 `protobuf:"bytes,7,opt,name=rollover_policy,json=rolloverPolicy,proto3" json:"rollover_policy,omitempty"`
+	RolloverCapUnits int64                  `protobuf:"varint,8,opt,name=rollover_cap_units,json=rolloverCapUnits,proto3" json:"rollover_cap_units,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *GrantAllowanceRequest) Reset() {
+	*x = GrantAllowanceRequest{}
+	mi := &file_charging_v1_charging_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantAllowanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantAllowanceRequest) ProtoMessage() {}
+
+func (x *GrantAllowanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_charging_v1_charging_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantAllowanceRequest.ProtoReflect.Descriptor instead.
+func (*GrantAllowanceRequest) Descriptor() ([]byte, []int) {
+	return file_charging_v1_charging_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GrantAllowanceRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *GrantAllowanceRequest) GetMsisdn() string {
+	if x != nil {
+		return x.Msisdn
+	}
+	return ""
+}
+
+func (x *GrantAllowanceRequest) GetBucketType() string {
+	if x != nil {
+		return x.BucketType
+	}
+	return ""
+}
+
+func (x *GrantAllowanceRequest) GetPriority() int32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
+}
+
+func (x *GrantAllowanceRequest) GetGrantedUnits() int64 {
+	if x != nil {
+		return x.GrantedUnits
+	}
+	return 0
+}
+
+func (x *GrantAllowanceRequest) GetExpiresAtMs() int64 {
+	if x != nil {
+		return x.ExpiresAtMs
+	}
+	return 0
+}
+
+func (x *GrantAllowanceRequest) GetRolloverPolicy() string {
+	if x != nil {
+		return x.RolloverPolicy
+	}
+	return ""
+}
+
+func (x *GrantAllowanceRequest) GetRolloverCapUnits() int64 {
+	if x != nil {
+		return x.RolloverCapUnits
+	}
+	return 0
+}
+
+type GrantAllowanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bucket        *AllowanceBucket       `protobuf:"bytes,1,opt,name=bucket,proto3" json:"bucket,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantAllowanceResponse) Reset() {
+	*x = GrantAllowanceResponse{}
+	mi := &file_charging_v1_charging_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantAllowanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantAllowanceResponse) ProtoMessage() {}
+
+func (x *GrantAllowanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_charging_v1_charging_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantAllowanceResponse.ProtoReflect.Descriptor instead.
+func (*GrantAllowanceResponse) Descriptor() ([]byte, []int) {
+	return file_charging_v1_charging_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GrantAllowanceResponse) GetBucket() *AllowanceBucket {
+	if x != nil {
+		return x.Bucket
+	}
+	return nil
+}
+
+type ListAllowancesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Msisdn        string                 `protobuf:"bytes,2,opt,name=msisdn,proto3" json:"msisdn,omitempty"`
+	BucketType    string                 `protobuf:"bytes,3,opt,name=bucket_type,json=bucketType,proto3" json:"bucket_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAllowancesRequest) Reset() {
+	*x = ListAllowancesRequest{}
+	mi := &file_charging_v1_charging_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAllowancesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAllowancesRequest) ProtoMessage() {}
+
+func (x *ListAllowancesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_charging_v1_charging_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAllowancesRequest.ProtoReflect.Descriptor instead.
+func (*ListAllowancesRequest) Descriptor() ([]byte, []int) {
+	return file_charging_v1_charging_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListAllowancesRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *ListAllowancesRequest) GetMsisdn() string {
+	if x != nil {
+		return x.Msisdn
+	}
+	return ""
+}
+
+func (x *ListAllowancesRequest) GetBucketType() string {
+	if x != nil {
+		return x.BucketType
+	}
+	return ""
+}
+
+type ListAllowancesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Buckets       []*AllowanceBucket     `protobuf:"bytes,1,rep,name=buckets,proto3" json:"buckets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAllowancesResponse) Reset() {
+	*x = ListAllowancesResponse{}
+	mi := &file_charging_v1_charging_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAllowancesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAllowancesResponse) ProtoMessage() {}
+
+func (x *ListAllowancesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_charging_v1_charging_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAllowancesResponse.ProtoReflect.Descriptor instead.
+func (*ListAllowancesResponse) Descriptor() ([]byte, []int) {
+	return file_charging_v1_charging_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListAllowancesResponse) GetBuckets() []*AllowanceBucket {
+	if x != nil {
+		return x.Buckets
+	}
+	return nil
+}
+
+type SetOOBSpendCapRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Msisdn        string                 `protobuf:"bytes,2,opt,name=msisdn,proto3" json:"msisdn,omitempty"`
+	CapMinor      int64                  `protobuf:"varint,3,opt,name=cap_minor,json=capMinor,proto3" json:"cap_minor,omitempty"` // negative removes the cap
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetOOBSpendCapRequest) Reset() {
+	*x = SetOOBSpendCapRequest{}
+	mi := &file_charging_v1_charging_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetOOBSpendCapRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetOOBSpendCapRequest) ProtoMessage() {}
+
+func (x *SetOOBSpendCapRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_charging_v1_charging_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetOOBSpendCapRequest.ProtoReflect.Descriptor instead.
+func (*SetOOBSpendCapRequest) Descriptor() ([]byte, []int) {
+	return file_charging_v1_charging_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SetOOBSpendCapRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *SetOOBSpendCapRequest) GetMsisdn() string {
+	if x != nil {
+		return x.Msisdn
+	}
+	return ""
+}
+
+func (x *SetOOBSpendCapRequest) GetCapMinor() int64 {
+	if x != nil {
+		return x.CapMinor
+	}
+	return 0
+}
+
+type SetOOBSpendCapResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CapMinor      int64                  `protobuf:"varint,1,opt,name=cap_minor,json=capMinor,proto3" json:"cap_minor,omitempty"`
+	SpentMinor    int64                  `protobuf:"varint,2,opt,name=spent_minor,json=spentMinor,proto3" json:"spent_minor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetOOBSpendCapResponse) Reset() {
+	*x = SetOOBSpendCapResponse{}
+	mi := &file_charging_v1_charging_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetOOBSpendCapResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetOOBSpendCapResponse) ProtoMessage() {}
+
+func (x *SetOOBSpendCapResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_charging_v1_charging_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetOOBSpendCapResponse.ProtoReflect.Descriptor instead.
+func (*SetOOBSpendCapResponse) Descriptor() ([]byte, []int) {
+	return file_charging_v1_charging_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SetOOBSpendCapResponse) GetCapMinor() int64 {
+	if x != nil {
+		return x.CapMinor
+	}
+	return 0
+}
+
+func (x *SetOOBSpendCapResponse) GetSpentMinor() int64 {
+	if x != nil {
+		return x.SpentMinor
+	}
+	return 0
+}
+
 var File_charging_v1_charging_proto protoreflect.FileDescriptor
 
 const file_charging_v1_charging_proto_rawDesc = "" +
 	"\n" +
-	"\x1acharging/v1/charging.proto\x12\vcharging.v1\"e\n" +
+	"\x1acharging/v1/charging.proto\x12\vcharging.v1\"\xc9\x01\n" +
 	"\x10AuthorizeRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12 \n" +
 	"\vdestination\x18\x02 \x01(\tR\vdestination\x12\x10\n" +
-	"\x03cli\x18\x03 \x01(\tR\x03cli\"\x81\x01\n" +
+	"\x03cli\x18\x03 \x01(\tR\x03cli\x12!\n" +
+	"\fservice_type\x18\x04 \x01(\tR\vserviceType\x12'\n" +
+	"\x0frequested_units\x18\x05 \x01(\x03R\x0erequestedUnits\x12\x16\n" +
+	"\x06msisdn\x18\x06 \x01(\tR\x06msisdn\"\xa7\x02\n" +
 	"\x11AuthorizeResponse\x12\x14\n" +
 	"\x05allow\x18\x01 \x01(\bR\x05allow\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x1f\n" +
 	"\vmax_seconds\x18\x03 \x01(\x03R\n" +
 	"maxSeconds\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x04 \x01(\tR\tsessionId\"S\n" +
+	"session_id\x18\x04 \x01(\tR\tsessionId\x12\x1b\n" +
+	"\tmax_units\x18\x05 \x01(\x03R\bmaxUnits\x12\x12\n" +
+	"\x04unit\x18\x06 \x01(\tR\x04unit\x12'\n" +
+	"\x0fallowance_units\x18\a \x01(\x03R\x0eallowanceUnits\x12\"\n" +
+	"\roob_cap_minor\x18\b \x01(\x03R\voobCapMinor\x12&\n" +
+	"\x0foob_spent_minor\x18\t \x01(\x03R\roobSpentMinor\"t\n" +
 	"\rChargeRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12#\n" +
-	"\rtotal_seconds\x18\x02 \x01(\x03R\ftotalSeconds\"\x90\x01\n" +
+	"\rtotal_seconds\x18\x02 \x01(\x03R\ftotalSeconds\x12\x1f\n" +
+	"\vtotal_units\x18\x03 \x01(\x03R\n" +
+	"totalUnits\"\xdc\x01\n" +
 	"\x0eChargeResponse\x12\x18\n" +
 	"\aapplied\x18\x01 \x01(\bR\aapplied\x12\x16\n" +
 	"\x06denied\x18\x02 \x01(\bR\x06denied\x12'\n" +
 	"\x0fcharged_seconds\x18\x03 \x01(\x03R\x0echargedSeconds\x12#\n" +
-	"\rbalance_minor\x18\x04 \x01(\x03R\fbalanceMinor\"/\n" +
+	"\rbalance_minor\x18\x04 \x01(\x03R\fbalanceMinor\x12#\n" +
+	"\rcharged_units\x18\x05 \x01(\x03R\fchargedUnits\x12%\n" +
+	"\x0eallowance_used\x18\x06 \x01(\x03R\rallowanceUsed\"/\n" +
 	"\x0eReleaseRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"-\n" +
@@ -833,13 +1438,64 @@ const file_charging_v1_charging_proto_rawDesc = "" +
 	"\x16ListLowBalanceResponse\x123\n" +
 	"\baccounts\x18\x01 \x03(\v2\x17.charging.v1.BalanceRowR\baccounts\x12\x1f\n" +
 	"\vnext_cursor\x18\x02 \x01(\tR\n" +
-	"nextCursor2\x8c\x03\n" +
+	"nextCursor\"\xd0\x03\n" +
+	"\x0fAllowanceBucket\x12\x1b\n" +
+	"\tbucket_id\x18\x01 \x01(\tR\bbucketId\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x02 \x01(\tR\taccountId\x12\x16\n" +
+	"\x06msisdn\x18\x03 \x01(\tR\x06msisdn\x12\x1f\n" +
+	"\vbucket_type\x18\x04 \x01(\tR\n" +
+	"bucketType\x12\x1a\n" +
+	"\bpriority\x18\x05 \x01(\x05R\bpriority\x12#\n" +
+	"\rgranted_units\x18\x06 \x01(\x03R\fgrantedUnits\x12\x1d\n" +
+	"\n" +
+	"used_units\x18\a \x01(\x03R\tusedUnits\x12%\n" +
+	"\x0erollover_units\x18\b \x01(\x03R\rrolloverUnits\x12'\n" +
+	"\x0frollover_policy\x18\t \x01(\tR\x0erolloverPolicy\x12,\n" +
+	"\x12rollover_cap_units\x18\n" +
+	" \x01(\x03R\x10rolloverCapUnits\x12\"\n" +
+	"\rvalid_from_ms\x18\v \x01(\x03R\vvalidFromMs\x12\"\n" +
+	"\rexpires_at_ms\x18\f \x01(\x03R\vexpiresAtMs\x12\"\n" +
+	"\rexpired_at_ms\x18\r \x01(\x03R\vexpiredAtMs\"\xab\x02\n" +
+	"\x15GrantAllowanceRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x16\n" +
+	"\x06msisdn\x18\x02 \x01(\tR\x06msisdn\x12\x1f\n" +
+	"\vbucket_type\x18\x03 \x01(\tR\n" +
+	"bucketType\x12\x1a\n" +
+	"\bpriority\x18\x04 \x01(\x05R\bpriority\x12#\n" +
+	"\rgranted_units\x18\x05 \x01(\x03R\fgrantedUnits\x12\"\n" +
+	"\rexpires_at_ms\x18\x06 \x01(\x03R\vexpiresAtMs\x12'\n" +
+	"\x0frollover_policy\x18\a \x01(\tR\x0erolloverPolicy\x12,\n" +
+	"\x12rollover_cap_units\x18\b \x01(\x03R\x10rolloverCapUnits\"N\n" +
+	"\x16GrantAllowanceResponse\x124\n" +
+	"\x06bucket\x18\x01 \x01(\v2\x1c.charging.v1.AllowanceBucketR\x06bucket\"o\n" +
+	"\x15ListAllowancesRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x16\n" +
+	"\x06msisdn\x18\x02 \x01(\tR\x06msisdn\x12\x1f\n" +
+	"\vbucket_type\x18\x03 \x01(\tR\n" +
+	"bucketType\"P\n" +
+	"\x16ListAllowancesResponse\x126\n" +
+	"\abuckets\x18\x01 \x03(\v2\x1c.charging.v1.AllowanceBucketR\abuckets\"k\n" +
+	"\x15SetOOBSpendCapRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x16\n" +
+	"\x06msisdn\x18\x02 \x01(\tR\x06msisdn\x12\x1b\n" +
+	"\tcap_minor\x18\x03 \x01(\x03R\bcapMinor\"V\n" +
+	"\x16SetOOBSpendCapResponse\x12\x1b\n" +
+	"\tcap_minor\x18\x01 \x01(\x03R\bcapMinor\x12\x1f\n" +
+	"\vspent_minor\x18\x02 \x01(\x03R\n" +
+	"spentMinor2\x9d\x05\n" +
 	"\bCharging\x12J\n" +
 	"\tAuthorize\x12\x1d.charging.v1.AuthorizeRequest\x1a\x1e.charging.v1.AuthorizeResponse\x12A\n" +
 	"\x06Charge\x12\x1a.charging.v1.ChargeRequest\x1a\x1b.charging.v1.ChargeResponse\x12D\n" +
 	"\aRelease\x12\x1b.charging.v1.ReleaseRequest\x1a\x1c.charging.v1.ReleaseResponse\x12P\n" +
 	"\vListCharges\x12\x1f.charging.v1.ListChargesRequest\x1a .charging.v1.ListChargesResponse\x12Y\n" +
-	"\x0eListLowBalance\x12\".charging.v1.ListLowBalanceRequest\x1a#.charging.v1.ListLowBalanceResponseB\"Z omnifoni/charging/gen/chargingpbb\x06proto3"
+	"\x0eListLowBalance\x12\".charging.v1.ListLowBalanceRequest\x1a#.charging.v1.ListLowBalanceResponse\x12Y\n" +
+	"\x0eGrantAllowance\x12\".charging.v1.GrantAllowanceRequest\x1a#.charging.v1.GrantAllowanceResponse\x12Y\n" +
+	"\x0eListAllowances\x12\".charging.v1.ListAllowancesRequest\x1a#.charging.v1.ListAllowancesResponse\x12Y\n" +
+	"\x0eSetOOBSpendCap\x12\".charging.v1.SetOOBSpendCapRequest\x1a#.charging.v1.SetOOBSpendCapResponseB\"Z omnifoni/charging/gen/chargingpbb\x06proto3"
 
 var (
 	file_charging_v1_charging_proto_rawDescOnce sync.Once
@@ -853,7 +1509,7 @@ func file_charging_v1_charging_proto_rawDescGZIP() []byte {
 	return file_charging_v1_charging_proto_rawDescData
 }
 
-var file_charging_v1_charging_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_charging_v1_charging_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_charging_v1_charging_proto_goTypes = []any{
 	(*AuthorizeRequest)(nil),       // 0: charging.v1.AuthorizeRequest
 	(*AuthorizeResponse)(nil),      // 1: charging.v1.AuthorizeResponse
@@ -867,25 +1523,40 @@ var file_charging_v1_charging_proto_goTypes = []any{
 	(*ListLowBalanceRequest)(nil),  // 9: charging.v1.ListLowBalanceRequest
 	(*BalanceRow)(nil),             // 10: charging.v1.BalanceRow
 	(*ListLowBalanceResponse)(nil), // 11: charging.v1.ListLowBalanceResponse
+	(*AllowanceBucket)(nil),        // 12: charging.v1.AllowanceBucket
+	(*GrantAllowanceRequest)(nil),  // 13: charging.v1.GrantAllowanceRequest
+	(*GrantAllowanceResponse)(nil), // 14: charging.v1.GrantAllowanceResponse
+	(*ListAllowancesRequest)(nil),  // 15: charging.v1.ListAllowancesRequest
+	(*ListAllowancesResponse)(nil), // 16: charging.v1.ListAllowancesResponse
+	(*SetOOBSpendCapRequest)(nil),  // 17: charging.v1.SetOOBSpendCapRequest
+	(*SetOOBSpendCapResponse)(nil), // 18: charging.v1.SetOOBSpendCapResponse
 }
 var file_charging_v1_charging_proto_depIdxs = []int32{
 	7,  // 0: charging.v1.ListChargesResponse.charges:type_name -> charging.v1.Charge
 	10, // 1: charging.v1.ListLowBalanceResponse.accounts:type_name -> charging.v1.BalanceRow
-	0,  // 2: charging.v1.Charging.Authorize:input_type -> charging.v1.AuthorizeRequest
-	2,  // 3: charging.v1.Charging.Charge:input_type -> charging.v1.ChargeRequest
-	4,  // 4: charging.v1.Charging.Release:input_type -> charging.v1.ReleaseRequest
-	6,  // 5: charging.v1.Charging.ListCharges:input_type -> charging.v1.ListChargesRequest
-	9,  // 6: charging.v1.Charging.ListLowBalance:input_type -> charging.v1.ListLowBalanceRequest
-	1,  // 7: charging.v1.Charging.Authorize:output_type -> charging.v1.AuthorizeResponse
-	3,  // 8: charging.v1.Charging.Charge:output_type -> charging.v1.ChargeResponse
-	5,  // 9: charging.v1.Charging.Release:output_type -> charging.v1.ReleaseResponse
-	8,  // 10: charging.v1.Charging.ListCharges:output_type -> charging.v1.ListChargesResponse
-	11, // 11: charging.v1.Charging.ListLowBalance:output_type -> charging.v1.ListLowBalanceResponse
-	7,  // [7:12] is the sub-list for method output_type
-	2,  // [2:7] is the sub-list for method input_type
-	2,  // [2:2] is the sub-list for extension type_name
-	2,  // [2:2] is the sub-list for extension extendee
-	0,  // [0:2] is the sub-list for field type_name
+	12, // 2: charging.v1.GrantAllowanceResponse.bucket:type_name -> charging.v1.AllowanceBucket
+	12, // 3: charging.v1.ListAllowancesResponse.buckets:type_name -> charging.v1.AllowanceBucket
+	0,  // 4: charging.v1.Charging.Authorize:input_type -> charging.v1.AuthorizeRequest
+	2,  // 5: charging.v1.Charging.Charge:input_type -> charging.v1.ChargeRequest
+	4,  // 6: charging.v1.Charging.Release:input_type -> charging.v1.ReleaseRequest
+	6,  // 7: charging.v1.Charging.ListCharges:input_type -> charging.v1.ListChargesRequest
+	9,  // 8: charging.v1.Charging.ListLowBalance:input_type -> charging.v1.ListLowBalanceRequest
+	13, // 9: charging.v1.Charging.GrantAllowance:input_type -> charging.v1.GrantAllowanceRequest
+	15, // 10: charging.v1.Charging.ListAllowances:input_type -> charging.v1.ListAllowancesRequest
+	17, // 11: charging.v1.Charging.SetOOBSpendCap:input_type -> charging.v1.SetOOBSpendCapRequest
+	1,  // 12: charging.v1.Charging.Authorize:output_type -> charging.v1.AuthorizeResponse
+	3,  // 13: charging.v1.Charging.Charge:output_type -> charging.v1.ChargeResponse
+	5,  // 14: charging.v1.Charging.Release:output_type -> charging.v1.ReleaseResponse
+	8,  // 15: charging.v1.Charging.ListCharges:output_type -> charging.v1.ListChargesResponse
+	11, // 16: charging.v1.Charging.ListLowBalance:output_type -> charging.v1.ListLowBalanceResponse
+	14, // 17: charging.v1.Charging.GrantAllowance:output_type -> charging.v1.GrantAllowanceResponse
+	16, // 18: charging.v1.Charging.ListAllowances:output_type -> charging.v1.ListAllowancesResponse
+	18, // 19: charging.v1.Charging.SetOOBSpendCap:output_type -> charging.v1.SetOOBSpendCapResponse
+	12, // [12:20] is the sub-list for method output_type
+	4,  // [4:12] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_charging_v1_charging_proto_init() }
@@ -899,7 +1570,7 @@ func file_charging_v1_charging_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_charging_v1_charging_proto_rawDesc), len(file_charging_v1_charging_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

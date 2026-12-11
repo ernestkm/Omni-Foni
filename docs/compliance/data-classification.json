@@ -195,6 +195,51 @@
           "field": "started_at",
           "classification": "content",
           "purpose": "Establish the billing period and call duration."
+        },
+        {
+          "field": "msisdn",
+          "classification": "contact",
+          "purpose": "Identify the mobile subscriber of an xDR."
+        },
+        {
+          "field": "imsi",
+          "classification": "identifier",
+          "purpose": "Identify the subscriber module of a mobile xDR."
+        },
+        {
+          "field": "iccid",
+          "classification": "identifier",
+          "purpose": "Identify the SIM of a mobile xDR."
+        },
+        {
+          "field": "carrier_event_id",
+          "classification": "identifier",
+          "purpose": "Deduplicate re-delivered carrier xDRs."
+        },
+        {
+          "field": "bytes_up",
+          "classification": "network",
+          "purpose": "Meter data upload volume."
+        },
+        {
+          "field": "bytes_down",
+          "classification": "network",
+          "purpose": "Meter data download volume."
+        },
+        {
+          "field": "sms_count",
+          "classification": "network",
+          "purpose": "Meter SMS events."
+        },
+        {
+          "field": "apn",
+          "classification": "network",
+          "purpose": "Attribute data usage to an access point."
+        },
+        {
+          "field": "cell_id",
+          "classification": "network",
+          "purpose": "Carry the carrier cell identifier."
         }
       ],
       "storage": [
@@ -207,7 +252,8 @@
             "account_id",
             "caller_id",
             "destination",
-            "started_at"
+            "started_at",
+            "carrier_event_id"
           ]
         },
         {
@@ -323,7 +369,7 @@
     },
     {
       "id": "charging_session",
-      "purpose": "Track active and completed charging sessions for the OCS.",
+      "purpose": "Track active and completed charging sessions for the OCS. It also holds prepaid allowance buckets (voice seconds, SMS units, data bytes) with rollover, and out-of-bundle spend caps.",
       "lawful_basis": "POPIA s11(1)(b) contract performance",
       "personal_data": [
         {
@@ -340,6 +386,66 @@
           "field": "reserved_seconds",
           "classification": "financial",
           "purpose": "Record the authorised call duration."
+        },
+        {
+          "field": "msisdn",
+          "classification": "contact",
+          "purpose": "Scope allowance buckets and OOB caps to a subscriber number."
+        },
+        {
+          "field": "service_type",
+          "classification": "network",
+          "purpose": "Select the metering unit (voice, SMS, data, VAS) for a session."
+        },
+        {
+          "field": "unit",
+          "classification": "network",
+          "purpose": "Record what the session meters (second, message, kilobyte, event)."
+        },
+        {
+          "field": "allowance_used",
+          "classification": "financial",
+          "purpose": "Track bundle units consumed by a session."
+        },
+        {
+          "field": "bucket_type",
+          "classification": "network",
+          "purpose": "Classify an allowance as voice seconds, SMS units or data bytes."
+        },
+        {
+          "field": "granted_units",
+          "classification": "financial",
+          "purpose": "Record the prepaid units granted in a bucket."
+        },
+        {
+          "field": "used_units",
+          "classification": "financial",
+          "purpose": "Track units consumed from a bucket."
+        },
+        {
+          "field": "rollover_policy",
+          "classification": "financial",
+          "purpose": "Apply ICASA-style carry-over of unused bundle units."
+        },
+        {
+          "field": "rollover_cap_units",
+          "classification": "financial",
+          "purpose": "Cap carried-over units."
+        },
+        {
+          "field": "expires_at",
+          "classification": "identifier",
+          "purpose": "Expire a bucket and trigger rollover."
+        },
+        {
+          "field": "cap_minor",
+          "classification": "financial",
+          "purpose": "Protect subscribers from unbounded out-of-bundle spend."
+        },
+        {
+          "field": "spent_minor",
+          "classification": "financial",
+          "purpose": "Track month-to-date out-of-bundle spend against the cap."
         }
       ],
       "storage": [
@@ -351,7 +457,44 @@
             "session_id",
             "account_id",
             "created_at",
-            "reserved_seconds"
+            "reserved_seconds",
+            "service_type",
+            "unit",
+            "allowance_used",
+            "oob_cap_minor",
+            "msisdn"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "charging",
+          "table": "allowance_buckets",
+          "columns": [
+            "bucket_id",
+            "account_id",
+            "msisdn",
+            "bucket_type",
+            "priority",
+            "granted_units",
+            "used_units",
+            "rollover_units",
+            "rollover_policy",
+            "rollover_cap_units",
+            "valid_from",
+            "expires_at",
+            "expired_at"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "charging",
+          "table": "oob_spend_caps",
+          "columns": [
+            "account_id",
+            "msisdn",
+            "cap_minor",
+            "spent_minor",
+            "period_start"
           ]
         }
       ],
@@ -1391,6 +1534,36 @@
           "field": "rica_expires_at",
           "classification": "identifier",
           "purpose": "Re-check the RICA snapshot at provisioning so an expired verification cannot activate a SIM."
+        },
+        {
+          "field": "service_type",
+          "classification": "network",
+          "purpose": "Rate voice, SMS, data and VAS independently."
+        },
+        {
+          "field": "unit",
+          "classification": "network",
+          "purpose": "Price per second, message, kilobyte or event."
+        },
+        {
+          "field": "network_zone",
+          "classification": "network",
+          "purpose": "Differentiate on-net, off-net, national, international and roaming rates."
+        },
+        {
+          "field": "tod_window",
+          "classification": "network",
+          "purpose": "Apply peak and off-peak pricing."
+        },
+        {
+          "field": "rate_minor",
+          "classification": "financial",
+          "purpose": "Retail price per unit in minor units."
+        },
+        {
+          "field": "wholesale_rate_minor",
+          "classification": "financial",
+          "purpose": "Wholesale (MNO settlement) price per unit in minor units."
         }
       ],
       "storage": [
@@ -1809,6 +1982,23 @@
             "to_port_in_status",
             "reason",
             "actor"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "service_rates",
+          "columns": [
+            "rate_id",
+            "prefix",
+            "service_type",
+            "unit",
+            "network_zone",
+            "tod_window",
+            "rate_minor",
+            "wholesale_rate_minor",
+            "effective_from",
+            "effective_to"
           ]
         }
       ],

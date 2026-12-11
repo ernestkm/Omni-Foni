@@ -392,6 +392,40 @@ func TestHandlePipeline(t *testing.T) {
 	}
 }
 
+// TestHandleCarrierEventDedup: the carrier event id is the idempotency key for
+// mobile xDRs, even when a re-delivery carries a different call id.
+func TestHandleCarrierEventDedup(t *testing.T) {
+	pool := newPool(t)
+	cl := newKafka(t)
+	normalizedTopic, rejectedTopic := pipelineTopics(t)
+	createTestTopics(t, cl, normalizedTopic, rejectedTopic)
+	p := NewProcessor(pool, cl, normalizedTopic, rejectedTopic)
+	ctx := context.Background()
+
+	mobile := &pb.CallCdr{CallId: "mobile-1", AccountId: "a-1", EndReason: "normal",
+		ServiceType: "data", Msisdn: "27821110000", BytesUp: 10, BytesDown: 20,
+		CarrierEventId: "carrier-evt-1"}
+	redelivered := &pb.CallCdr{CallId: "mobile-1-retry", AccountId: "a-1", EndReason: "normal",
+		ServiceType: "data", Msisdn: "27821110000", BytesUp: 10, BytesDown: 20,
+		CarrierEventId: "carrier-evt-1"}
+	for _, rec := range []*kgo.Record{cdrRecord(t, "cdrs.raw", mobile), cdrRecord(t, "cdrs.raw", redelivered)} {
+		if err := p.Handle(ctx, rec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if norm := readRecords(t, normalizedTopic, 1); len(norm) != 1 {
+		t.Fatalf("normalized count %d, want 1", len(norm))
+	}
+	var rows int
+	if err := pool.QueryRow(ctx,
+		`SELECT count(*) FROM cdrs WHERE carrier_event_id = 'carrier-evt-1'`).Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 1 {
+		t.Fatalf("carrier event ledger rows = %d, want 1", rows)
+	}
+}
+
 // TestHandleAnswerStateCompatibility: old zero-value and new answered/unanswered
 // CDRs validate, normalized records keep byte-identical payloads (mediation
 // never rewrites the CDR), and malformed answer metadata is dead-lettered.

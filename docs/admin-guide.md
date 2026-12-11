@@ -182,6 +182,17 @@ Adapters are keyed by `mno_code` (`mno_adapters`), the reference one being
 accepted by the gateway; a gateway outage fails the order and it can be retried
 safely because the key is stable.
 
+**Bundles, OOB protection and mobile rating.** Prepaid allowance buckets
+(voice seconds, SMS units, data bytes) are granted per account or MSISDN and
+consumed before the wallet, in priority order; out-of-bundle wallet spend is
+bounded by an optional per-subscriber cap. Unused units roll into a new bucket
+on expiry according to the bucket's rollover policy (ICASA-style carry-over,
+optionally capped). Voice keeps the legacy per-second rate table, while SMS,
+data and VAS resolve through catalogue's `service_rates`, which separate
+retail from wholesale prices and add network-zone and peak/off-peak dimensions.
+Mobile xDRs (voice, SMS, data with MSISDN/IMSI/ICCID, byte counts, APN, cell
+id) are validated and deduplicated in mediation on the carrier event id.
+
 SIP endpoint credentials are managed by identity: `POST /sip-subscribers`
 (admin) takes `account_id`, `username`, `domain`, `password` and optional
 `enabled`; `GET /sip-subscribers` lists them, `PATCH /sip-subscribers/{id}`

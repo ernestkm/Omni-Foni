@@ -213,6 +213,305 @@ func (*PutRateResponse) Descriptor() ([]byte, []int) {
 	return file_catalogue_v1_catalogue_proto_rawDescGZIP(), []int{3}
 }
 
+type ResolveServiceRateRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Destination string                 `protobuf:"bytes,1,opt,name=destination,proto3" json:"destination,omitempty"`
+	// voice|sms|data|vas; empty means voice.
+	ServiceType string `protobuf:"bytes,2,opt,name=service_type,json=serviceType,proto3" json:"service_type,omitempty"`
+	// any|on_net|off_net|national|international|roaming; empty means any.
+	NetworkZone string `protobuf:"bytes,3,opt,name=network_zone,json=networkZone,proto3" json:"network_zone,omitempty"`
+	// Unix milliseconds; 0 means now. Selects the peak/off-peak window.
+	AtMs          int64 `protobuf:"varint,4,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveServiceRateRequest) Reset() {
+	*x = ResolveServiceRateRequest{}
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveServiceRateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveServiceRateRequest) ProtoMessage() {}
+
+func (x *ResolveServiceRateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveServiceRateRequest.ProtoReflect.Descriptor instead.
+func (*ResolveServiceRateRequest) Descriptor() ([]byte, []int) {
+	return file_catalogue_v1_catalogue_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ResolveServiceRateRequest) GetDestination() string {
+	if x != nil {
+		return x.Destination
+	}
+	return ""
+}
+
+func (x *ResolveServiceRateRequest) GetServiceType() string {
+	if x != nil {
+		return x.ServiceType
+	}
+	return ""
+}
+
+func (x *ResolveServiceRateRequest) GetNetworkZone() string {
+	if x != nil {
+		return x.NetworkZone
+	}
+	return ""
+}
+
+func (x *ResolveServiceRateRequest) GetAtMs() int64 {
+	if x != nil {
+		return x.AtMs
+	}
+	return 0
+}
+
+type ResolveServiceRateResponse struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Found              bool                   `protobuf:"varint,1,opt,name=found,proto3" json:"found,omitempty"`
+	MatchedPrefix      string                 `protobuf:"bytes,2,opt,name=matched_prefix,json=matchedPrefix,proto3" json:"matched_prefix,omitempty"`
+	RateMinor          string                 `protobuf:"bytes,3,opt,name=rate_minor,json=rateMinor,proto3" json:"rate_minor,omitempty"`                              // minor units per unit of measure
+	WholesaleRateMinor string                 `protobuf:"bytes,4,opt,name=wholesale_rate_minor,json=wholesaleRateMinor,proto3" json:"wholesale_rate_minor,omitempty"` // empty when unset
+	Unit               string                 `protobuf:"bytes,5,opt,name=unit,proto3" json:"unit,omitempty"`                                                         // second|message|kilobyte|event
+	ServiceType        string                 `protobuf:"bytes,6,opt,name=service_type,json=serviceType,proto3" json:"service_type,omitempty"`
+	NetworkZone        string                 `protobuf:"bytes,7,opt,name=network_zone,json=networkZone,proto3" json:"network_zone,omitempty"`
+	TodWindow          string                 `protobuf:"bytes,8,opt,name=tod_window,json=todWindow,proto3" json:"tod_window,omitempty"` // any|peak|off_peak
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ResolveServiceRateResponse) Reset() {
+	*x = ResolveServiceRateResponse{}
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveServiceRateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveServiceRateResponse) ProtoMessage() {}
+
+func (x *ResolveServiceRateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveServiceRateResponse.ProtoReflect.Descriptor instead.
+func (*ResolveServiceRateResponse) Descriptor() ([]byte, []int) {
+	return file_catalogue_v1_catalogue_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ResolveServiceRateResponse) GetFound() bool {
+	if x != nil {
+		return x.Found
+	}
+	return false
+}
+
+func (x *ResolveServiceRateResponse) GetMatchedPrefix() string {
+	if x != nil {
+		return x.MatchedPrefix
+	}
+	return ""
+}
+
+func (x *ResolveServiceRateResponse) GetRateMinor() string {
+	if x != nil {
+		return x.RateMinor
+	}
+	return ""
+}
+
+func (x *ResolveServiceRateResponse) GetWholesaleRateMinor() string {
+	if x != nil {
+		return x.WholesaleRateMinor
+	}
+	return ""
+}
+
+func (x *ResolveServiceRateResponse) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *ResolveServiceRateResponse) GetServiceType() string {
+	if x != nil {
+		return x.ServiceType
+	}
+	return ""
+}
+
+func (x *ResolveServiceRateResponse) GetNetworkZone() string {
+	if x != nil {
+		return x.NetworkZone
+	}
+	return ""
+}
+
+func (x *ResolveServiceRateResponse) GetTodWindow() string {
+	if x != nil {
+		return x.TodWindow
+	}
+	return ""
+}
+
+type PutServiceRateRequest struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Prefix             string                 `protobuf:"bytes,1,opt,name=prefix,proto3" json:"prefix,omitempty"`
+	ServiceType        string                 `protobuf:"bytes,2,opt,name=service_type,json=serviceType,proto3" json:"service_type,omitempty"`
+	Unit               string                 `protobuf:"bytes,3,opt,name=unit,proto3" json:"unit,omitempty"`
+	NetworkZone        string                 `protobuf:"bytes,4,opt,name=network_zone,json=networkZone,proto3" json:"network_zone,omitempty"`
+	TodWindow          string                 `protobuf:"bytes,5,opt,name=tod_window,json=todWindow,proto3" json:"tod_window,omitempty"`
+	RateMinor          string                 `protobuf:"bytes,6,opt,name=rate_minor,json=rateMinor,proto3" json:"rate_minor,omitempty"`
+	WholesaleRateMinor string                 `protobuf:"bytes,7,opt,name=wholesale_rate_minor,json=wholesaleRateMinor,proto3" json:"wholesale_rate_minor,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *PutServiceRateRequest) Reset() {
+	*x = PutServiceRateRequest{}
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutServiceRateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutServiceRateRequest) ProtoMessage() {}
+
+func (x *PutServiceRateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutServiceRateRequest.ProtoReflect.Descriptor instead.
+func (*PutServiceRateRequest) Descriptor() ([]byte, []int) {
+	return file_catalogue_v1_catalogue_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *PutServiceRateRequest) GetPrefix() string {
+	if x != nil {
+		return x.Prefix
+	}
+	return ""
+}
+
+func (x *PutServiceRateRequest) GetServiceType() string {
+	if x != nil {
+		return x.ServiceType
+	}
+	return ""
+}
+
+func (x *PutServiceRateRequest) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *PutServiceRateRequest) GetNetworkZone() string {
+	if x != nil {
+		return x.NetworkZone
+	}
+	return ""
+}
+
+func (x *PutServiceRateRequest) GetTodWindow() string {
+	if x != nil {
+		return x.TodWindow
+	}
+	return ""
+}
+
+func (x *PutServiceRateRequest) GetRateMinor() string {
+	if x != nil {
+		return x.RateMinor
+	}
+	return ""
+}
+
+func (x *PutServiceRateRequest) GetWholesaleRateMinor() string {
+	if x != nil {
+		return x.WholesaleRateMinor
+	}
+	return ""
+}
+
+type PutServiceRateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PutServiceRateResponse) Reset() {
+	*x = PutServiceRateResponse{}
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutServiceRateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutServiceRateResponse) ProtoMessage() {}
+
+func (x *PutServiceRateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutServiceRateResponse.ProtoReflect.Descriptor instead.
+func (*PutServiceRateResponse) Descriptor() ([]byte, []int) {
+	return file_catalogue_v1_catalogue_proto_rawDescGZIP(), []int{7}
+}
+
 var File_catalogue_v1_catalogue_proto protoreflect.FileDescriptor
 
 const file_catalogue_v1_catalogue_proto_rawDesc = "" +
@@ -229,10 +528,39 @@ const file_catalogue_v1_catalogue_proto_rawDesc = "" +
 	"\x06prefix\x18\x01 \x01(\tR\x06prefix\x12 \n" +
 	"\frate_per_sec\x18\x02 \x01(\tR\n" +
 	"ratePerSec\"\x11\n" +
-	"\x0fPutRateResponse2\x9b\x01\n" +
+	"\x0fPutRateResponse\"\x98\x01\n" +
+	"\x19ResolveServiceRateRequest\x12 \n" +
+	"\vdestination\x18\x01 \x01(\tR\vdestination\x12!\n" +
+	"\fservice_type\x18\x02 \x01(\tR\vserviceType\x12!\n" +
+	"\fnetwork_zone\x18\x03 \x01(\tR\vnetworkZone\x12\x13\n" +
+	"\x05at_ms\x18\x04 \x01(\x03R\x04atMs\"\xa3\x02\n" +
+	"\x1aResolveServiceRateResponse\x12\x14\n" +
+	"\x05found\x18\x01 \x01(\bR\x05found\x12%\n" +
+	"\x0ematched_prefix\x18\x02 \x01(\tR\rmatchedPrefix\x12\x1d\n" +
+	"\n" +
+	"rate_minor\x18\x03 \x01(\tR\trateMinor\x120\n" +
+	"\x14wholesale_rate_minor\x18\x04 \x01(\tR\x12wholesaleRateMinor\x12\x12\n" +
+	"\x04unit\x18\x05 \x01(\tR\x04unit\x12!\n" +
+	"\fservice_type\x18\x06 \x01(\tR\vserviceType\x12!\n" +
+	"\fnetwork_zone\x18\a \x01(\tR\vnetworkZone\x12\x1d\n" +
+	"\n" +
+	"tod_window\x18\b \x01(\tR\ttodWindow\"\xf9\x01\n" +
+	"\x15PutServiceRateRequest\x12\x16\n" +
+	"\x06prefix\x18\x01 \x01(\tR\x06prefix\x12!\n" +
+	"\fservice_type\x18\x02 \x01(\tR\vserviceType\x12\x12\n" +
+	"\x04unit\x18\x03 \x01(\tR\x04unit\x12!\n" +
+	"\fnetwork_zone\x18\x04 \x01(\tR\vnetworkZone\x12\x1d\n" +
+	"\n" +
+	"tod_window\x18\x05 \x01(\tR\ttodWindow\x12\x1d\n" +
+	"\n" +
+	"rate_minor\x18\x06 \x01(\tR\trateMinor\x120\n" +
+	"\x14wholesale_rate_minor\x18\a \x01(\tR\x12wholesaleRateMinor\"\x18\n" +
+	"\x16PutServiceRateResponse2\xe1\x02\n" +
 	"\tCatalogue\x12F\n" +
 	"\aGetRate\x12\x1c.catalogue.v1.GetRateRequest\x1a\x1d.catalogue.v1.GetRateResponse\x12F\n" +
-	"\aPutRate\x12\x1c.catalogue.v1.PutRateRequest\x1a\x1d.catalogue.v1.PutRateResponseB$Z\"omnifoni/catalogue/gen/cataloguepbb\x06proto3"
+	"\aPutRate\x12\x1c.catalogue.v1.PutRateRequest\x1a\x1d.catalogue.v1.PutRateResponse\x12g\n" +
+	"\x12ResolveServiceRate\x12'.catalogue.v1.ResolveServiceRateRequest\x1a(.catalogue.v1.ResolveServiceRateResponse\x12[\n" +
+	"\x0ePutServiceRate\x12#.catalogue.v1.PutServiceRateRequest\x1a$.catalogue.v1.PutServiceRateResponseB$Z\"omnifoni/catalogue/gen/cataloguepbb\x06proto3"
 
 var (
 	file_catalogue_v1_catalogue_proto_rawDescOnce sync.Once
@@ -246,20 +574,28 @@ func file_catalogue_v1_catalogue_proto_rawDescGZIP() []byte {
 	return file_catalogue_v1_catalogue_proto_rawDescData
 }
 
-var file_catalogue_v1_catalogue_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_catalogue_v1_catalogue_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_catalogue_v1_catalogue_proto_goTypes = []any{
-	(*GetRateRequest)(nil),  // 0: catalogue.v1.GetRateRequest
-	(*GetRateResponse)(nil), // 1: catalogue.v1.GetRateResponse
-	(*PutRateRequest)(nil),  // 2: catalogue.v1.PutRateRequest
-	(*PutRateResponse)(nil), // 3: catalogue.v1.PutRateResponse
+	(*GetRateRequest)(nil),             // 0: catalogue.v1.GetRateRequest
+	(*GetRateResponse)(nil),            // 1: catalogue.v1.GetRateResponse
+	(*PutRateRequest)(nil),             // 2: catalogue.v1.PutRateRequest
+	(*PutRateResponse)(nil),            // 3: catalogue.v1.PutRateResponse
+	(*ResolveServiceRateRequest)(nil),  // 4: catalogue.v1.ResolveServiceRateRequest
+	(*ResolveServiceRateResponse)(nil), // 5: catalogue.v1.ResolveServiceRateResponse
+	(*PutServiceRateRequest)(nil),      // 6: catalogue.v1.PutServiceRateRequest
+	(*PutServiceRateResponse)(nil),     // 7: catalogue.v1.PutServiceRateResponse
 }
 var file_catalogue_v1_catalogue_proto_depIdxs = []int32{
 	0, // 0: catalogue.v1.Catalogue.GetRate:input_type -> catalogue.v1.GetRateRequest
 	2, // 1: catalogue.v1.Catalogue.PutRate:input_type -> catalogue.v1.PutRateRequest
-	1, // 2: catalogue.v1.Catalogue.GetRate:output_type -> catalogue.v1.GetRateResponse
-	3, // 3: catalogue.v1.Catalogue.PutRate:output_type -> catalogue.v1.PutRateResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	4, // 2: catalogue.v1.Catalogue.ResolveServiceRate:input_type -> catalogue.v1.ResolveServiceRateRequest
+	6, // 3: catalogue.v1.Catalogue.PutServiceRate:input_type -> catalogue.v1.PutServiceRateRequest
+	1, // 4: catalogue.v1.Catalogue.GetRate:output_type -> catalogue.v1.GetRateResponse
+	3, // 5: catalogue.v1.Catalogue.PutRate:output_type -> catalogue.v1.PutRateResponse
+	5, // 6: catalogue.v1.Catalogue.ResolveServiceRate:output_type -> catalogue.v1.ResolveServiceRateResponse
+	7, // 7: catalogue.v1.Catalogue.PutServiceRate:output_type -> catalogue.v1.PutServiceRateResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -276,7 +612,7 @@ func file_catalogue_v1_catalogue_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_catalogue_v1_catalogue_proto_rawDesc), len(file_catalogue_v1_catalogue_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
