@@ -147,6 +147,11 @@ plain users see only the accounts they hold explicit access grants on.
 FreeSWITCH is the media/B2BUA hop: a trunk with `target_uri =
 sip:freeswitch:5080` gets bridged to the carrier gateway
 (`FREESWITCH_CARRIER_*`); without a carrier it answers `404 No Route`.
+Codec preference is policy: `FREESWITCH_CODECS` (default `PCMU,PCMA,G722,OPUS`)
+sets both directions and is validated at boot, and `FREESWITCH_CARRIER_CODECS`
+optionally forces a list on the carrier bridge via `absolute_codec_string`.
+FreeSWITCH transcodes when the two legs negotiate different codecs; the RTP
+range (101 ports) bounds concurrent media sessions.
 
 SIP endpoint credentials are managed by identity: `POST /sip-subscribers`
 (admin) takes `account_id`, `username`, `domain`, `password` and optional
@@ -372,7 +377,9 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    users only (no just-in-time provisioning); email reset is single-use links
    (no one-time codes), depends on an operator-supplied SMTP relay, and is not
    rate limited per address.
-3. **Media plane**: no transcoding policy, no media HA; FreeSWITCH is a single
+3. **Media plane**: codec preference is configurable (`FREESWITCH_CODECS`,
+   optional carrier-only `FREESWITCH_CARRIER_CODECS`), but there is no capacity
+   or transcoding policy beyond that and no media HA; FreeSWITCH is a single
    instance.
 4. **Notifications** support PLAIN SMTP AUTH and opportunistic STARTTLS only
    (no OAuth2); Mailpit is the dev sink.

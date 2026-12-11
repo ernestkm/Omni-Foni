@@ -33,6 +33,8 @@ answers `404 No Route`, so a misconfigured trunk fails closed.
 | `FREESWITCH_CARRIER_PASSWORD` | empty | Gateway password |
 | `FREESWITCH_CARRIER_FROM_DOMAIN` | realm | From domain |
 | `FREESWITCH_CARRIER_REGISTER` | `false` | Register the gateway with the carrier |
+| `FREESWITCH_CODECS` | `PCMU,PCMA,G722,OPUS` | Codec preference list for both directions; unknown codecs fail the boot |
+| `FREESWITCH_CARRIER_CODECS` | empty (inherit) | Codec list forced on the carrier bridge via `absolute_codec_string` |
 
 ## Ports
 

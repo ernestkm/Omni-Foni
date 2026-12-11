@@ -22,6 +22,32 @@ xml_escape() {
 : "${FREESWITCH_CARRIER_PASSWORD:=}"
 : "${FREESWITCH_CARRIER_FROM_DOMAIN:=}"
 : "${FREESWITCH_CARRIER_REGISTER:=false}"
+: "${FREESWITCH_CODECS:=PCMU,PCMA,G722,OPUS}"
+: "${FREESWITCH_CARRIER_CODECS:=}"
+
+# The media image supports these; an unknown or empty list fails the boot
+# instead of silently negotiating a codec nobody meant to allow.
+valid_codecs() {
+  [ -n "$1" ] || return 1
+  _ifs=$IFS
+  IFS=,
+  for c in $1; do
+    case "$c" in
+      PCMU|PCMA|G722|G729|OPUS|GSM|iLBC|AMR|AMR-WB|SPEEX) ;;
+      *) IFS=$_ifs; return 1 ;;
+    esac
+  done
+  IFS=$_ifs
+  return 0
+}
+if ! valid_codecs "$FREESWITCH_CODECS"; then
+  echo "FREESWITCH_CODECS must be a comma list of PCMU,PCMA,G722,G729,OPUS,GSM,iLBC,AMR,AMR-WB,SPEEX" >&2
+  exit 1
+fi
+if [ -n "$FREESWITCH_CARRIER_CODECS" ] && ! valid_codecs "$FREESWITCH_CARRIER_CODECS"; then
+  echo "FREESWITCH_CARRIER_CODECS must be empty or a comma list of supported codecs" >&2
+  exit 1
+fi
 
 case "$FREESWITCH_CARRIER_REGISTER" in
   true|false) ;;
@@ -38,8 +64,8 @@ cp -a "$TMPL"/. "$CONF"/
   printf '  <X-PRE-PROCESS cmd="set" data="disable_system_api_commands=true"/>\n'
   printf '  <X-PRE-PROCESS cmd="set" data="domain=%s"/>\n' "$(xml_escape "$FREESWITCH_DOMAIN")"
   printf '  <X-PRE-PROCESS cmd="set" data="domain_name=$${domain}"/>\n'
-  printf '  <X-PRE-PROCESS cmd="set" data="global_codec_prefs=PCMU,PCMA,G722,OPUS"/>\n'
-  printf '  <X-PRE-PROCESS cmd="set" data="outbound_codec_prefs=PCMU,PCMA,G722,OPUS"/>\n'
+  printf '  <X-PRE-PROCESS cmd="set" data="global_codec_prefs=%s"/>\n' "$(xml_escape "$FREESWITCH_CODECS")"
+  printf '  <X-PRE-PROCESS cmd="set" data="outbound_codec_prefs=%s"/>\n' "$(xml_escape "$FREESWITCH_CODECS")"
   printf '  <X-PRE-PROCESS cmd="set" data="internal_auth_calls=false"/>\n'
   printf '  <X-PRE-PROCESS cmd="set" data="internal_sip_port=5080"/>\n'
   printf '  <X-PRE-PROCESS cmd="set" data="internal_tls_port=5081"/>\n'
@@ -76,6 +102,9 @@ if [ -n "$FREESWITCH_CARRIER_HOST" ]; then
     printf '    <condition field="destination_number" expression="^(\\+?[0-9]{3,20})$">\n'
     printf '      <action application="set" data="hangup_after_bridge=true"/>\n'
     printf '      <action application="set" data="continue_on_fail=false"/>\n'
+    if [ -n "$FREESWITCH_CARRIER_CODECS" ]; then
+      printf '      <action application="export" data="absolute_codec_string=%s"/>\n' "$(xml_escape "$FREESWITCH_CARRIER_CODECS")"
+    fi
     printf '      <action application="bridge" data="sofia/gateway/carrier/$1"/>\n'
     printf '    </condition>\n'
     printf '  </extension>\n'
