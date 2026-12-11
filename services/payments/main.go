@@ -30,9 +30,18 @@ func main() {
 	dsn := env("PAYMENTS_DSN", "postgres://postgres:dev-only@postgres:5432/payments")
 	addr := env("PAYMENTS_ADDR", ":50055")
 	grpcAddr := env("PAYMENTS_GRPC_ADDR", ":50060")
-	// ponytail: dev secret; production injects per-gateway secrets from the
-	// secret store, keyed by gateway
-	secret := env("PAYMENTS_WEBHOOK_SECRET", "dev-only")
+	// Each gateway has its own verification material. An adapter whose secret
+	// is unset refuses events rather than accepting unverified money; the
+	// Stripe secret keeps its historical PAYMENTS_WEBHOOK_SECRET name.
+	gateways := GatewayConfig{
+		StripeSecret:      env("PAYMENTS_WEBHOOK_SECRET", "dev-only"),
+		PayFastPassphrase: os.Getenv("PAYMENTS_PAYFAST_PASSPHRASE"),
+		PayFastMerchantID: os.Getenv("PAYMENTS_PAYFAST_MERCHANT_ID"),
+		PayFastSandbox:    env("PAYMENTS_PAYFAST_SANDBOX", "false") == "true",
+		PayFastValidateIP: env("PAYMENTS_PAYFAST_VALIDATE_IP", "false") == "true",
+		PaystackSecret:    os.Getenv("PAYMENTS_PAYSTACK_SECRET"),
+		PayPalWebhookID:   os.Getenv("PAYMENTS_PAYPAL_WEBHOOK_ID"),
+	}
 
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
@@ -64,11 +73,8 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /webhook/{gateway}/payment", func(w http.ResponseWriter, r *http.Request) {
-		// Gateway path segment is advisory (logs/audit); the body carries the
-		// authoritative gateway value.
-		NewWebhookServer(pool, secret).RecordPayment(w, r)
-	})
+	webhooks := NewWebhookServer(pool, gateways)
+	mux.HandleFunc("POST /webhook/{gateway}/payment", webhooks.RecordPayment)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})

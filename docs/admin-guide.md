@@ -197,10 +197,29 @@ sip:freeswitch:5080` gets bridged to the carrier gateway
 
 ## 8. Payments and reconciliation
 
-- **payments** verifies the Stripe-signature scheme (HMAC-SHA256 over
-  `t.<payload>`, ±5 min window) on `POST /webhook/{gateway}/payment`, records
-  each gateway event once (`event_id` unique; replays 200 without a second
-  row), and serves totals, account lists and a keyset-paginated payment list.
+- **payments** ingests gateway callbacks on `POST /webhook/{gateway}/payment`
+  with a per-gateway verifier, records each gateway event once (`event_id`
+  unique; replays 200 without a second row), and serves totals, account lists
+  and a keyset-paginated payment list:
+  - `stripe` (default gateway): HMAC-SHA256 over `t.<payload>` in
+    `Stripe-Signature`, ±5 min window, normalized JSON body.
+  - `payfast`: ITN form posts; MD5 signature over the fields in posted order
+    plus the passphrase, optional merchant-id check, optional source-IP check,
+    then a server confirmation post-back to PayFast that must answer `VALID`.
+  - `paystack`: hex HMAC-SHA512 of the raw body in `x-paystack-signature`.
+  - `paypal`: RSA-SHA256 over
+    `transmissionId|timeStamp|webhookId|crc32(body)`, verified with the
+    certificate named by `paypal-cert-url` (only `paypal.com` HTTPS hosts are
+    fetched, and certificates are cached).
+  Amounts normalize to integer 1/10000 minor units. An adapter whose secret is
+  unset refuses events (503) instead of accepting unverified money. Account
+  attribution: PayFast `custom_str1`, Paystack `metadata.account_id`, PayPal
+  `custom_id` (fallback `invoice_id`). Only completed payments are recorded
+  (`payment_status=COMPLETE`, `charge.success`, `PAYMENT.CAPTURE.COMPLETED`).
+  Env: `PAYMENTS_WEBHOOK_SECRET` (Stripe), `PAYMENTS_PAYFAST_PASSPHRASE`,
+  `PAYMENTS_PAYFAST_MERCHANT_ID`, `PAYMENTS_PAYFAST_SANDBOX`,
+  `PAYMENTS_PAYFAST_VALIDATE_IP`, `PAYMENTS_PAYSTACK_SECRET`,
+  `PAYMENTS_PAYPAL_WEBHOOK_ID`.
 - **reconciliation** privately reads billing and payments over gRPC and
   reconciles per account or per period. The 15-minute sweep (current and
   previous month) warns and publishes `DriftEvent`s to
@@ -362,8 +381,10 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    10,000 data rows.
 10. **Identity**: payouts are recorded but no payment gateway transfer is
     automated.
-11. **Payments**: only the Stripe-style signature scheme is verified; the
-    PayFast/PayPal adapters are open.
+11. **Payments**: all four gateways (Stripe, PayFast, Paystack, PayPal) verify
+    their own callback scheme, but refunds, reconciliation of gateway
+    settlements and outbound transfers are still manual, and the non-Stripe
+    adapters need live merchant credentials before they can be activated.
 12. **Reconciliation** treats payment deltas as information, not drift.
 13. **gVisor** sandbox is opt-in with a manual positive-path gate; the install
     timing gate is manual.

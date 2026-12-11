@@ -79,7 +79,7 @@ func TestValidWebhookRecordsPayment(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := []byte(`{"id":"evt-1","account_id":"acc-web","gateway":"stripe","amount_minor":1000}`)
-	rec := post(t, wrap(NewWebhookServer(pool, secret)), body, sign(t, body, time.Now()))
+	rec := post(t, wrap(NewWebhookServer(pool, GatewayConfig{StripeSecret: secret})), body, sign(t, body, time.Now()))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d: %s", rec.Code, rec.Body)
 	}
@@ -95,7 +95,7 @@ func TestReplayIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := []byte(`{"id":"evt-2","account_id":"acc-web","gateway":"stripe","amount_minor":500}`)
-	h := NewWebhookServer(pool, secret)
+	h := NewWebhookServer(pool, GatewayConfig{StripeSecret: secret})
 	if rec := post(t, wrap(h), body, sign(t, body, time.Now())); rec.Code != http.StatusOK {
 		t.Fatalf("first: %d", rec.Code)
 	}
@@ -110,7 +110,7 @@ func TestReplayIdempotent(t *testing.T) {
 // TestForgedSignature: a bad MAC is rejected and records nothing.
 func TestForgedSignature(t *testing.T) {
 	body := []byte(`{"id":"evt-3","account_id":"acc-web","gateway":"stripe","amount_minor":999}`)
-	rec := post(t, wrap(NewWebhookServer(pool, secret)), body,
+	rec := post(t, wrap(NewWebhookServer(pool, GatewayConfig{StripeSecret: secret})), body,
 		"t="+strconv.FormatInt(time.Now().Unix(), 10)+",v1=0000000000000000000000000000000000000000000000000000000000000000")
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("status %d, want 401", rec.Code)
@@ -124,7 +124,7 @@ func TestForgedSignature(t *testing.T) {
 func TestStaleTimestamp(t *testing.T) {
 	body := []byte(`{"id":"evt-4","account_id":"acc-web","gateway":"stripe","amount_minor":100}`)
 	old := time.Now().Add(-10 * time.Minute)
-	rec := post(t, wrap(NewWebhookServer(pool, secret)), body, sign(t, body, old))
+	rec := post(t, wrap(NewWebhookServer(pool, GatewayConfig{StripeSecret: secret})), body, sign(t, body, old))
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("status %d, want 401", rec.Code)
 	}
