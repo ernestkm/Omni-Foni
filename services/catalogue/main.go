@@ -68,6 +68,18 @@ func main() {
 		slog.Info("catalogue sla scheduler up", "interval", slaEvery)
 	}
 
+	// Opt-in TMF event delivery to subscriber callbacks.
+	deliveryOpts, err := eventDeliveryOptions(os.Getenv)
+	if err != nil {
+		slog.Error("event delivery options", "err", err)
+		os.Exit(1)
+	}
+	if deliveryOpts.Interval > 0 {
+		go RunEventDelivery(ctx, pool, deliveryOpts)
+		slog.Info("catalogue event delivery up",
+			"interval", deliveryOpts.Interval, "batch", deliveryOpts.Batch, "max_attempts", deliveryOpts.MaxAttempts)
+	}
+
 	// Admin-only HTTP facade for the operator console (gRPC stays the API for
 	// Charging). Empty CATALOGUE_HTTP_ADDR disables it.
 	if httpAddr := os.Getenv("CATALOGUE_HTTP_ADDR"); httpAddr != "" {

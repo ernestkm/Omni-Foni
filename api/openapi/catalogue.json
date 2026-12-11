@@ -5025,6 +5025,202 @@
         }
       }
     },
+    "/tmf-api/event/v4/hub": {
+      "post": {
+        "operationId": "catalogue_createTMFEventSubscription",
+        "tags": ["tmf"],
+        "summary": "Register a TMF688 event callback",
+        "description": "Admin only. The subscription belongs to the caller's tenant and receives trouble-ticket create, state-change and attribute-change events. Idempotency keys are scoped per tenant.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Required. An identical replay returns 200 with the existing subscription; the same key with a different payload returns 409.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFEventSubscriptionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created subscription",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFEventSubscription"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFEventSubscription"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "catalogue_listTMFEventSubscriptions",
+        "tags": ["tmf"],
+        "summary": "List the caller tenant's TMF688 subscriptions",
+        "description": "Admin only. Paginated with X-Total-Count.",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subscriptions; total in X-Total-Count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFEventSubscription"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/event/v4/hub/{id}": {
+      "get": {
+        "operationId": "catalogue_getTMFEventSubscription",
+        "tags": ["tmf"],
+        "summary": "Read one TMF688 subscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subscription",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFEventSubscription"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "catalogue_deleteTMFEventSubscription",
+        "tags": ["tmf"],
+        "summary": "Delete a TMF688 subscription",
+        "description": "Marks it deleted; the row and id are kept. A second delete is 404.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
     "/changes": {
       "get": {
         "operationId": "catalogue_listChanges",
@@ -8119,6 +8315,62 @@
             "const": "ResourceRef"
           }
         }
+      },
+      "TMFEventSubscription": {
+        "type": "object",
+        "required": ["id", "href", "callback", "eventTypes", "state", "@type", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "callback": {
+            "type": "string",
+            "format": "uri"
+          },
+          "eventTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["TroubleTicketCreateEvent", "TroubleTicketStateChangeEvent", "TroubleTicketAttributeValueChangeEvent"]
+            }
+          },
+          "state": {
+            "type": "string",
+            "enum": ["active", "deleted"]
+          },
+          "@type": {
+            "type": "string",
+            "const": "EventSubscription"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TMFEventSubscriptionCreate": {
+        "type": "object",
+        "required": ["callback", "eventTypes"],
+        "properties": {
+          "callback": {
+            "type": "string",
+            "format": "uri",
+            "description": "Absolute http(s) URL that receives POSTed event bodies."
+          },
+          "eventTypes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": ["TroubleTicketCreateEvent", "TroubleTicketStateChangeEvent", "TroubleTicketAttributeValueChangeEvent"]
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "TMFRelatedPartyRef": {
         "type": "object",

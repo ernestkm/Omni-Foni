@@ -1355,6 +1355,31 @@
         {
           "system": "postgres",
           "database": "catalogue",
+          "table": "tmf_event_subscriptions",
+          "columns": [
+            "subscription_id",
+            "tenant_id",
+            "callback",
+            "event_types",
+            "idempotency_key",
+            "request_hash"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "tmf_event_outbox",
+          "columns": [
+            "outbox_id",
+            "subscription_id",
+            "event_id",
+            "payload",
+            "last_error"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
           "table": "resource_specifications",
           "columns": [
             "resource_specification_id",
@@ -1750,6 +1775,8 @@
         "evidence": [
           "services/catalogue/migrations/0009_incident_cmdb.sql",
           "services/catalogue/migrations/0010_product_inventory.sql",
+          "services/catalogue/migrations/0011_sla_breach_events.sql",
+          "services/catalogue/migrations/0012_tmf_event_hub.sql",
           "services/catalogue/cmdb.go",
           "services/catalogue/incidents.go",
           "services/catalogue/problems.go"

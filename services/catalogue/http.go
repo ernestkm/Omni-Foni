@@ -149,6 +149,10 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("PATCH /tmf-api/troubleTicket/v5/troubleTicket/{id}", a.PatchTMFTroubleTicket)
 	mux.HandleFunc("GET /tmf-api/event/v4/event", a.ListTMFEvents)
 	mux.HandleFunc("GET /tmf-api/event/v4/event/{id}", a.GetTMFEvent)
+	mux.HandleFunc("POST /tmf-api/event/v4/hub", a.CreateTMFEventSubscription)
+	mux.HandleFunc("GET /tmf-api/event/v4/hub", a.ListTMFEventSubscriptions)
+	mux.HandleFunc("GET /tmf-api/event/v4/hub/{id}", a.GetTMFEventSubscription)
+	mux.HandleFunc("DELETE /tmf-api/event/v4/hub/{id}", a.DeleteTMFEventSubscription)
 	return mux
 }
 

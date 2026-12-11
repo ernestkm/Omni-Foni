@@ -33,9 +33,9 @@ func fakeIdentity(t *testing.T) *httptest.Server {
 		}
 		switch r.Header.Get("Authorization") {
 		case "Bearer admin":
-			writeJSON(w, http.StatusOK, identityMe{UserID: "u-admin", Email: "a@x", Role: "admin"})
+			writeJSON(w, http.StatusOK, identityMe{UserID: "u-admin", Email: "a@x", Role: "admin", TenantID: testTenantA})
 		case "Bearer reseller":
-			writeJSON(w, http.StatusOK, identityMe{UserID: "u-res", Email: "r@x", Role: "reseller"})
+			writeJSON(w, http.StatusOK, identityMe{UserID: "u-res", Email: "r@x", Role: "reseller", TenantID: testTenantB})
 		default:
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 		}

@@ -301,6 +301,11 @@ func (a *httpAPI) createTicket(w http.ResponseWriter, r *http.Request, req troub
 		writeErr(w, http.StatusInternalServerError, "record ticket event failed")
 		return
 	}
+	if err := enqueueTMFTicketEvent(r.Context(), tx, ticketID,
+		eventTypeForTicketEvent("", "new"), "new", ""); err != nil {
+		writeErr(w, http.StatusInternalServerError, "record ticket event failed")
+		return
+	}
 	if err := tx.Commit(r.Context()); err != nil {
 		writeErr(w, http.StatusInternalServerError, "create trouble ticket failed")
 		return
@@ -492,6 +497,15 @@ func (a *httpAPI) updateTroubleTicketBody(w http.ResponseWriter, r *http.Request
 		if _, err := tx.Exec(r.Context(),
 			`INSERT INTO trouble_ticket_events (trouble_ticket_id, from_state, to_state, reason)
 			 VALUES ($1::uuid, $2, $3, $4)`, ticketID, ticket.State, targetState, reason); err != nil {
+			writeErr(w, http.StatusInternalServerError, "record ticket event failed")
+			return
+		}
+		reasonText := ""
+		if reason != nil {
+			reasonText = reason.(string)
+		}
+		if err := enqueueTMFTicketEvent(r.Context(), tx, ticketID,
+			eventTypeForTicketEvent(ticket.State, targetState), targetState, reasonText); err != nil {
 			writeErr(w, http.StatusInternalServerError, "record ticket event failed")
 			return
 		}

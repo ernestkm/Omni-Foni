@@ -249,6 +249,11 @@ required `Idempotency-Key` on creates:
   TMF638 Service inventory, TMF639 Resource inventory, TMF622 ProductOrder,
   TMF641 ServiceOrder, TMF621 TroubleTicket, TMF688 Event (catalogue)
 - TMF654 Balance and TMF678 CustomerBill read views (reports)
+- TMF688 event hub: `POST/GET /tmf-api/event/v4/hub` and
+  `GET/DELETE /tmf-api/event/v4/hub/{id}` register callbacks for
+  trouble-ticket create, state-change and attribute-change events; an
+  outbox delivers them with retries. The `GET /tmf-api/event/v4/event`
+  ledger view stays read-only.
 
 Lifecycle names map onto the SID state machines; no TMF conformance claim is
 made. Semantics: [`api/tmf.md`](api/tmf.md).
@@ -306,8 +311,9 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
    the operator, not by code; `until_deleted` classes (configuration change
    events, report schedules, ITIL records, released hold records) still have no
    prune job.
-6. **TMF**: no conformance claim, no TMF events/subscriptions/hubs, no TMF alarm
-   or SLA resources, no TMF customer-bill persistence (bills are derived).
+6. **TMF**: no conformance claim; the event hub covers trouble-ticket
+   events only (no alarm/SLA resources, no persisted customer bills - bills
+   are derived).
 7. **Assurance**: the SLA breach scheduler is opt-in and tickets send no
    notifications; runtime alarm collectors are unwired.
 8. **Orders**: the background worker is opt-in and never retries failed
