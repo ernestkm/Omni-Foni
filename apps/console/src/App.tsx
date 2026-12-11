@@ -18,6 +18,7 @@ import { SbcPolicy } from "./pages/SbcPolicy";
 import { Operations } from "./pages/Operations";
 import { Inventory } from "./pages/Inventory";
 import { LegalHolds } from "./pages/LegalHolds";
+import { ResetPassword } from "./pages/ResetPassword";
 
 interface Route {
   id: string;
@@ -97,6 +98,12 @@ export function App() {
       navigate("overview");
     }
   }, [status, route, canReport, isAdmin, navigate]);
+
+  // A mailed reset link lands on #reset=<token>, which is not a console route.
+  if (window.location.hash.startsWith("#reset=")) {
+    const token = window.location.hash.slice("#reset=".length);
+    return <ResetPassword token={token} />;
+  }
 
   if (status === "loading") {
     return (

@@ -34,10 +34,13 @@ type IdentityServer struct {
 	maxTenantDepth   int
 	closureGraceDays int
 	oidc             *oidcProvider
+	resetMailer      *resetMailer
+	resetTTL         time.Duration
+	consoleURL       string
 }
 
 func NewIdentityServer(pool *pgxpool.Pool) *IdentityServer {
-	return &IdentityServer{pool: pool, maxTenantDepth: 3, closureGraceDays: defaultClosureGraceDays}
+	return &IdentityServer{pool: pool, maxTenantDepth: 3, closureGraceDays: defaultClosureGraceDays, resetTTL: defaultResetTTL}
 }
 
 const sessionTTL = 24 * time.Hour

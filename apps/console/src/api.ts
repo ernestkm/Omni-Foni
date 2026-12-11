@@ -61,7 +61,9 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(res.status, text || `${res.status} ${res.statusText}`);
   }
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  const body = await res.text();
+  if (!body) return undefined as T;
+  return JSON.parse(body) as T;
 }
 
 function post<T>(url: string, body: unknown): Promise<T> {
@@ -117,6 +119,8 @@ export type AccountRow = Identity["Account"];
 export type CommissionAccount = Identity["CommissionAccount"];
 export type Commission = Identity["Commission"];
 export type SessionCreated = Identity["Session"];
+export type PasswordResetRequest = Identity["PasswordResetRequest"];
+export type PasswordResetConfirm = Identity["PasswordResetConfirm"];
 
 export const identity = {
   bootstrap: (tenantName: string, email: string, password: string) =>
@@ -130,6 +134,13 @@ export const identity = {
       email,
       password,
       ...(totpCode ? { totp_code: totpCode } : {}),
+    }),
+  requestPasswordReset: (email: string) =>
+    post<void>(`${IDENTITY}/password-reset`, { email }),
+  confirmPasswordReset: (token: string, newPassword: string) =>
+    post<void>(`${IDENTITY}/password-reset/confirm`, {
+      token,
+      new_password: newPassword,
     }),
   me: () => call<Me>(`${IDENTITY}/me`),
   tenants: () => call<Tenant[]>(`${IDENTITY}/tenants`),

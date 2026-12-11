@@ -210,6 +210,13 @@ services:
       IDENTITY_OIDC_CONSOLE_URL: ${IDENTITY_OIDC_CONSOLE_URL:-}
       IDENTITY_BILLING_ADDR: billing:50054
       IDENTITY_MAX_TENANT_DEPTH: "3"
+      # Password reset by mail; empty IDENTITY_SMTP_ADDR disables the routes.
+      IDENTITY_SMTP_ADDR: ${IDENTITY_SMTP_ADDR:-mailpit:1025}
+      IDENTITY_SMTP_FROM: ${IDENTITY_SMTP_FROM:-no-reply@omnifoni.local}
+      IDENTITY_SMTP_USERNAME: ${IDENTITY_SMTP_USERNAME:-}
+      IDENTITY_SMTP_PASSWORD: ${IDENTITY_SMTP_PASSWORD:-}
+      IDENTITY_RESET_TTL: ${IDENTITY_RESET_TTL:-}
+      IDENTITY_CONSOLE_URL: ${IDENTITY_CONSOLE_URL:-http://localhost:5173}
       OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
       OBS_SAMPLE_RATIO: "1.0"
     ports:
@@ -218,6 +225,8 @@ services:
       postgres:
         condition: service_healthy
       billing:
+        condition: service_started
+      mailpit:
         condition: service_started
 
   routing:

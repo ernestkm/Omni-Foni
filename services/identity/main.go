@@ -81,6 +81,20 @@ func main() {
 		id.oidc = newOIDCProvider(oidcCfg)
 		slog.Info("identity sso enabled", "issuer", oidcCfg.Issuer)
 	}
+	resetMailer, err := newResetMailer(os.Getenv)
+	if err != nil {
+		slog.Error("password reset smtp", "err", err)
+		os.Exit(1)
+	}
+	resetTTL, err := parseResetTTL(os.Getenv)
+	if err != nil {
+		slog.Error("password reset ttl", "err", err)
+		os.Exit(1)
+	}
+	id.configureReset(resetMailer, resetTTL, env("IDENTITY_CONSOLE_URL", "http://localhost:5173"))
+	if resetMailer != nil {
+		slog.Info("identity password reset enabled", "ttl", resetTTL, "smtp", resetMailer.addr)
+	}
 	depth, err := strconv.Atoi(env("IDENTITY_MAX_TENANT_DEPTH", "3"))
 	if err != nil || depth < 0 {
 		slog.Error("IDENTITY_MAX_TENANT_DEPTH must be a non-negative integer")
@@ -122,6 +136,8 @@ func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("POST /tenants", id.CreateTenant)
 	mux.HandleFunc("GET /tenants", id.ListTenants)
 	mux.HandleFunc("POST /sessions", id.Login)
+	mux.HandleFunc("POST /password-reset", id.RequestPasswordReset)
+	mux.HandleFunc("POST /password-reset/confirm", id.ConfirmPasswordReset)
 	mux.HandleFunc("GET /me", id.Me)
 	mux.HandleFunc("POST /me/password", id.ChangePassword)
 	mux.HandleFunc("GET /oidc/login", id.OIDCLogin)

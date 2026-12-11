@@ -55,6 +55,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request a password reset link
+         * @description Mails a single-use reset link when the address belongs to an account. Always answers 202, so the response never reveals which addresses exist. 404 when the reset flow is not configured (IDENTITY_SMTP_ADDR unset).
+         */
+        post: operations["identity_requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password with a reset token
+         * @description Consumes the mailed token once, replaces the password and revokes every session of the user. 404 when the reset flow is not configured.
+         */
+        post: operations["identity_confirmPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/oidc/login": {
         parameters: {
             query?: never;
@@ -813,6 +853,14 @@ export interface components {
         MFADisable: {
             password: string;
         };
+        PasswordResetRequest: {
+            /** Format: email */
+            email: string;
+        };
+        PasswordResetConfirm: {
+            token: string;
+            new_password: string;
+        };
         CommissionPayout: {
             /** Format: uuid */
             payout_id: string;
@@ -1288,6 +1336,56 @@ export interface operations {
             };
             400: components["responses"]["TextBadRequest"];
             401: components["responses"]["TextUnauthorized"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted; mail is sent only when the address matches an account */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["TextBadRequest"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_confirmPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirm"];
+            };
+        };
+        responses: {
+            /** @description Password replaced and sessions revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["TextBadRequest"];
+            404: components["responses"]["TextNotFound"];
             500: components["responses"]["TextInternalError"];
         };
     };

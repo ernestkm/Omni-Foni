@@ -264,7 +264,7 @@ pinned per release yet — record `git rev-parse HEAD` with each deployment.
   ones plus locally built Go services.
 - Console session tokens live in `sessionStorage` (cleared when the tab
   closes); the selected tenant is in `localStorage`.
-- The identity service has no password reset, MFA, OIDC or account lockout yet.
+- Identity supports email password reset (set `IDENTITY_SMTP_ADDR`), TOTP MFA and optional OIDC SSO; there is no account lockout or just-in-time SSO provisioning.
   Put SSO/MFA in front of it before exposing it to many operators.
 - Reports/identity rate limiting is not implemented; Caddy does not ship a
   rate-limit directive. Add a WAF/reverse proxy in front for untrusted exposure.

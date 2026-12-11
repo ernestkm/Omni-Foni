@@ -119,6 +119,72 @@
         }
       }
     },
+    "/password-reset": {
+      "post": {
+        "operationId": "identity_requestPasswordReset",
+        "tags": ["identity"],
+        "summary": "Request a password reset link",
+        "description": "Mails a single-use reset link when the address belongs to an account. Always answers 202, so the response never reveals which addresses exist. 404 when the reset flow is not configured (IDENTITY_SMTP_ADDR unset).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted; mail is sent only when the address matches an account"
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/password-reset/confirm": {
+      "post": {
+        "operationId": "identity_confirmPasswordReset",
+        "tags": ["identity"],
+        "summary": "Set a new password with a reset token",
+        "description": "Consumes the mailed token once, replaces the password and revokes every session of the user. 404 when the reset flow is not configured.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password replaced and sessions revoked"
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
     "/oidc/login": {
       "get": {
         "operationId": "identity_oidcLogin",
@@ -2860,6 +2926,30 @@
         "properties": {
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
+      "PasswordResetConfirm": {
+        "type": "object",
+        "required": ["token", "new_password"],
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "new_password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72
           }
         }
       },

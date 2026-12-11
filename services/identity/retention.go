@@ -29,9 +29,21 @@ var sessionPruneStep = retention.Step{
 	},
 }
 
+// resetTokenPruneStep deletes reset tokens more than a day past expiry, used
+// or not. Expired tokens can never authenticate anything.
+var resetTokenPruneStep = retention.Step{
+	Name: "password_reset_tokens",
+	SQL: `DELETE FROM password_reset_tokens WHERE token_hash IN (
+	SELECT token_hash FROM password_reset_tokens WHERE expires_at < $1
+	ORDER BY expires_at, token_hash LIMIT $2)`,
+	Args: func(now time.Time) []any {
+		return []any{now.Add(-identitySessionRetentionDays * 24 * time.Hour)}
+	},
+}
+
 var identitySessionClass = retention.Class{
 	ID:    identitySessionClassID,
-	Steps: []retention.Step{sessionPruneStep},
+	Steps: []retention.Step{sessionPruneStep, resetTokenPruneStep},
 }
 
 // RunRetention prunes the identity session class once. Counts are rows deleted

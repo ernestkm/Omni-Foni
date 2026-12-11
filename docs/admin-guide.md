@@ -54,8 +54,17 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 - **Passwords** can be changed with `POST /me/password` (current password
   required; every other session of the user is revoked) or reset by an admin
   with `POST /users/{user_id}/password` (all target sessions revoked). The
-  console's Directory page hosts both forms. There is no email-based
-  self-service reset.
+  console's Directory page hosts both forms.
+- **Self-service reset by email (optional)**: with `IDENTITY_SMTP_ADDR` set,
+  `POST /password-reset` mails a single-use link and always answers 202, so
+  the response never reveals whether an address exists. The link points at
+  `IDENTITY_CONSOLE_URL/#reset=<token>` and `POST /password-reset/confirm`
+  spends it once, replaces the password and revokes every session of the user.
+  Links live `IDENTITY_RESET_TTL` (default 30m); a newer request invalidates
+  the previous unused link. Unset `IDENTITY_SMTP_ADDR` disables both routes
+  (404). SMTP AUTH is PLAIN after STARTTLS when the relay advertises it and
+  `IDENTITY_SMTP_USERNAME` is set. There is no per-address rate limit on
+  reset requests yet; the relay or edge should throttle them.
 - **MFA**: users can enroll a TOTP authenticator (`POST /me/mfa`, confirm with
   one code, disable with the account password). Once confirmed, `POST
   /sessions` also requires `totp_code`; the 401 carries `X-MFA-Required: 1` so
@@ -318,8 +327,9 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
 1. **SIP registration/registrar** is absent; endpoints authenticate by trunk
    source IP. No SUBSCRIBE/NOTIFY, no SBC media relay.
 2. **Authentication**: MFA is TOTP only (no WebAuthn); SSO signs in existing
-   users only (no just-in-time provisioning) and there is no email-based
-   password reset (only the authenticated change and the admin reset).
+   users only (no just-in-time provisioning); email reset is single-use links
+   (no one-time codes), depends on an operator-supplied SMTP relay, and is not
+   rate limited per address.
 3. **Media plane**: no transcoding policy, no media HA; FreeSWITCH is a single
    instance.
 4. **Notifications** support PLAIN SMTP AUTH and opportunistic STARTTLS only
@@ -335,8 +345,9 @@ Product and platform gaps, tracked in `AGENTS.md` and the plan:
 8. **Orders**: the background worker is opt-in and never retries failed
    orders automatically; there is no order editing or completed-order
    compensation.
-9. **Reports**: QoS HTTP CSV is not capped like other CSV endpoints;
-   10M-row p95 is measured by `ops/bench-reports.sh` but not gated.
+9. **Reports**: the 10M-row p95 is measured by `ops/bench-reports.sh` but
+   not gated; QoS SLO targets are process-wide, not stored per tenant. Every
+   CSV endpoint, including QoS, is capped at 10,000 data rows.
 10. **Identity**: payouts are recorded but no payment gateway transfer is
     automated.
 11. **Payments**: only the Stripe-style signature scheme is verified; the

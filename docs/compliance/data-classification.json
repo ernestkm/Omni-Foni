@@ -556,6 +556,11 @@
           "field": "effective_from",
           "classification": "identifier",
           "purpose": "Record when a SID party or role becomes valid; TMF status is derived from this window."
+        },
+        {
+          "field": "token_hash",
+          "classification": "security",
+          "purpose": "Verify a mailed password-reset link without storing the link itself; pruned one day past expiry."
         }
       ],
       "storage": [
@@ -696,6 +701,18 @@
             "secret",
             "confirmed_at"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "password_reset_tokens",
+          "columns": [
+            "token_hash",
+            "user_id",
+            "expires_at",
+            "created_at",
+            "used_at"
+          ]
         }
       ],
       "retention": {
@@ -714,7 +731,9 @@
           "services/identity/migrations/0008_commission_payouts.sql",
           "services/identity/migrations/0009_user_mfa.sql",
           "services/identity/closure.go",
-          "services/identity/closure_test.go"
+          "services/identity/closure_test.go",
+          "services/identity/migrations/0010_password_resets.sql",
+          "services/identity/reset.go"
         ],
         "counsel_required": true,
         "assumption": "Closure criteria and post-closure retention need counsel validation."

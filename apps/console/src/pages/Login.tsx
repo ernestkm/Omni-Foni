@@ -3,7 +3,7 @@ import { ApiError, identity, ssoLoginURL } from "../api";
 import { useSession } from "../session";
 import { Banner, Button, Field } from "../components/ui";
 
-type Mode = "signin" | "bootstrap";
+type Mode = "signin" | "bootstrap" | "forgot";
 
 export function Login() {
   const { signIn } = useSession();
@@ -15,19 +15,30 @@ export function Login() {
   const [mfaPrompt, setMfaPrompt] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
     try {
+      if (mode === "forgot") {
+        await identity.requestPasswordReset(email.trim());
+        // The server answers 202 whether or not the address exists, so the
+        // message must not claim that mail was sent.
+        setNotice("If that address belongs to an account, a reset link is on its way. The link expires shortly and can be used once.");
+        return;
+      }
       const token =
         mode === "bootstrap"
           ? (await identity.bootstrap(tenantName.trim(), email.trim(), password)).session_token
           : (await identity.login(email.trim(), password, totpCode.trim() || undefined)).session_token;
       await signIn(token);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
+      if (err instanceof ApiError && err.status === 404) {
+        setError("Password reset by email is not configured on this platform. Ask an administrator to reset your password.");
+      } else if (err instanceof ApiError && err.status === 409) {
         setError("This platform is already bootstrapped. Sign in with an existing operator account.");
       } else if (err instanceof ApiError && err.status === 401) {
         setMfaPrompt(true);
@@ -97,41 +108,54 @@ export function Login() {
 
       <main className="auth-panel">
         <div className="auth-form-wrap">
-          <div className="auth-tabs" role="tablist" aria-label="Access mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "signin"}
-              className={mode === "signin" ? "is-on" : ""}
-              onClick={() => {
-                setMode("signin");
-                setError("");
-              }}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "bootstrap"}
-              className={mode === "bootstrap" ? "is-on" : ""}
-              onClick={() => {
-                setMode("bootstrap");
-                setError("");
-              }}
-            >
-              First run
-            </button>
-          </div>
+          {mode === "forgot" ? null : (
+            <div className="auth-tabs" role="tablist" aria-label="Access mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "signin"}
+                className={mode === "signin" ? "is-on" : ""}
+                onClick={() => {
+                  setMode("signin");
+                  setError("");
+                  setNotice("");
+                }}
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "bootstrap"}
+                className={mode === "bootstrap" ? "is-on" : ""}
+                onClick={() => {
+                  setMode("bootstrap");
+                  setError("");
+                  setNotice("");
+                }}
+              >
+                First run
+              </button>
+            </div>
+          )}
 
-          <h2>{mode === "signin" ? "Operator sign-in" : "Bootstrap the platform"}</h2>
+          <h2>
+            {mode === "signin"
+              ? "Operator sign-in"
+              : mode === "bootstrap"
+                ? "Bootstrap the platform"
+                : "Reset your password"}
+          </h2>
           <p className="auth-sub">
             {mode === "signin"
               ? "Use the credentials issued by your platform administrator. Sessions expire after 24 hours."
-              : "Creates the first tenant and its admin account. This route closes permanently once any user exists."}
+              : mode === "bootstrap"
+                ? "Creates the first tenant and its admin account. This route closes permanently once any user exists."
+                : "Enter the email on your account. If it exists, a single-use link arrives by mail."}
           </p>
 
           {error ? <Banner tone="error">{error}</Banner> : null}
+          {notice ? <Banner tone="info">{notice}</Banner> : null}
 
           <form onSubmit={submit} className="auth-form">
             {mode === "bootstrap" ? (
@@ -161,6 +185,7 @@ export function Login() {
               />
             </Field>
 
+            {mode === "forgot" ? null : (
             <Field
               label="Password"
               htmlFor="password"
@@ -177,6 +202,7 @@ export function Login() {
                 required
               />
             </Field>
+            )}
 
             {mode === "signin" && mfaPrompt ? (
               <Field
@@ -205,18 +231,49 @@ export function Login() {
                 ? "Working…"
                 : mode === "signin"
                   ? "Enter the console"
-                  : "Create tenant and admin"}
+                  : mode === "bootstrap"
+                    ? "Create tenant and admin"
+                    : "Send reset link"}
             </Button>
 
             {mode === "signin" ? (
+              <>
+                <Button
+                  type="button"
+                  variant="quiet"
+                  onClick={() => {
+                    window.location.href = ssoLoginURL();
+                  }}
+                >
+                  Sign in with SSO
+                </Button>
+                <Button
+                  type="button"
+                  variant="quiet"
+                  onClick={() => {
+                    setMode("forgot");
+                    setError("");
+                    setNotice("");
+                    setPassword("");
+                    setMfaPrompt(false);
+                  }}
+                >
+                  Forgot password?
+                </Button>
+              </>
+            ) : null}
+
+            {mode === "forgot" ? (
               <Button
                 type="button"
                 variant="quiet"
                 onClick={() => {
-                  window.location.href = ssoLoginURL();
+                  setMode("signin");
+                  setError("");
+                  setNotice("");
                 }}
               >
-                Sign in with SSO
+                Back to sign-in
               </Button>
             ) : null}
           </form>
