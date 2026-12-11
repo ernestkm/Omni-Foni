@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni catalogue facade",
-    "version": "1.8.0",
+    "version": "1.6.0",
     "description": "Admin-only rate management and SID catalogue/inventory served by services/catalogue. Rates are global and rate_per_sec is numeric minor units per second as text. Inventory uses effective-dated lifecycle state machines; tenant_id and account_id are cross-context identifiers. Customer and service orders provide idempotent, synchronous, atomic inventory provisioning. Assurance adds idempotent correlated alarms, SLA policies, and trouble tickets. TMF638/TMF639 expose the SID service and resource inventory through TMF-aligned routes; services carry their tenant/customer relatedParty and supportingResource links, resources have no tenant column, and both keep the SID effective-dated lifecycle. TMF622/TMF641 expose the existing customer and service orders with TMF-aligned state names and references. TMF621 exposes trouble tickets and TMF688 exposes their append-only events. Every rates mutation is recorded in the transactional change-control trail and listed by GET /changes."
   },
   "x-omnifoni-service": "catalogue",
@@ -3893,7 +3893,9 @@
     "/tmf-api/productInventoryManagement/v4/product": {
       "post": {
         "operationId": "catalogue_createTMFProduct",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "Create a TMF637 Product",
         "description": "Creates a product in created state. relatedParty must contain exactly one tenant role; an optional customer role becomes the account identifier. Optional productSpecification, productOffering and realizingService references are validated. Idempotency keys are scoped per tenant.",
         "parameters": [
@@ -3958,7 +3960,9 @@
       },
       "get": {
         "operationId": "catalogue_listTMFProducts",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "List TMF637 Products",
         "description": "Paginated product inventory ordered by creation time.",
         "parameters": [
@@ -4063,7 +4067,9 @@
     "/tmf-api/productInventoryManagement/v4/product/{id}": {
       "get": {
         "operationId": "catalogue_getTMFProduct",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "Get a TMF637 Product",
         "description": "Reads one product with its specification, offering, realizing service and related parties.",
         "parameters": [
@@ -4105,9 +4111,11 @@
       },
       "patch": {
         "operationId": "catalogue_patchTMFProduct",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "Update a TMF637 Product",
-        "description": "Updates name, description, status and endDate. The lifecycle is created\u2192active or terminated, active\u2194suspended and any non-terminal\u2192terminated; terminated is terminal and immutable. Terminating without endDate closes the product now.",
+        "description": "Updates name, description, status and endDate. The lifecycle is created→active or terminated, active↔suspended and any non-terminal→terminated; terminated is terminal and immutable. Terminating without endDate closes the product now.",
         "parameters": [
           {
             "name": "id",
@@ -5028,7 +5036,9 @@
     "/tmf-api/event/v4/hub": {
       "post": {
         "operationId": "catalogue_createTMFEventSubscription",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "Register a TMF688 event callback",
         "description": "Admin only. The subscription belongs to the caller's tenant and receives trouble-ticket create, state-change and attribute-change events. Idempotency keys are scoped per tenant.",
         "parameters": [
@@ -5093,7 +5103,9 @@
       },
       "get": {
         "operationId": "catalogue_listTMFEventSubscriptions",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "List the caller tenant's TMF688 subscriptions",
         "description": "Admin only. Paginated with X-Total-Count.",
         "parameters": [
@@ -5148,7 +5160,9 @@
     "/tmf-api/event/v4/hub/{id}": {
       "get": {
         "operationId": "catalogue_getTMFEventSubscription",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "Read one TMF688 subscription",
         "parameters": [
           {
@@ -5188,7 +5202,9 @@
       },
       "delete": {
         "operationId": "catalogue_deleteTMFEventSubscription",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "Delete a TMF688 subscription",
         "description": "Marks it deleted; the row and id are kept. A second delete is 404.",
         "parameters": [
@@ -5224,7 +5240,9 @@
     "/tmf-api/alarmManagement/v4/alarm": {
       "get": {
         "operationId": "catalogue_listTMFAlarms",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "List TMF642 Alarms",
         "description": "Read-only view of the assurance alarm store. Mutations stay on the legacy assurance routes.",
         "parameters": [
@@ -5234,7 +5252,12 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["critical", "major", "minor", "warning"]
+              "enum": [
+                "critical",
+                "major",
+                "minor",
+                "warning"
+              ]
             }
           },
           {
@@ -5243,7 +5266,10 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["raised", "cleared"]
+              "enum": [
+                "raised",
+                "cleared"
+              ]
             }
           },
           {
@@ -5327,7 +5353,9 @@
     "/tmf-api/alarmManagement/v4/alarm/{id}": {
       "get": {
         "operationId": "catalogue_getTMFAlarm",
-        "tags": ["tmf"],
+        "tags": [
+          "tmf"
+        ],
         "summary": "Get a TMF642 Alarm",
         "parameters": [
           {
@@ -6527,6 +6555,308 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/mobile-resources": {
+      "get": {
+        "operationId": "catalogue_listMobileResources",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "List SIM/eSIM/MSISDN inventory",
+        "parameters": [
+          {
+            "name": "resource_kind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MobileResourceKind"
+            }
+          },
+          {
+            "name": "lifecycle_state",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MobileLifecycleState"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "msisdn",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mobile resources",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MobileResource"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "catalogue_createMobileResource",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Register a SIM card, eSIM profile or MSISDN (admin-only)",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMobileResourceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileResource"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/mobile-resources/{id}": {
+      "get": {
+        "operationId": "catalogue_getMobileResource",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Read one mobile resource",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mobile resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "catalogue_patchMobileResource",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Change the mobile lifecycle or MNP port-in state",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchMobileResourceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/mobile-resources/{id}/events": {
+      "get": {
+        "operationId": "catalogue_listMobileResourceEvents",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Append-only mobile lifecycle/porting log",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MobileResourceEvent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         }
       }
@@ -8468,7 +8798,19 @@
       },
       "TMFAlarm": {
         "type": "object",
-        "required": ["id", "href", "alarmType", "perceivedSeverity", "probableCause", "alarmDetails", "alarmRaisedTime", "alarmState", "alarmedObject", "relatedParty", "@type"],
+        "required": [
+          "id",
+          "href",
+          "alarmType",
+          "perceivedSeverity",
+          "probableCause",
+          "alarmDetails",
+          "alarmRaisedTime",
+          "alarmState",
+          "alarmedObject",
+          "relatedParty",
+          "@type"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -8479,11 +8821,21 @@
           },
           "alarmType": {
             "type": "string",
-            "enum": ["communicationsAlarm", "equipmentAlarm", "qualityOfServiceAlarm"]
+            "enum": [
+              "communicationsAlarm",
+              "equipmentAlarm",
+              "qualityOfServiceAlarm"
+            ]
           },
           "perceivedSeverity": {
             "type": "string",
-            "enum": ["critical", "major", "minor", "warning", "indeterminate"]
+            "enum": [
+              "critical",
+              "major",
+              "minor",
+              "warning",
+              "indeterminate"
+            ]
           },
           "probableCause": {
             "type": "string"
@@ -8502,18 +8854,28 @@
           },
           "alarmState": {
             "type": "string",
-            "enum": ["raised", "cleared"]
+            "enum": [
+              "raised",
+              "cleared"
+            ]
           },
           "alarmedObject": {
             "type": "object",
-            "required": ["id", "@type"],
+            "required": [
+              "id",
+              "@type"
+            ],
             "properties": {
               "id": {
                 "type": "string"
               },
               "@type": {
                 "type": "string",
-                "enum": ["Service", "Resource", "AlarmGroup"]
+                "enum": [
+                  "Service",
+                  "Resource",
+                  "AlarmGroup"
+                ]
               }
             }
           },
@@ -8531,7 +8893,15 @@
       },
       "TMFEventSubscription": {
         "type": "object",
-        "required": ["id", "href", "callback", "eventTypes", "state", "@type", "createdAt"],
+        "required": [
+          "id",
+          "href",
+          "callback",
+          "eventTypes",
+          "state",
+          "@type",
+          "createdAt"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -8548,12 +8918,19 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["TroubleTicketCreateEvent", "TroubleTicketStateChangeEvent", "TroubleTicketAttributeValueChangeEvent"]
+              "enum": [
+                "TroubleTicketCreateEvent",
+                "TroubleTicketStateChangeEvent",
+                "TroubleTicketAttributeValueChangeEvent"
+              ]
             }
           },
           "state": {
             "type": "string",
-            "enum": ["active", "deleted"]
+            "enum": [
+              "active",
+              "deleted"
+            ]
           },
           "@type": {
             "type": "string",
@@ -8567,7 +8944,10 @@
       },
       "TMFEventSubscriptionCreate": {
         "type": "object",
-        "required": ["callback", "eventTypes"],
+        "required": [
+          "callback",
+          "eventTypes"
+        ],
         "properties": {
           "callback": {
             "type": "string",
@@ -8579,7 +8959,11 @@
             "minItems": 1,
             "items": {
               "type": "string",
-              "enum": ["TroubleTicketCreateEvent", "TroubleTicketStateChangeEvent", "TroubleTicketAttributeValueChangeEvent"]
+              "enum": [
+                "TroubleTicketCreateEvent",
+                "TroubleTicketStateChangeEvent",
+                "TroubleTicketAttributeValueChangeEvent"
+              ]
             }
           }
         },
@@ -8862,12 +9246,26 @@
       },
       "TMFProductStatus": {
         "type": "string",
-        "enum": ["created", "active", "suspended", "terminated"],
+        "enum": [
+          "created",
+          "active",
+          "suspended",
+          "terminated"
+        ],
         "description": "Modelled TMF637 statuses; the SID product machine is created, active, suspended, terminated."
       },
       "TMFProduct": {
         "type": "object",
-        "required": ["id", "href", "name", "description", "status", "relatedParty", "startDate", "@type"],
+        "required": [
+          "id",
+          "href",
+          "name",
+          "description",
+          "status",
+          "relatedParty",
+          "startDate",
+          "@type"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -8920,7 +9318,10 @@
       },
       "TMFProductCreate": {
         "type": "object",
-        "required": ["name", "relatedParty"],
+        "required": [
+          "name",
+          "relatedParty"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -8931,7 +9332,9 @@
           },
           "status": {
             "type": "string",
-            "enum": ["created"],
+            "enum": [
+              "created"
+            ],
             "description": "Optional on create; new products always start created."
           },
           "productSpecification": {
@@ -10606,6 +11009,185 @@
               "string",
               "null"
             ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MobileResourceKind": {
+        "type": "string",
+        "enum": [
+          "sim_card",
+          "esim_profile",
+          "msisdn"
+        ]
+      },
+      "MobileLifecycleState": {
+        "type": "string",
+        "enum": [
+          "available",
+          "reserved",
+          "rica_pending",
+          "active",
+          "suspended",
+          "retired"
+        ]
+      },
+      "MobilePortInStatus": {
+        "type": "string",
+        "enum": [
+          "none",
+          "requested",
+          "in_progress",
+          "ported",
+          "rejected"
+        ]
+      },
+      "MobileResource": {
+        "type": "object",
+        "required": [
+          "resource_id",
+          "resource_kind",
+          "mno_code",
+          "port_in_status",
+          "lifecycle_state",
+          "tenant_id",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resource_kind": {
+            "$ref": "#/components/schemas/MobileResourceKind"
+          },
+          "iccid": {
+            "type": "string"
+          },
+          "imsi": {
+            "type": "string"
+          },
+          "msisdn": {
+            "type": "string"
+          },
+          "eid": {
+            "type": "string"
+          },
+          "mno_code": {
+            "type": "string"
+          },
+          "port_in_status": {
+            "$ref": "#/components/schemas/MobilePortInStatus"
+          },
+          "lifecycle_state": {
+            "$ref": "#/components/schemas/MobileLifecycleState"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_id": {
+            "type": "string"
+          },
+          "service_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateMobileResourceRequest": {
+        "type": "object",
+        "required": [
+          "resource_kind",
+          "resource_specification_id",
+          "tenant_id"
+        ],
+        "properties": {
+          "resource_kind": {
+            "$ref": "#/components/schemas/MobileResourceKind"
+          },
+          "resource_specification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "iccid": {
+            "type": "string"
+          },
+          "imsi": {
+            "type": "string"
+          },
+          "msisdn": {
+            "type": "string"
+          },
+          "eid": {
+            "type": "string"
+          },
+          "mno_code": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_id": {
+            "type": "string"
+          }
+        }
+      },
+      "PatchMobileResourceRequest": {
+        "type": "object",
+        "properties": {
+          "lifecycle_state": {
+            "$ref": "#/components/schemas/MobileLifecycleState"
+          },
+          "port_in_status": {
+            "$ref": "#/components/schemas/MobilePortInStatus"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "MobileResourceEvent": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_state": {
+            "type": "string"
+          },
+          "to_state": {
+            "type": "string"
+          },
+          "from_port_in_status": {
+            "type": "string"
+          },
+          "to_port_in_status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
           },
           "created_at": {
             "type": "string",

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeIdentity serves GET /me for the HTTP facade tests. Tokens encode the
@@ -25,6 +26,34 @@ func fakeIdentity(t *testing.T) *httptest.Server {
 				}
 			}
 			writeJSON(w, http.StatusOK, accounts)
+			return
+		}
+		if r.URL.Path == "/rica-verifications" {
+			// Only the admin token reaches identity in these tests.
+			if r.Header.Get("Authorization") != "Bearer admin" {
+				http.Error(w, "unauthorized", http.StatusUnauthorized)
+				return
+			}
+			party := r.URL.Query().Get("party_id")
+			status := r.URL.Query().Get("status")
+			out := []map[string]any{}
+			if status == "" || status == "verified" {
+				switch party {
+				case testPartyID:
+					out = append(out, map[string]any{
+						"rica_verification_id": "00000000-0000-4000-8000-0000000000c1",
+						"status":               "verified",
+						"expires_at":           time.Now().Add(24 * time.Hour).Format(time.RFC3339),
+					})
+				case testExpiredPartyID:
+					out = append(out, map[string]any{
+						"rica_verification_id": "00000000-0000-4000-8000-0000000000c2",
+						"status":               "verified",
+						"expires_at":           time.Now().Add(-time.Hour).Format(time.RFC3339),
+					})
+				}
+			}
+			writeJSON(w, http.StatusOK, out)
 			return
 		}
 		if r.URL.Path != "/me" {

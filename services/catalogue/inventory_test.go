@@ -9,8 +9,10 @@ import (
 )
 
 const (
-	testTenantA = "00000000-0000-4000-8000-00000000000a"
-	testTenantB = "00000000-0000-4000-8000-00000000000b"
+	testTenantA        = "00000000-0000-4000-8000-00000000000a"
+	testTenantB        = "00000000-0000-4000-8000-00000000000b"
+	testPartyID        = "00000000-0000-4000-8000-0000000000aa"
+	testExpiredPartyID = "00000000-0000-4000-8000-0000000000ab"
 )
 
 func newInventoryHandler(t *testing.T) http.Handler {

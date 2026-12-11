@@ -750,6 +750,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rica-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List RICA verifications (admin/reseller) */
+        get: operations["identity_listRICAVerifications"];
+        put?: never;
+        /** Record a pending RICA verification for a party */
+        post: operations["identity_createRICAVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rica-verifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one RICA verification */
+        get: operations["identity_getRICAVerification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Advance the RICA verification state
+         * @description pending -> verified|rejected|expired, verified -> expired. verified requires a verified proof of address and stamps verified_at plus an expiry.
+         */
+        patch: operations["identity_patchRICAVerification"];
+        trace?: never;
+    };
+    "/rica-verifications/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Append-only RICA transition log */
+        get: operations["identity_listRICAVerificationEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1214,6 +1270,65 @@ export interface components {
         TMFPatchRequest: {
             name?: string;
             validFor?: components["schemas"]["TMFTimePeriod"];
+        };
+        /** @enum {string} */
+        RICAStatus: "pending" | "verified" | "rejected" | "expired";
+        /** @enum {string} */
+        RICADocumentType: "sa_id" | "passport";
+        /** @enum {string} */
+        RICAProofStatus: "pending" | "verified" | "rejected";
+        RICAVerification: {
+            /** Format: uuid */
+            rica_verification_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /** Format: uuid */
+            party_id: string;
+            status: components["schemas"]["RICAStatus"];
+            document_type: components["schemas"]["RICADocumentType"];
+            /** @description Masked document number; the plaintext is never stored. */
+            document_reference_masked: string;
+            proof_of_address_status: components["schemas"]["RICAProofStatus"];
+            /** Format: date-time */
+            verified_at?: string;
+            /** Format: date-time */
+            expires_at?: string;
+            verifier_actor?: string;
+            retention_class: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateRICAVerificationRequest: {
+            /** Format: uuid */
+            tenant_id?: string;
+            /** Format: uuid */
+            party_id: string;
+            document_type: components["schemas"]["RICADocumentType"];
+            /** @description Validated, masked and hashed; never stored or returned in plaintext. */
+            document_number: string;
+            proof_of_address_status?: components["schemas"]["RICAProofStatus"];
+        };
+        PatchRICAVerificationRequest: {
+            status?: components["schemas"]["RICAStatus"];
+            proof_of_address_status?: components["schemas"]["RICAProofStatus"];
+            verifier_actor?: string;
+            /** Format: date-time */
+            expires_at?: string;
+            reason?: string;
+        };
+        RICAEvent: {
+            /** Format: int64 */
+            event_id?: number;
+            /** Format: uuid */
+            rica_verification_id?: string;
+            from_status?: string;
+            to_status?: string;
+            reason?: string;
+            actor?: string;
+            /** Format: date-time */
+            created_at?: string;
         };
     };
     responses: {
@@ -2906,6 +3021,160 @@ export interface operations {
                     "text/plain": string;
                 };
             };
+        };
+    };
+    identity_listRICAVerifications: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                party_id?: string;
+                status?: components["schemas"]["RICAStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verifications */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RICAVerification"][];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_createRICAVerification: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRICAVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RICAVerification"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RICAVerification"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_getRICAVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RICAVerification"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_patchRICAVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchRICAVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RICAVerification"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listRICAVerificationEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RICAEvent"][];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
         };
     };
 }

@@ -78,6 +78,12 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("POST /customer-orders/{id}/cancel", a.cancelCustomerOrder)
 	mux.HandleFunc("GET /customer-orders/{id}/events", a.listOrderEvents)
 	mux.HandleFunc("GET /service-orders/{id}", a.getServiceOrder)
+	// Mobile SIM/eSIM/MSISDN inventory and RICA activation gate.
+	mux.HandleFunc("POST /mobile-resources", a.createMobileResource)
+	mux.HandleFunc("GET /mobile-resources", a.listMobileResources)
+	mux.HandleFunc("GET /mobile-resources/{id}", a.getMobileResource)
+	mux.HandleFunc("PATCH /mobile-resources/{id}", a.patchMobileResource)
+	mux.HandleFunc("GET /mobile-resources/{id}/events", a.listMobileResourceEvents)
 	mux.HandleFunc("POST /alarms", a.createAlarm)
 	mux.HandleFunc("GET /alarms", a.listAlarms)
 	mux.HandleFunc("GET /alarms/{id}", a.getAlarm)

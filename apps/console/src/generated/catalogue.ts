@@ -1378,6 +1378,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mobile-resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List SIM/eSIM/MSISDN inventory */
+        get: operations["catalogue_listMobileResources"];
+        put?: never;
+        /** Register a SIM card, eSIM profile or MSISDN (admin-only) */
+        post: operations["catalogue_createMobileResource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mobile-resources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one mobile resource */
+        get: operations["catalogue_getMobileResource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the mobile lifecycle or MNP port-in state */
+        patch: operations["catalogue_patchMobileResource"];
+        trace?: never;
+    };
+    "/mobile-resources/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Append-only mobile lifecycle/porting log */
+        get: operations["catalogue_listMobileResourceEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2590,6 +2643,65 @@ export interface components {
             reason: string | null;
             /** Format: date-time */
             created_at: string;
+        };
+        /** @enum {string} */
+        MobileResourceKind: "sim_card" | "esim_profile" | "msisdn";
+        /** @enum {string} */
+        MobileLifecycleState: "available" | "reserved" | "rica_pending" | "active" | "suspended" | "retired";
+        /** @enum {string} */
+        MobilePortInStatus: "none" | "requested" | "in_progress" | "ported" | "rejected";
+        MobileResource: {
+            /** Format: uuid */
+            resource_id: string;
+            resource_kind: components["schemas"]["MobileResourceKind"];
+            iccid?: string;
+            imsi?: string;
+            msisdn?: string;
+            eid?: string;
+            mno_code: string;
+            port_in_status: components["schemas"]["MobilePortInStatus"];
+            lifecycle_state: components["schemas"]["MobileLifecycleState"];
+            /** Format: uuid */
+            tenant_id: string;
+            account_id?: string;
+            /** Format: uuid */
+            service_id?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateMobileResourceRequest: {
+            resource_kind: components["schemas"]["MobileResourceKind"];
+            /** Format: uuid */
+            resource_specification_id: string;
+            iccid?: string;
+            imsi?: string;
+            msisdn?: string;
+            eid?: string;
+            mno_code?: string;
+            /** Format: uuid */
+            tenant_id: string;
+            account_id?: string;
+        };
+        PatchMobileResourceRequest: {
+            lifecycle_state?: components["schemas"]["MobileLifecycleState"];
+            port_in_status?: components["schemas"]["MobilePortInStatus"];
+            reason?: string;
+        };
+        MobileResourceEvent: {
+            /** Format: int64 */
+            event_id?: number;
+            /** Format: uuid */
+            resource_id?: string;
+            from_state?: string;
+            to_state?: string;
+            from_port_in_status?: string;
+            to_port_in_status?: string;
+            reason?: string;
+            actor?: string;
+            /** Format: date-time */
+            created_at?: string;
         };
     };
     responses: {
@@ -6151,6 +6263,163 @@ export interface operations {
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
             502: components["responses"]["DependencyError"];
+        };
+    };
+    catalogue_listMobileResources: {
+        parameters: {
+            query?: {
+                resource_kind?: components["schemas"]["MobileResourceKind"];
+                lifecycle_state?: components["schemas"]["MobileLifecycleState"];
+                tenant_id?: string;
+                account_id?: string;
+                service_id?: string;
+                msisdn?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mobile resources */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileResource"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_createMobileResource: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMobileResourceRequest"];
+            };
+        };
+        responses: {
+            /** @description Idempotent replay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileResource"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileResource"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_getMobileResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mobile resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileResource"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_patchMobileResource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchMobileResourceRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileResource"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    catalogue_listMobileResourceEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileResourceEvent"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
         };
     };
 }

@@ -27,6 +27,10 @@ Catalogue also carries the ITIL-aligned CMDB, incident and problem resources;
 their storage mapping, lifecycles and idempotency are described in
 [`itil.md`](itil.md).
 
+The identity RICA verification surface and catalogue's mobile SIM/eSIM/MSISDN
+inventory (with the fail-closed activation gate) are described in
+[`rica.md`](rica.md).
+
 Catalogue, routing and SBC also expose an admin-only `GET /changes`
 change-control trail. Its transaction boundary, actor attribution, filters,
 and retention semantics are documented in [`change-audit.md`](change-audit.md).

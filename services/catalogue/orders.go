@@ -24,10 +24,11 @@ type orderItemInput struct {
 }
 
 type customerOrderInput struct {
-	TenantID       string           `json:"tenant_id"`
-	AccountID      string           `json:"account_id"`
-	IdempotencyKey string           `json:"idempotency_key"`
-	Items          []orderItemInput `json:"items"`
+	TenantID        string           `json:"tenant_id"`
+	AccountID       string           `json:"account_id"`
+	CustomerPartyID string           `json:"customer_party_id"`
+	IdempotencyKey  string           `json:"idempotency_key"`
+	Items           []orderItemInput `json:"items"`
 }
 
 type serviceOrderJSON struct {
@@ -45,15 +46,18 @@ type serviceOrderJSON struct {
 }
 
 type customerOrderJSON struct {
-	CustomerOrderID string             `json:"customer_order_id"`
-	TenantID        string             `json:"tenant_id"`
-	AccountID       string             `json:"account_id"`
-	IdempotencyKey  string             `json:"idempotency_key"`
-	State           string             `json:"state"`
-	AttemptCount    int                `json:"attempt_count"`
-	ServiceOrders   []serviceOrderJSON `json:"service_orders"`
-	CreatedAt       time.Time          `json:"created_at"`
-	UpdatedAt       time.Time          `json:"updated_at"`
+	CustomerOrderID    string             `json:"customer_order_id"`
+	TenantID           string             `json:"tenant_id"`
+	AccountID          string             `json:"account_id"`
+	CustomerPartyID    *string            `json:"customer_party_id"`
+	RICAVerificationID *string            `json:"rica_verification_id"`
+	RICAExpiresAt      *time.Time         `json:"rica_expires_at"`
+	IdempotencyKey     string             `json:"idempotency_key"`
+	State              string             `json:"state"`
+	AttemptCount       int                `json:"attempt_count"`
+	ServiceOrders      []serviceOrderJSON `json:"service_orders"`
+	CreatedAt          time.Time          `json:"created_at"`
+	UpdatedAt          time.Time          `json:"updated_at"`
 }
 
 type orderEventJSON struct {
@@ -129,6 +133,35 @@ func (a *httpAPI) createCustomerOrder(w http.ResponseWriter, r *http.Request) {
 	if !a.validateOrderAccount(w, r, req.TenantID, req.AccountID) {
 		return
 	}
+	// A mobile activation is only accepted with an unexpired, verified RICA
+	// record for the customer party. The snapshot is re-checked at
+	// provisioning, so an order accepted here cannot activate after expiry.
+	allResources := []string{}
+	for _, item := range req.Items {
+		allResources = append(allResources, item.ResourceIDs...)
+	}
+	mobile, err := a.requestedMobile(r.Context(), allResources)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "read mobile resources failed")
+		return
+	}
+	req.CustomerPartyID = strings.TrimSpace(req.CustomerPartyID)
+	var ricaID string
+	var ricaExpires *time.Time
+	if mobile {
+		if !validInventoryUUID(req.CustomerPartyID) {
+			writeErr(w, http.StatusBadRequest, "customer_party_id is required for mobile orders")
+			return
+		}
+		id, expires, ok := a.verifiedRICA(w, r, req.TenantID, req.CustomerPartyID)
+		if !ok {
+			return
+		}
+		ricaID, ricaExpires = id, &expires
+	} else if req.CustomerPartyID != "" && !validInventoryUUID(req.CustomerPartyID) {
+		writeErr(w, http.StatusBadRequest, "customer_party_id must be a UUID")
+		return
+	}
 
 	tx, err := a.pool.Begin(r.Context())
 	if err != nil {
@@ -138,9 +171,13 @@ func (a *httpAPI) createCustomerOrder(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = tx.Rollback(context.Background()) }()
 	var orderID string
 	err = tx.QueryRow(r.Context(),
-		`INSERT INTO customer_orders (tenant_id, account_id, idempotency_key, request_hash)
-		 VALUES ($1::uuid, $2, $3, $4) RETURNING customer_order_id::text`,
-		req.TenantID, req.AccountID, req.IdempotencyKey, requestHash).Scan(&orderID)
+		`INSERT INTO customer_orders
+		     (tenant_id, account_id, idempotency_key, request_hash,
+		      customer_party_id, rica_verification_id, rica_expires_at)
+		 VALUES ($1::uuid, $2, $3, $4, NULLIF($5, '')::uuid, NULLIF($6, '')::uuid, $7)
+		 RETURNING customer_order_id::text`,
+		req.TenantID, req.AccountID, req.IdempotencyKey, requestHash,
+		req.CustomerPartyID, ricaID, ricaExpires).Scan(&orderID)
 	if isOrderUniqueViolation(err) {
 		_ = tx.Rollback(context.Background())
 		existing, hash, findErr := a.orderIdempotencyMatch(r.Context(), req.TenantID, req.IdempotencyKey)
@@ -308,10 +345,12 @@ func (a *httpAPI) customerOrderByID(ctx context.Context, id string) (customerOrd
 	var order customerOrderJSON
 	err := a.pool.QueryRow(ctx,
 		`SELECT customer_order_id::text, tenant_id::text, account_id, idempotency_key,
-		        state, attempt_count, created_at, updated_at
+		        state, attempt_count, created_at, updated_at, customer_party_id::text,
+		        rica_verification_id::text, rica_expires_at
 		 FROM customer_orders WHERE customer_order_id = $1::uuid`, id).
 		Scan(&order.CustomerOrderID, &order.TenantID, &order.AccountID, &order.IdempotencyKey,
-			&order.State, &order.AttemptCount, &order.CreatedAt, &order.UpdatedAt)
+			&order.State, &order.AttemptCount, &order.CreatedAt, &order.UpdatedAt,
+			&order.CustomerPartyID, &order.RICAVerificationID, &order.RICAExpiresAt)
 	if err != nil {
 		return order, err
 	}
@@ -563,6 +602,29 @@ func provisionOneService(ctx context.Context, tx pgx.Tx, serviceOrderID, service
 	if serviceState != "pending" {
 		return fmt.Errorf("service %s is %s, not pending", serviceID, serviceState)
 	}
+	// The RICA gate re-checks the snapshot taken at order acceptance: an
+	// order whose verification expired before provisioning cannot activate
+	// mobile resources.
+	var mobileRequested bool
+	if err := tx.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM service_order_resources sor
+		   JOIN mobile_resources mr ON mr.resource_id = sor.resource_id
+		   WHERE sor.service_order_id = $1::uuid)`, serviceOrderID).Scan(&mobileRequested); err != nil {
+		return fmt.Errorf("read mobile resources: %w", err)
+	}
+	if mobileRequested {
+		var ricaID *string
+		var ricaExpires *time.Time
+		if err := tx.QueryRow(ctx,
+			`SELECT co.rica_verification_id::text, co.rica_expires_at
+			 FROM service_orders so JOIN customer_orders co ON co.customer_order_id = so.customer_order_id
+			 WHERE so.service_order_id = $1::uuid`, serviceOrderID).Scan(&ricaID, &ricaExpires); err != nil {
+			return fmt.Errorf("read rica snapshot: %w", err)
+		}
+		if ricaID == nil || ricaExpires == nil || !ricaExpires.After(time.Now()) {
+			return fmt.Errorf("rica_unverified")
+		}
+	}
 	var specActive bool
 	if err := tx.QueryRow(ctx,
 		`SELECT ss.state = 'active' AND (s.product_offering_id IS NULL OR po.state = 'active')
@@ -622,6 +684,9 @@ func provisionOneService(ctx context.Context, tx pgx.Tx, serviceOrderID, service
 		if _, err := tx.Exec(ctx, `UPDATE resources SET state = 'active' WHERE resource_id = $1::uuid`, resourceID); err != nil {
 			return fmt.Errorf("activate resource: %w", err)
 		}
+	}
+	if err := activateMobileResources(ctx, tx, serviceOrderID, serviceID); err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE services SET state = 'active' WHERE service_id = $1::uuid`, serviceID); err != nil {
 		return fmt.Errorf("activate service: %w", err)

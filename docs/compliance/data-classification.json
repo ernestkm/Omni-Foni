@@ -479,7 +479,7 @@
     },
     {
       "id": "identity",
-      "purpose": "Authenticate operators and authorise tenant-scoped access to SID parties, billing accounts and charging accounts.",
+      "purpose": "Authenticate operators and authorise tenant-scoped access to SID parties, billing accounts and charging accounts. It also holds RICA subscriber verifications: the ID/passport number is masked and hashed, never stored in plaintext.",
       "lawful_basis": "POPIA s11(1)(b) contract performance and s11(1)(f) legitimate interest",
       "personal_data": [
         {
@@ -576,6 +576,41 @@
           "field": "ha1",
           "classification": "security",
           "purpose": "Verify SIP digest credentials without storing the endpoint password."
+        },
+        {
+          "field": "document_type",
+          "classification": "identifier",
+          "purpose": "Distinguish a South African ID from a passport for RICA verification."
+        },
+        {
+          "field": "document_reference_masked",
+          "classification": "identifier",
+          "purpose": "Show the last four characters of the ID/passport number without retaining the plaintext."
+        },
+        {
+          "field": "document_reference_hash",
+          "classification": "security",
+          "purpose": "Match a RICA record to a presented document through a peppered SHA-256 digest."
+        },
+        {
+          "field": "proof_of_address_status",
+          "classification": "identifier",
+          "purpose": "Track the proof-of-address half of the RICA requirement."
+        },
+        {
+          "field": "verifier_actor",
+          "classification": "identifier",
+          "purpose": "Attribute the RICA decision to the operator who made it."
+        },
+        {
+          "field": "expires_at",
+          "classification": "identifier",
+          "purpose": "Bound how long a verified RICA record may gate mobile activation."
+        },
+        {
+          "field": "retention_class",
+          "classification": "identifier",
+          "purpose": "Tie each RICA record to its POPIA retention class."
         }
       ],
       "storage": [
@@ -745,6 +780,40 @@
             "created_at",
             "updated_at"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "rica_verifications",
+          "columns": [
+            "rica_verification_id",
+            "tenant_id",
+            "party_id",
+            "status",
+            "document_type",
+            "document_reference_masked",
+            "document_reference_hash",
+            "proof_of_address_status",
+            "verified_at",
+            "expires_at",
+            "verifier_actor",
+            "retention_class",
+            "idempotency_key",
+            "request_hash"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "rica_verification_events",
+          "columns": [
+            "event_id",
+            "rica_verification_id",
+            "from_status",
+            "to_status",
+            "reason",
+            "actor"
+          ]
         }
       ],
       "retention": {
@@ -765,7 +834,9 @@
           "services/identity/closure.go",
           "services/identity/closure_test.go",
           "services/identity/migrations/0010_password_resets.sql",
-          "services/identity/reset.go"
+          "services/identity/reset.go",
+          "services/identity/migrations/0012_rica_verifications.sql",
+          "services/identity/rica.go"
         ],
         "counsel_required": true,
         "assumption": "Closure criteria and post-closure retention need counsel validation."
@@ -1208,7 +1279,7 @@
     },
     {
       "id": "configuration_catalogue_routing",
-      "purpose": "Maintain rates, SID product/service/resource catalogue, inventory, order orchestration, and assurance, dial plans, LCR routes, trunks, and SBC policy configuration.",
+      "purpose": "Maintain rates, SID product/service/resource catalogue, inventory, order orchestration, and assurance, dial plans, LCR routes, trunks, and SBC policy configuration. It also holds mobile SIM/eSIM/MSISDN inventory and the RICA snapshot of mobile orders.",
       "lawful_basis": "POPIA s11(1)(f) legitimate interest",
       "personal_data": [
         {
@@ -1265,6 +1336,56 @@
           "field": "request_id",
           "classification": "identifier",
           "purpose": "Correlate a recorded change with the HTTP or gRPC request that produced it."
+        },
+        {
+          "field": "iccid",
+          "classification": "identifier",
+          "purpose": "Identify a physical SIM card."
+        },
+        {
+          "field": "imsi",
+          "classification": "identifier",
+          "purpose": "Identify the subscriber module on the mobile network."
+        },
+        {
+          "field": "msisdn",
+          "classification": "contact",
+          "purpose": "Identify the mobile number allocated to a subscriber."
+        },
+        {
+          "field": "eid",
+          "classification": "identifier",
+          "purpose": "Identify an eSIM device profile."
+        },
+        {
+          "field": "mno_code",
+          "classification": "network",
+          "purpose": "Attribute a mobile resource to its host MNO."
+        },
+        {
+          "field": "port_in_status",
+          "classification": "network",
+          "purpose": "Track mobile number portability progress."
+        },
+        {
+          "field": "lifecycle_state",
+          "classification": "identifier",
+          "purpose": "Govern SIM/eSIM/MSISDN allocation and activation."
+        },
+        {
+          "field": "customer_party_id",
+          "classification": "identifier",
+          "purpose": "Link a mobile order to the party whose RICA record gates activation."
+        },
+        {
+          "field": "rica_verification_id",
+          "classification": "identifier",
+          "purpose": "Snapshot the verified RICA record accepted with a mobile order."
+        },
+        {
+          "field": "rica_expires_at",
+          "classification": "identifier",
+          "purpose": "Re-check the RICA snapshot at provisioning so an expired verification cannot activate a SIM."
         }
       ],
       "storage": [
@@ -1493,7 +1614,10 @@
             "account_id",
             "idempotency_key",
             "request_hash",
-            "state"
+            "state",
+            "customer_party_id",
+            "rica_verification_id",
+            "rica_expires_at"
           ]
         },
         {
@@ -1645,6 +1769,42 @@
             "before_json",
             "after_json"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "mobile_resources",
+          "columns": [
+            "resource_id",
+            "resource_kind",
+            "iccid",
+            "imsi",
+            "msisdn",
+            "eid",
+            "mno_code",
+            "port_in_status",
+            "lifecycle_state",
+            "tenant_id",
+            "account_id",
+            "service_id",
+            "idempotency_key",
+            "request_hash"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "catalogue",
+          "table": "mobile_resource_events",
+          "columns": [
+            "event_id",
+            "resource_id",
+            "from_state",
+            "to_state",
+            "from_port_in_status",
+            "to_port_in_status",
+            "reason",
+            "actor"
+          ]
         }
       ],
       "retention": {
@@ -1673,7 +1833,9 @@
           "services/catalogue/tmf_assurance.go",
           "services/catalogue/migrations/0008_change_audit.sql",
           "services/routing/migrations/0002_change_audit.sql",
-          "services/changeaudit/changeaudit.go"
+          "services/changeaudit/changeaudit.go",
+          "services/catalogue/migrations/0014_mobile_inventory.sql",
+          "services/catalogue/mobile.go"
         ],
         "counsel_required": true,
         "assumption": "ICASA licence-classification requirements for routing and numbering configuration need counsel validation."

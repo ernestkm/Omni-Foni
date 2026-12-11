@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni identity facade",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "Tenant, user, session, SID party/billing-account and account-access registry served by services/identity. Legacy errors are plain text (http.Error), not JSON, because this facade predates the JSON facades. The /tmf-api routes add TMF-aligned Individual/Organization/Customer resources and return JSON errors (code, message, reason)."
   },
   "x-omnifoni-service": "identity",
@@ -31,7 +31,9 @@
     "/healthz": {
       "get": {
         "operationId": "identity_healthz",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Liveness probe",
         "security": [],
         "responses": {
@@ -44,7 +46,9 @@
     "/bootstrap": {
       "post": {
         "operationId": "identity_bootstrap",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Create the first tenant and admin while the users table is empty",
         "security": [],
         "requestBody": {
@@ -83,7 +87,9 @@
     "/sessions": {
       "post": {
         "operationId": "identity_login",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Open a session with email and password",
         "security": [],
         "requestBody": {
@@ -122,7 +128,9 @@
     "/password-reset": {
       "post": {
         "operationId": "identity_requestPasswordReset",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Request a password reset link",
         "description": "Mails a single-use reset link when the address belongs to an account. Always answers 202, so the response never reveals which addresses exist. 404 when the reset flow is not configured (IDENTITY_SMTP_ADDR unset).",
         "security": [],
@@ -155,7 +163,9 @@
     "/password-reset/confirm": {
       "post": {
         "operationId": "identity_confirmPasswordReset",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Set a new password with a reset token",
         "description": "Consumes the mailed token once, replaces the password and revokes every session of the user. 404 when the reset flow is not configured.",
         "security": [],
@@ -188,7 +198,9 @@
     "/oidc/login": {
       "get": {
         "operationId": "identity_oidcLogin",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Start OIDC sign-in",
         "description": "Redirects to the configured identity provider with PKCE and a nonce. 404 when SSO is not configured.",
         "security": [],
@@ -225,7 +237,9 @@
     "/oidc/callback": {
       "get": {
         "operationId": "identity_oidcCallback",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Finish OIDC sign-in",
         "description": "Validates state, exchanges the code, verifies the RS256 id_token (iss, aud, exp, nonce, email_verified) and signs in the existing user with that email. Redirects to the console with the session in the URL fragment. Never creates users.",
         "security": [],
@@ -284,7 +298,9 @@
     "/me": {
       "get": {
         "operationId": "identity_me",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Describe the caller of the bearer token",
         "responses": {
           "200": {
@@ -309,7 +325,9 @@
     "/me/password": {
       "post": {
         "operationId": "identity_changePassword",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Change the caller's password",
         "description": "Requires the current password. On success every other session of the user is revoked; the caller's session stays valid.",
         "requestBody": {
@@ -341,7 +359,9 @@
     "/me/mfa": {
       "get": {
         "operationId": "identity_getMFA",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Report the caller's second factor",
         "responses": {
           "200": {
@@ -364,7 +384,9 @@
       },
       "post": {
         "operationId": "identity_enrollMFA",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Start TOTP enrollment",
         "description": "Creates or replaces an unconfirmed secret. A confirmed factor must be disabled first (409).",
         "responses": {
@@ -391,7 +413,9 @@
       },
       "delete": {
         "operationId": "identity_disableMFA",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Remove the second factor",
         "description": "Requires the account password, so a stolen session alone cannot disable it.",
         "requestBody": {
@@ -423,7 +447,9 @@
     "/me/mfa/confirm": {
       "post": {
         "operationId": "identity_confirmMFA",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Confirm TOTP enrollment",
         "description": "Proves the pending secret with one code from the authenticator.",
         "requestBody": {
@@ -465,7 +491,9 @@
     "/users": {
       "get": {
         "operationId": "identity_listUsers",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "List users visible to the caller",
         "description": "Admins see every tenant (optionally filtered by tenant_id), resellers only their own tenant, plain users are forbidden.",
         "parameters": [
@@ -507,7 +535,9 @@
       },
       "post": {
         "operationId": "identity_createUser",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Create a user and open its first session (admin only)",
         "requestBody": {
           "required": true,
@@ -551,7 +581,9 @@
     "/users/{user_id}/password": {
       "post": {
         "operationId": "identity_resetUserPassword",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Reset another user's password (admin)",
         "description": "Admin-only recovery path. All sessions of the target user are revoked.",
         "parameters": [
@@ -600,7 +632,9 @@
     "/tenants": {
       "get": {
         "operationId": "identity_listTenants",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "List the tenant registry and hierarchy depths (admin only)",
         "responses": {
           "200": {
@@ -629,7 +663,9 @@
       },
       "post": {
         "operationId": "identity_createTenant",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Register a tenant with an optional hierarchy parent (admin only)",
         "requestBody": {
           "required": true,
@@ -673,7 +709,9 @@
     "/accounts": {
       "get": {
         "operationId": "identity_listAccounts",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "List accounts in a tenant",
         "description": "Admins must pass tenant_id. Resellers are forced to their own tenant. Plain users are also forced to their own tenant and see only accounts with explicit access grants.",
         "parameters": [
@@ -714,7 +752,9 @@
       },
       "post": {
         "operationId": "identity_createAccount",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Register an account under a tenant",
         "description": "Admins may target any tenant; resellers only their own (zero cross-tenant access); plain users are forbidden. billing_account_id is optional and must belong to the same tenant.",
         "requestBody": {
@@ -759,7 +799,9 @@
     "/commission": {
       "get": {
         "operationId": "identity_getCommission",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Billed totals and commission for a tenant hierarchy for one month",
         "parameters": [
           {
@@ -813,7 +855,9 @@
     "/commission/payouts": {
       "post": {
         "operationId": "identity_createCommissionPayout",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Accrue a commission payout",
         "description": "Admin only. Freezes the current commission for one earning tenant and billing period into an accrued payout. The active payout per tenant and period is unique, so a replay returns the existing one with 200.",
         "requestBody": {
@@ -863,7 +907,9 @@
       },
       "get": {
         "operationId": "identity_listCommissionPayouts",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "List commission payouts",
         "description": "Admins scope by tenant_id, resellers are pinned to their own tenant, plain users are forbidden.",
         "parameters": [
@@ -918,7 +964,9 @@
     "/commission/payouts/{payout_id}": {
       "patch": {
         "operationId": "identity_patchCommissionPayout",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Settle or void a commission payout",
         "description": "Admin only. Only an accrued payout changes: paid records the reference and timestamp, void frees the period for a new accrual. Paid and void are terminal.",
         "parameters": [
@@ -977,7 +1025,9 @@
     "/parties": {
       "get": {
         "operationId": "identity_listParties",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "List SID parties visible to the caller",
         "description": "Admins may filter by any tenant; resellers are forced to their own tenant; plain users are forbidden.",
         "parameters": [
@@ -1022,7 +1072,9 @@
       },
       "post": {
         "operationId": "identity_createParty",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Create a SID party and its initial roles",
         "requestBody": {
           "required": true,
@@ -1063,7 +1115,9 @@
     "/billing-accounts": {
       "get": {
         "operationId": "identity_listBillingAccounts",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "List SID billing accounts",
         "description": "Admins may filter by tenant and party; resellers are forced to their own tenant; plain users are forbidden.",
         "parameters": [
@@ -1118,7 +1172,9 @@
       },
       "post": {
         "operationId": "identity_createBillingAccount",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Create a billing account for a customer party",
         "requestBody": {
           "required": true,
@@ -1170,7 +1226,9 @@
       ],
       "patch": {
         "operationId": "identity_patchBillingAccount",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Update billing-account lifecycle or effective window",
         "description": "active and suspended may transition to each other or closed; closed is terminal.",
         "requestBody": {
@@ -1228,7 +1286,9 @@
       ],
       "patch": {
         "operationId": "identity_patchAccount",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Attach or detach an account billing-account link",
         "description": "Set billing_account_id to null to detach. Admins may manage any tenant; resellers only their own.",
         "requestBody": {
@@ -1283,7 +1343,9 @@
       ],
       "get": {
         "operationId": "identity_listAccountAccess",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "List explicit user grants for an account",
         "responses": {
           "200": {
@@ -1315,7 +1377,9 @@
       },
       "post": {
         "operationId": "identity_grantAccountAccess",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Grant or update explicit account access",
         "description": "The target user and account must belong to the same tenant.",
         "requestBody": {
@@ -1379,7 +1443,9 @@
       ],
       "delete": {
         "operationId": "identity_revokeAccountAccess",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Revoke explicit account access",
         "responses": {
           "204": {
@@ -1406,7 +1472,9 @@
     "/me/accounts": {
       "get": {
         "operationId": "identity_myAccounts",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "List accounts explicitly granted to the caller",
         "description": "This grant-only view is available to every role, including plain users.",
         "responses": {
@@ -1435,7 +1503,9 @@
     "/commission/rules": {
       "get": {
         "operationId": "identity_listCommissionRules",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "List versioned reseller commission rules",
         "parameters": [
           {
@@ -1479,7 +1549,9 @@
       },
       "post": {
         "operationId": "identity_createCommissionRule",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Create a versioned reseller commission rule",
         "description": "Later effective_from versions supersede earlier overlapping versions at the billing-month start.",
         "requestBody": {
@@ -1535,7 +1607,9 @@
       ],
       "patch": {
         "operationId": "identity_patchCommissionRule",
-        "tags": ["identity"],
+        "tags": [
+          "identity"
+        ],
         "summary": "Close or reopen a commission rule",
         "description": "Only effective_to is mutable; JSON null reopens the rule. rate_bps and effective_from are immutable.",
         "requestBody": {
@@ -1577,7 +1651,7 @@
         }
       }
     },
-      "/sip-subscribers": {
+    "/sip-subscribers": {
       "get": {
         "operationId": "identity_listSIPSubscribers",
         "tags": [
@@ -1780,875 +1854,1157 @@
       }
     },
     "/tmf-api/party/v5/individual": {
-        "post": {
-          "operationId": "identity_createTMFIndividual",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "Create a TMF632 Individual",
-          "description": "Idempotent by Idempotency-Key. The key is scoped to the tenant and every party-kind write; reusing it for a different payload returns 409. validFor is optional and defaults to starting now with no end; status is derived from that window.",
-          "parameters": [
-            {
-              "name": "Idempotency-Key",
-              "in": "header",
-              "required": true,
-              "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
-              "schema": {
-                "type": "string",
-                "maxLength": 200
-              }
-            },
-            {
-              "name": "tenant_id",
-              "in": "query",
-              "required": false,
-              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          ],
-          "requestBody": {
+      "post": {
+        "operationId": "identity_createTMFIndividual",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Create a TMF632 Individual",
+        "description": "Idempotent by Idempotency-Key. The key is scoped to the tenant and every party-kind write; reusing it for a different payload returns 409. validFor is optional and defaults to starting now with no end; status is derived from that window.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
             "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TMFCreatePartyRequest"
-                }
-              }
+            "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
             }
           },
-          "responses": {
-            "201": {
-              "description": "Created Individual",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFIndividual"
-                  }
-                }
-              }
-            },
-            "200": {
-              "description": "Idempotent replay of an identical request",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFIndividual"
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "409": {
-              "$ref": "#/components/responses/TMFConflict"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        },
-        "get": {
-          "operationId": "identity_listTMFIndividuals",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "List TMF632 Individuals",
-          "description": "Paginated list ordered by creation time. The total count is returned in the X-Total-Count header.",
-          "parameters": [
-            {
-              "name": "tenant_id",
-              "in": "query",
-              "required": false,
-              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            },
-            {
-              "name": "name",
-              "in": "query",
-              "required": false,
-              "description": "Exact display-name match.",
-              "schema": {
-                "type": "string"
-              }
-            },
-            {
-              "name": "offset",
-              "in": "query",
-              "required": false,
-              "description": "Number of records to skip (default 0).",
-              "schema": {
-                "type": "integer",
-                "minimum": 0,
-                "default": 0
-              }
-            },
-            {
-              "name": "limit",
-              "in": "query",
-              "required": false,
-              "description": "Page size (default 100, maximum 1000).",
-              "schema": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 1000,
-                "default": 100
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "description": "Individual resources",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/TMFIndividual"
-                    }
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        }
-      },
-      "/tmf-api/party/v5/individual/{id}": {
-        "get": {
-          "operationId": "identity_getTMFIndividual",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "Get a TMF632 Individual",
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
-              "description": "Resource identifier.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "description": "The individual resource",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFIndividual"
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/TMFNotFound"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        },
-        "patch": {
-          "operationId": "identity_patchTMFIndividual",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "Rename an Individual or replace its validity",
-          "description": "Only name and validFor are mutable. A validFor object replaces the whole window: an omitted endDateTime clears the end.",
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
-              "description": "Resource identifier.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            },
-            {
-              "name": "tenant_id",
-              "in": "query",
-              "required": false,
-              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          ],
-          "requestBody": {
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TMFPatchRequest"
-                }
-              }
-            }
-          },
-          "responses": {
-            "200": {
-              "description": "Updated resource",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFIndividual"
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/TMFNotFound"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        }
-      },
-      "/tmf-api/party/v5/organization": {
-        "post": {
-          "operationId": "identity_createTMFOrganization",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "Create a TMF632 Organization",
-          "description": "Idempotent by Idempotency-Key. The key is scoped to the tenant and every party-kind write; reusing it for a different payload returns 409. validFor is optional and defaults to starting now with no end; status is derived from that window.",
-          "parameters": [
-            {
-              "name": "Idempotency-Key",
-              "in": "header",
-              "required": true,
-              "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
-              "schema": {
-                "type": "string",
-                "maxLength": 200
-              }
-            },
-            {
-              "name": "tenant_id",
-              "in": "query",
-              "required": false,
-              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          ],
-          "requestBody": {
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TMFCreatePartyRequest"
-                }
-              }
-            }
-          },
-          "responses": {
-            "201": {
-              "description": "Created Organization",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFOrganization"
-                  }
-                }
-              }
-            },
-            "200": {
-              "description": "Idempotent replay of an identical request",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFOrganization"
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "409": {
-              "$ref": "#/components/responses/TMFConflict"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        },
-        "get": {
-          "operationId": "identity_listTMFOrganizations",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "List TMF632 Organizations",
-          "description": "Paginated list ordered by creation time. The total count is returned in the X-Total-Count header.",
-          "parameters": [
-            {
-              "name": "tenant_id",
-              "in": "query",
-              "required": false,
-              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            },
-            {
-              "name": "name",
-              "in": "query",
-              "required": false,
-              "description": "Exact display-name match.",
-              "schema": {
-                "type": "string"
-              }
-            },
-            {
-              "name": "offset",
-              "in": "query",
-              "required": false,
-              "description": "Number of records to skip (default 0).",
-              "schema": {
-                "type": "integer",
-                "minimum": 0,
-                "default": 0
-              }
-            },
-            {
-              "name": "limit",
-              "in": "query",
-              "required": false,
-              "description": "Page size (default 100, maximum 1000).",
-              "schema": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 1000,
-                "default": 100
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "description": "Organization resources",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/TMFOrganization"
-                    }
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        }
-      },
-      "/tmf-api/party/v5/organization/{id}": {
-        "get": {
-          "operationId": "identity_getTMFOrganization",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "Get a TMF632 Organization",
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
-              "description": "Resource identifier.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "description": "The organization resource",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFOrganization"
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/TMFNotFound"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        },
-        "patch": {
-          "operationId": "identity_patchTMFOrganization",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "Rename an Organization or replace its validity",
-          "description": "Only name and validFor are mutable. A validFor object replaces the whole window: an omitted endDateTime clears the end.",
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
-              "description": "Resource identifier.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            },
-            {
-              "name": "tenant_id",
-              "in": "query",
-              "required": false,
-              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          ],
-          "requestBody": {
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TMFPatchRequest"
-                }
-              }
-            }
-          },
-          "responses": {
-            "200": {
-              "description": "Updated resource",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFOrganization"
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/TMFNotFound"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        }
-      },
-      "/tmf-api/customer/v5/customer": {
-        "post": {
-          "operationId": "identity_createTMFCustomer",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "Create a TMF629 Customer with a new engaged party",
-          "description": "Creates the engaged party and its customer role in one transaction. engagedParty.@type selects Individual (default) or Organization; links to an existing party are out of scope for this slice. Idempotent by Idempotency-Key, with the same replay/conflict rules as the party resources.",
-          "parameters": [
-            {
-              "name": "Idempotency-Key",
-              "in": "header",
-              "required": true,
-              "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
-              "schema": {
-                "type": "string",
-                "maxLength": 200
-              }
-            },
-            {
-              "name": "tenant_id",
-              "in": "query",
-              "required": false,
-              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          ],
-          "requestBody": {
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TMFCreateCustomerRequest"
-                }
-              }
-            }
-          },
-          "responses": {
-            "201": {
-              "description": "Created Customer",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFCustomer"
-                  }
-                }
-              }
-            },
-            "200": {
-              "description": "Idempotent replay of an identical request",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFCustomer"
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "409": {
-              "$ref": "#/components/responses/TMFConflict"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        },
-        "get": {
-          "operationId": "identity_listTMFCustomers",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "List TMF629 Customers",
-          "description": "Paginated list ordered by creation time. The total count is returned in the X-Total-Count header. The customer ID is the party role ID; each item embeds its engaged party and billing accounts.",
-          "parameters": [
-            {
-              "name": "tenant_id",
-              "in": "query",
-              "required": false,
-              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            },
-            {
-              "name": "name",
-              "in": "query",
-              "required": false,
-              "description": "Exact display-name match.",
-              "schema": {
-                "type": "string"
-              }
-            },
-            {
-              "name": "offset",
-              "in": "query",
-              "required": false,
-              "description": "Number of records to skip (default 0).",
-              "schema": {
-                "type": "integer",
-                "minimum": 0,
-                "default": 0
-              }
-            },
-            {
-              "name": "limit",
-              "in": "query",
-              "required": false,
-              "description": "Page size (default 100, maximum 1000).",
-              "schema": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 1000,
-                "default": 100
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "description": "Customer resources",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/TMFCustomer"
-                    }
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        }
-      },
-      "/tmf-api/customer/v5/customer/{id}": {
-        "get": {
-          "operationId": "identity_getTMFCustomer",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "Get a TMF629 Customer",
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
-              "description": "Resource identifier.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "description": "The customer resource",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFCustomer"
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/TMFNotFound"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        },
-        "patch": {
-          "operationId": "identity_patchTMFCustomer",
-          "tags": [
-            "tmf"
-          ],
-          "summary": "Rename a Customer or replace its role validity",
-          "description": "name updates the engaged party's display name; validFor changes the customer role window only, leaving the party's own window untouched.",
-          "parameters": [
-            {
-              "name": "id",
-              "in": "path",
-              "required": true,
-              "description": "Resource identifier.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            },
-            {
-              "name": "tenant_id",
-              "in": "query",
-              "required": false,
-              "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
-              "schema": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
-          ],
-          "requestBody": {
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TMFPatchRequest"
-                }
-              }
-            }
-          },
-          "responses": {
-            "200": {
-              "description": "Updated resource",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/TMFCustomer"
-                  }
-                }
-              }
-            },
-            "400": {
-              "$ref": "#/components/responses/TMFBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TMFUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TMFForbidden"
-            },
-            "404": {
-              "$ref": "#/components/responses/TMFNotFound"
-            },
-            "500": {
-              "$ref": "#/components/responses/TMFInternalError"
-            }
-          }
-        }
-      },
-      "/retention/run": {
-        "post": {
-          "operationId": "identity_runRetention",
-          "tags": [
-            "identity"
-          ],
-          "summary": "Run identity account-closure deletion",
-          "description": "Deletes closed billing accounts past the configured grace window and the identity rows they orphan. Admin only. A legal hold freezes the class; a dry run counts candidates and deletes nothing. Every run is recorded in retention_runs.",
-          "requestBody": {
+          {
+            "name": "tenant_id",
+            "in": "query",
             "required": false,
+            "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFCreatePartyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created Individual",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RetentionRunRequest"
+                  "$ref": "#/components/schemas/TMFIndividual"
                 }
               }
             }
           },
-          "responses": {
-            "200": {
-              "description": "Run summary with per-step counts",
-              "content": {
-                "application/json": {
-                  "schema": {
-                    "$ref": "#/components/schemas/RetentionRunResult"
+          "200": {
+            "description": "Idempotent replay of an identical request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFIndividual"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "identity_listTMFIndividuals",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "List TMF632 Individuals",
+        "description": "Paginated list ordered by creation time. The total count is returned in the X-Total-Count header.",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "Exact display-name match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Number of records to skip (default 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (default 100, maximum 1000).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Individual resources",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFIndividual"
                   }
                 }
               }
-            },
-            "400": {
-              "$ref": "#/components/responses/TextBadRequest"
-            },
-            "401": {
-              "$ref": "#/components/responses/TextUnauthorized"
-            },
-            "403": {
-              "$ref": "#/components/responses/TextForbidden"
-            },
-            "503": {
-              "description": "The retention run failed",
-              "content": {
-                "text/plain": {
-                  "schema": {
-                    "type": "string"
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/party/v5/individual/{id}": {
+      "get": {
+        "operationId": "identity_getTMFIndividual",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Get a TMF632 Individual",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The individual resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFIndividual"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "identity_patchTMFIndividual",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Rename an Individual or replace its validity",
+        "description": "Only name and validFor are mutable. A validFor object replaces the whole window: an omitted endDateTime clears the end.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFIndividual"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/party/v5/organization": {
+      "post": {
+        "operationId": "identity_createTMFOrganization",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Create a TMF632 Organization",
+        "description": "Idempotent by Idempotency-Key. The key is scoped to the tenant and every party-kind write; reusing it for a different payload returns 409. validFor is optional and defaults to starting now with no end; status is derived from that window.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFCreatePartyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created Organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFOrganization"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay of an identical request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFOrganization"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "identity_listTMFOrganizations",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "List TMF632 Organizations",
+        "description": "Paginated list ordered by creation time. The total count is returned in the X-Total-Count header.",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "Exact display-name match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Number of records to skip (default 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (default 100, maximum 1000).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Organization resources",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFOrganization"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/party/v5/organization/{id}": {
+      "get": {
+        "operationId": "identity_getTMFOrganization",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Get a TMF632 Organization",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The organization resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFOrganization"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "identity_patchTMFOrganization",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Rename an Organization or replace its validity",
+        "description": "Only name and validFor are mutable. A validFor object replaces the whole window: an omitted endDateTime clears the end.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFOrganization"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/customer/v5/customer": {
+      "post": {
+        "operationId": "identity_createTMFCustomer",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Create a TMF629 Customer with a new engaged party",
+        "description": "Creates the engaged party and its customer role in one transaction. engagedParty.@type selects Individual (default) or Organization; links to an existing party are out of scope for this slice. Idempotent by Idempotency-Key, with the same replay/conflict rules as the party resources.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Required. An identical replay returns 200 with the existing resource; the same key with a different payload returns 409.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFCreateCustomerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created Customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFCustomer"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay of an identical request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFCustomer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TMFConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "identity_listTMFCustomers",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "List TMF629 Customers",
+        "description": "Paginated list ordered by creation time. The total count is returned in the X-Total-Count header. The customer ID is the party role ID; each item embeds its engaged party and billing accounts.",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "Exact display-name match.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Number of records to skip (default 0).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (default 100, maximum 1000).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer resources",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TMFCustomer"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/tmf-api/customer/v5/customer/{id}": {
+      "get": {
+        "operationId": "identity_getTMFCustomer",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Get a TMF629 Customer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The customer resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFCustomer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "identity_patchTMFCustomer",
+        "tags": [
+          "tmf"
+        ],
+        "summary": "Rename a Customer or replace its role validity",
+        "description": "name updates the engaged party's display name; validFor changes the customer role window only, leaving the party's own window untouched.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "description": "Admin-only target tenant. Resellers are always scoped to their own tenant; an admin that omits it reads across tenants.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TMFPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TMFCustomer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TMFBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TMFUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TMFForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TMFNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TMFInternalError"
+          }
+        }
+      }
+    },
+    "/retention/run": {
+      "post": {
+        "operationId": "identity_runRetention",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Run identity account-closure deletion",
+        "description": "Deletes closed billing accounts past the configured grace window and the identity rows they orphan. Admin only. A legal hold freezes the class; a dry run counts candidates and deletes nothing. Every run is recorded in retention_runs.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Run summary with per-step counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionRunResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "503": {
+            "description": "The retention run failed",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
           }
         }
       }
+    },
+    "/rica-verifications": {
+      "get": {
+        "operationId": "identity_listRICAVerifications",
+        "tags": [
+          "identity"
+        ],
+        "summary": "List RICA verifications (admin/reseller)",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RICAStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RICAVerification"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "identity_createRICAVerification",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Record a pending RICA verification for a party",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRICAVerificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RICAVerification"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RICAVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/rica-verifications/{id}": {
+      "get": {
+        "operationId": "identity_getRICAVerification",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Read one RICA verification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RICAVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "identity_patchRICAVerification",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Advance the RICA verification state",
+        "description": "pending -> verified|rejected|expired, verified -> expired. verified requires a verified proof of address and stamps verified_at plus an expiry.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchRICAVerificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RICAVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/rica-verifications/{id}/events": {
+      "get": {
+        "operationId": "identity_listRICAVerificationEvents",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Append-only RICA transition log",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RICAEvent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    }
   },
   "components": {
     "securitySchemes": {
@@ -2719,156 +3075,156 @@
           }
         }
       },
-        "TMFBadRequest": {
-          "description": "Invalid body, identifier or query (TMF-shaped JSON error)",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TMFError"
-              }
-            }
-          }
-        },
-        "TMFUnauthorized": {
-          "description": "Missing, expired or invalid session token",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TMFError"
-              }
-            }
-          }
-        },
-        "TMFForbidden": {
-          "description": "Role does not permit the operation (plain users are rejected)",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TMFError"
-              }
-            }
-          }
-        },
-        "TMFNotFound": {
-          "description": "Resource does not exist, is of the wrong party kind, or belongs to another tenant",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TMFError"
-              }
-            }
-          }
-        },
-        "TMFConflict": {
-          "description": "Idempotency-Key was already used with a different payload",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TMFError"
-              }
-            }
-          }
-        },
-        "TMFInternalError": {
-          "description": "Database failure",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TMFError"
-              }
+      "TMFBadRequest": {
+        "description": "Invalid body, identifier or query (TMF-shaped JSON error)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
             }
           }
         }
+      },
+      "TMFUnauthorized": {
+        "description": "Missing, expired or invalid session token",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFForbidden": {
+        "description": "Role does not permit the operation (plain users are rejected)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFNotFound": {
+        "description": "Resource does not exist, is of the wrong party kind, or belongs to another tenant",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFConflict": {
+        "description": "Idempotency-Key was already used with a different payload",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      },
+      "TMFInternalError": {
+        "description": "Database failure",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TMFError"
+            }
+          }
+        }
+      }
     },
     "schemas": {
       "SIPSubscriber": {
-      "type": "object",
-      "required": [
-        "subscriber_id",
-        "tenant_id",
-        "account_id",
-        "username",
-        "domain",
-        "enabled",
-        "created_at",
-        "updated_at"
-      ],
-      "properties": {
-        "subscriber_id": {
-          "type": "integer",
-          "format": "int64"
-        },
-        "tenant_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "account_id": {
-          "type": "string"
-        },
-        "username": {
-          "type": "string"
-        },
-        "domain": {
-          "type": "string"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "created_at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updated_at": {
-          "type": "string",
-          "format": "date-time"
+        "type": "object",
+        "required": [
+          "subscriber_id",
+          "tenant_id",
+          "account_id",
+          "username",
+          "domain",
+          "enabled",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "subscriber_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account_id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
-      }
-    },
-    "CreateSIPSubscriberRequest": {
-      "type": "object",
-      "required": [
-        "account_id",
-        "username",
-        "domain",
-        "password"
-      ],
-      "properties": {
-        "account_id": {
-          "type": "string"
-        },
-        "username": {
-          "type": "string",
-          "maxLength": 64
-        },
-        "domain": {
-          "type": "string"
-        },
-        "password": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 72
-        },
-        "enabled": {
-          "type": "boolean",
-          "default": true
+      },
+      "CreateSIPSubscriberRequest": {
+        "type": "object",
+        "required": [
+          "account_id",
+          "username",
+          "domain",
+          "password"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "domain": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true
+          }
         }
-      }
-    },
-    "PatchSIPSubscriberRequest": {
-      "type": "object",
-      "description": "At least one of enabled or password is required.",
-      "properties": {
-        "enabled": {
-          "type": "boolean"
-        },
-        "password": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 72
+      },
+      "PatchSIPSubscriberRequest": {
+        "type": "object",
+        "description": "At least one of enabled or password is required.",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72
+          }
         }
-      }
-    },
-    "RetentionRunRequest": {
+      },
+      "RetentionRunRequest": {
         "type": "object",
         "properties": {
           "dry_run": {
@@ -2879,7 +3235,13 @@
       },
       "RetentionRunResult": {
         "type": "object",
-        "required": ["class", "dry_run", "held", "deleted", "run_id"],
+        "required": [
+          "class",
+          "dry_run",
+          "held",
+          "deleted",
+          "run_id"
+        ],
         "properties": {
           "class": {
             "type": "string"
@@ -2905,11 +3267,19 @@
       },
       "Role": {
         "type": "string",
-        "enum": ["admin", "reseller", "user"]
+        "enum": [
+          "admin",
+          "reseller",
+          "user"
+        ]
       },
       "BootstrapRequest": {
         "type": "object",
-        "required": ["tenant_name", "email", "password"],
+        "required": [
+          "tenant_name",
+          "email",
+          "password"
+        ],
         "properties": {
           "tenant_name": {
             "type": "string",
@@ -2927,7 +3297,11 @@
       },
       "BootstrapResult": {
         "type": "object",
-        "required": ["tenant_id", "user_id", "session_token"],
+        "required": [
+          "tenant_id",
+          "user_id",
+          "session_token"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -2944,7 +3318,10 @@
       },
       "ChangePasswordRequest": {
         "type": "object",
-        "required": ["current_password", "new_password"],
+        "required": [
+          "current_password",
+          "new_password"
+        ],
         "properties": {
           "current_password": {
             "type": "string"
@@ -2958,7 +3335,9 @@
       },
       "ResetPasswordRequest": {
         "type": "object",
-        "required": ["new_password"],
+        "required": [
+          "new_password"
+        ],
         "properties": {
           "new_password": {
             "type": "string",
@@ -2969,7 +3348,10 @@
       },
       "LoginRequest": {
         "type": "object",
-        "required": ["email", "password"],
+        "required": [
+          "email",
+          "password"
+        ],
         "properties": {
           "email": {
             "type": "string",
@@ -2986,7 +3368,10 @@
       },
       "Session": {
         "type": "object",
-        "required": ["user_id", "session_token"],
+        "required": [
+          "user_id",
+          "session_token"
+        ],
         "properties": {
           "user_id": {
             "type": "string",
@@ -2999,7 +3384,12 @@
       },
       "Me": {
         "type": "object",
-        "required": ["user_id", "email", "role", "tenant_id"],
+        "required": [
+          "user_id",
+          "email",
+          "role",
+          "tenant_id"
+        ],
         "properties": {
           "user_id": {
             "type": "string",
@@ -3020,7 +3410,12 @@
       },
       "CreateUserRequest": {
         "type": "object",
-        "required": ["tenant_id", "email", "password", "role"],
+        "required": [
+          "tenant_id",
+          "email",
+          "password",
+          "role"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -3041,7 +3436,10 @@
       },
       "UserCreated": {
         "type": "object",
-        "required": ["user_id", "session_token"],
+        "required": [
+          "user_id",
+          "session_token"
+        ],
         "properties": {
           "user_id": {
             "type": "string",
@@ -3054,7 +3452,13 @@
       },
       "User": {
         "type": "object",
-        "required": ["user_id", "tenant_id", "email", "role", "created_at"],
+        "required": [
+          "user_id",
+          "tenant_id",
+          "email",
+          "role",
+          "created_at"
+        ],
         "properties": {
           "user_id": {
             "type": "string",
@@ -3079,7 +3483,9 @@
       },
       "CreateTenantRequest": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
           "name": {
             "type": "string",
@@ -3094,14 +3500,21 @@
       },
       "TenantCreated": {
         "type": "object",
-        "required": ["tenant_id", "parent_tenant_id", "depth"],
+        "required": [
+          "tenant_id",
+          "parent_tenant_id",
+          "depth"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
             "format": "uuid"
           },
           "parent_tenant_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "depth": {
@@ -3112,7 +3525,13 @@
       },
       "Tenant": {
         "type": "object",
-        "required": ["tenant_id", "name", "parent_tenant_id", "depth", "created_at"],
+        "required": [
+          "tenant_id",
+          "name",
+          "parent_tenant_id",
+          "depth",
+          "created_at"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -3126,7 +3545,10 @@
             "format": "date-time"
           },
           "parent_tenant_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "depth": {
@@ -3138,7 +3560,10 @@
       },
       "CreateAccountRequest": {
         "type": "object",
-        "required": ["account_id", "tenant_id"],
+        "required": [
+          "account_id",
+          "tenant_id"
+        ],
         "properties": {
           "account_id": {
             "type": "string"
@@ -3155,7 +3580,12 @@
       },
       "Account": {
         "type": "object",
-        "required": ["account_id", "tenant_id", "billing_account_id", "party_id"],
+        "required": [
+          "account_id",
+          "tenant_id",
+          "billing_account_id",
+          "party_id"
+        ],
         "properties": {
           "account_id": {
             "type": "string"
@@ -3165,18 +3595,26 @@
             "format": "uuid"
           },
           "billing_account_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "party_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           }
         }
       },
       "MFAStatus": {
         "type": "object",
-        "required": ["enabled"],
+        "required": [
+          "enabled"
+        ],
         "properties": {
           "enabled": {
             "type": "boolean"
@@ -3190,7 +3628,10 @@
       },
       "MFAEnrollment": {
         "type": "object",
-        "required": ["secret", "otpauth_uri"],
+        "required": [
+          "secret",
+          "otpauth_uri"
+        ],
         "properties": {
           "secret": {
             "type": "string"
@@ -3202,7 +3643,9 @@
       },
       "MFAConfirm": {
         "type": "object",
-        "required": ["code"],
+        "required": [
+          "code"
+        ],
         "properties": {
           "code": {
             "type": "string"
@@ -3211,7 +3654,9 @@
       },
       "MFADisable": {
         "type": "object",
-        "required": ["password"],
+        "required": [
+          "password"
+        ],
         "properties": {
           "password": {
             "type": "string"
@@ -3220,7 +3665,9 @@
       },
       "PasswordResetRequest": {
         "type": "object",
-        "required": ["email"],
+        "required": [
+          "email"
+        ],
         "properties": {
           "email": {
             "type": "string",
@@ -3230,7 +3677,10 @@
       },
       "PasswordResetConfirm": {
         "type": "object",
-        "required": ["token", "new_password"],
+        "required": [
+          "token",
+          "new_password"
+        ],
         "properties": {
           "token": {
             "type": "string"
@@ -3244,7 +3694,18 @@
       },
       "CommissionPayout": {
         "type": "object",
-        "required": ["payout_id", "tenant_id", "period", "amount_minor", "state", "reference", "created_by", "paid_by", "created_at", "updated_at"],
+        "required": [
+          "payout_id",
+          "tenant_id",
+          "period",
+          "amount_minor",
+          "state",
+          "reference",
+          "created_by",
+          "paid_by",
+          "created_at",
+          "updated_at"
+        ],
         "properties": {
           "payout_id": {
             "type": "string",
@@ -3263,7 +3724,11 @@
           },
           "state": {
             "type": "string",
-            "enum": ["accrued", "paid", "void"]
+            "enum": [
+              "accrued",
+              "paid",
+              "void"
+            ]
           },
           "reference": {
             "type": "string"
@@ -3291,7 +3756,10 @@
       },
       "CommissionPayoutCreate": {
         "type": "object",
-        "required": ["tenant_id", "period"],
+        "required": [
+          "tenant_id",
+          "period"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -3305,11 +3773,16 @@
       },
       "CommissionPayoutPatch": {
         "type": "object",
-        "required": ["state"],
+        "required": [
+          "state"
+        ],
         "properties": {
           "state": {
             "type": "string",
-            "enum": ["paid", "void"]
+            "enum": [
+              "paid",
+              "void"
+            ]
           },
           "reference": {
             "type": "string"
@@ -3318,7 +3791,13 @@
       },
       "CommissionAccount": {
         "type": "object",
-        "required": ["account_id", "tenant_id", "total_minor", "commission_minor", "line_count"],
+        "required": [
+          "account_id",
+          "tenant_id",
+          "total_minor",
+          "commission_minor",
+          "line_count"
+        ],
         "properties": {
           "account_id": {
             "type": "string"
@@ -3345,7 +3824,15 @@
       },
       "Commission": {
         "type": "object",
-        "required": ["tenant_id", "period", "rate_bps", "total_minor", "commission_minor", "accounts", "tenants"],
+        "required": [
+          "tenant_id",
+          "period",
+          "rate_bps",
+          "total_minor",
+          "commission_minor",
+          "accounts",
+          "tenants"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -3387,23 +3874,41 @@
       },
       "PartyType": {
         "type": "string",
-        "enum": ["individual", "organisation"]
+        "enum": [
+          "individual",
+          "organisation"
+        ]
       },
       "PartyRoleType": {
         "type": "string",
-        "enum": ["customer", "reseller", "supplier"]
+        "enum": [
+          "customer",
+          "reseller",
+          "supplier"
+        ]
       },
       "BillingAccountState": {
         "type": "string",
-        "enum": ["active", "suspended", "closed"]
+        "enum": [
+          "active",
+          "suspended",
+          "closed"
+        ]
       },
       "AccessRole": {
         "type": "string",
-        "enum": ["owner", "viewer"]
+        "enum": [
+          "owner",
+          "viewer"
+        ]
       },
       "CreatePartyRequest": {
         "type": "object",
-        "required": ["tenant_id", "party_type", "display_name"],
+        "required": [
+          "tenant_id",
+          "party_type",
+          "display_name"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -3422,21 +3927,33 @@
               "$ref": "#/components/schemas/PartyRoleType"
             },
             "uniqueItems": true,
-            "default": ["customer"]
+            "default": [
+              "customer"
+            ]
           },
           "effective_from": {
             "type": "string",
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "Party": {
         "type": "object",
-        "required": ["party_id", "tenant_id", "party_type", "display_name", "roles", "created_at"],
+        "required": [
+          "party_id",
+          "tenant_id",
+          "party_type",
+          "display_name",
+          "roles",
+          "created_at"
+        ],
         "properties": {
           "party_id": {
             "type": "string",
@@ -3466,7 +3983,11 @@
       },
       "CreateBillingAccountRequest": {
         "type": "object",
-        "required": ["tenant_id", "party_id", "name"],
+        "required": [
+          "tenant_id",
+          "party_id",
+          "name"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -3486,14 +4007,26 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "BillingAccount": {
         "type": "object",
-        "required": ["billing_account_id", "tenant_id", "party_id", "name", "state", "effective_from", "effective_to", "created_at"],
+        "required": [
+          "billing_account_id",
+          "tenant_id",
+          "party_id",
+          "name",
+          "state",
+          "effective_from",
+          "effective_to",
+          "created_at"
+        ],
         "properties": {
           "billing_account_id": {
             "type": "string",
@@ -3518,7 +4051,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_at": {
@@ -3535,24 +4071,35 @@
             "$ref": "#/components/schemas/BillingAccountState"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "PatchAccountRequest": {
         "type": "object",
-        "required": ["billing_account_id"],
+        "required": [
+          "billing_account_id"
+        ],
         "properties": {
           "billing_account_id": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           }
         }
       },
       "CreateAccountAccessRequest": {
         "type": "object",
-        "required": ["user_id", "access_role"],
+        "required": [
+          "user_id",
+          "access_role"
+        ],
         "properties": {
           "user_id": {
             "type": "string",
@@ -3565,7 +4112,14 @@
       },
       "AccountAccess": {
         "type": "object",
-        "required": ["account_id", "user_id", "tenant_id", "access_role", "granted_by", "created_at"],
+        "required": [
+          "account_id",
+          "user_id",
+          "tenant_id",
+          "access_role",
+          "granted_by",
+          "created_at"
+        ],
         "properties": {
           "account_id": {
             "type": "string"
@@ -3593,7 +4147,12 @@
       },
       "CommissionTenant": {
         "type": "object",
-        "required": ["tenant_id", "total_minor", "commission_minor", "line_count"],
+        "required": [
+          "tenant_id",
+          "total_minor",
+          "commission_minor",
+          "line_count"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -3615,7 +4174,11 @@
       },
       "CreateCommissionRuleRequest": {
         "type": "object",
-        "required": ["tenant_id", "rate_bps", "effective_from"],
+        "required": [
+          "tenant_id",
+          "rate_bps",
+          "effective_from"
+        ],
         "properties": {
           "tenant_id": {
             "type": "string",
@@ -3631,24 +4194,40 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "PatchCommissionRuleRequest": {
         "type": "object",
-        "required": ["effective_to"],
+        "required": [
+          "effective_to"
+        ],
         "properties": {
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         }
       },
       "CommissionRule": {
         "type": "object",
-        "required": ["commission_rule_id", "tenant_id", "rate_bps", "effective_from", "effective_to", "created_by", "created_at"],
+        "required": [
+          "commission_rule_id",
+          "tenant_id",
+          "rate_bps",
+          "effective_from",
+          "effective_to",
+          "created_by",
+          "created_at"
+        ],
         "properties": {
           "commission_rule_id": {
             "type": "string",
@@ -3668,7 +4247,10 @@
             "format": "date-time"
           },
           "effective_to": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "created_by": {
@@ -3681,295 +4263,461 @@
           }
         }
       },
-        "TMFTimePeriod": {
-          "type": "object",
-          "description": "Validity window. Both bounds are UTC; endDateTime is exclusive.",
-          "properties": {
-            "startDateTime": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "endDateTime": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "format": "date-time"
-            }
-          }
-        },
-        "TMFError": {
-          "type": "object",
-          "description": "TMF-shaped error returned only by the /tmf-api routes; legacy identity routes keep plain-text errors.",
-          "required": [
-            "code",
-            "message",
-            "reason",
-            "@type"
-          ],
-          "properties": {
-            "code": {
-              "type": "string",
-              "description": "HTTP status code as a string."
-            },
-            "message": {
-              "type": "string"
-            },
-            "reason": {
-              "type": "string"
-            },
-            "@type": {
-              "type": "string",
-              "const": "Error"
-            }
-          }
-        },
-        "TMFIndividual": {
-          "type": "object",
-          "required": [
-            "id",
-            "href",
-            "name",
-            "status",
-            "validFor",
-            "@type"
-          ],
-          "properties": {
-            "id": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "href": {
-              "type": "string",
-              "description": "Resource-relative path (tenant-relative, not an absolute URL)."
-            },
-            "name": {
-              "type": "string"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "initialized",
-                "active",
-                "terminated"
-              ]
-            },
-            "validFor": {
-              "$ref": "#/components/schemas/TMFTimePeriod"
-            },
-            "@type": {
-              "type": "string",
-              "const": "Individual"
-            }
-          }
-        },
-        "TMFOrganization": {
-          "type": "object",
-          "required": [
-            "id",
-            "href",
-            "name",
-            "status",
-            "validFor",
-            "@type"
-          ],
-          "properties": {
-            "id": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "href": {
-              "type": "string",
-              "description": "Resource-relative path (tenant-relative, not an absolute URL)."
-            },
-            "name": {
-              "type": "string"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "initialized",
-                "active",
-                "terminated"
-              ]
-            },
-            "validFor": {
-              "$ref": "#/components/schemas/TMFTimePeriod"
-            },
-            "@type": {
-              "type": "string",
-              "const": "Organization"
-            }
-          }
-        },
-        "TMFEngagedParty": {
-          "type": "object",
-          "required": [
-            "id",
-            "href",
-            "name",
-            "@type"
-          ],
-          "properties": {
-            "id": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "href": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            },
-            "@type": {
-              "type": "string",
-              "enum": [
-                "Individual",
-                "Organization"
-              ]
-            }
-          }
-        },
-        "TMFBillingAccount": {
-          "type": "object",
-          "required": [
-            "id",
-            "name",
-            "status",
-            "validFor",
-            "@type"
-          ],
-          "properties": {
-            "id": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "name": {
-              "type": "string"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "active",
-                "suspended",
-                "closed"
-              ]
-            },
-            "validFor": {
-              "$ref": "#/components/schemas/TMFTimePeriod"
-            },
-            "@type": {
-              "type": "string",
-              "const": "BillingAccount"
-            }
-          }
-        },
-        "TMFCustomer": {
-          "type": "object",
-          "required": [
-            "id",
-            "href",
-            "name",
-            "status",
-            "engagedParty",
-            "validFor",
-            "accounts",
-            "@type"
-          ],
-          "properties": {
-            "id": {
-              "type": "string",
-              "format": "uuid",
-              "description": "The customer party role ID."
-            },
-            "href": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "initialized",
-                "active",
-                "terminated"
-              ]
-            },
-            "engagedParty": {
-              "$ref": "#/components/schemas/TMFEngagedParty"
-            },
-            "validFor": {
-              "$ref": "#/components/schemas/TMFTimePeriod"
-            },
-            "accounts": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/TMFBillingAccount"
-              }
-            },
-            "@type": {
-              "type": "string",
-              "const": "Customer"
-            }
-          }
-        },
-        "TMFCreatePartyRequest": {
-          "type": "object",
-          "required": [
-            "name"
-          ],
-          "properties": {
-            "name": {
-              "type": "string",
-              "minLength": 1
-            },
-            "validFor": {
-              "$ref": "#/components/schemas/TMFTimePeriod"
-            }
-          }
-        },
-        "TMFCreateCustomerRequest": {
-          "type": "object",
-          "required": [
-            "name"
-          ],
-          "properties": {
-            "name": {
-              "type": "string",
-              "minLength": 1
-            },
-            "engagedParty": {
-              "type": "object",
-              "description": "Only @type is honoured: Individual (default) or Organization. No existing-party linking in this slice.",
-              "properties": {
-                "@type": {
-                  "type": "string",
-                  "enum": [
-                    "Individual",
-                    "Organization"
-                  ]
-                }
-              }
-            },
-            "validFor": {
-              "$ref": "#/components/schemas/TMFTimePeriod"
-            }
-          }
-        },
-        "TMFPatchRequest": {
-          "type": "object",
-          "description": "At least one of name or validFor is required; an empty object is rejected with 400.",
-          "properties": {
-            "name": {
-              "type": "string",
-              "minLength": 1
-            },
-            "validFor": {
-              "$ref": "#/components/schemas/TMFTimePeriod"
-            }
+      "TMFTimePeriod": {
+        "type": "object",
+        "description": "Validity window. Both bounds are UTC; endDateTime is exclusive.",
+        "properties": {
+          "startDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDateTime": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
+      },
+      "TMFError": {
+        "type": "object",
+        "description": "TMF-shaped error returned only by the /tmf-api routes; legacy identity routes keep plain-text errors.",
+        "required": [
+          "code",
+          "message",
+          "reason",
+          "@type"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "HTTP status code as a string."
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "@type": {
+            "type": "string",
+            "const": "Error"
+          }
+        }
+      },
+      "TMFIndividual": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "status",
+          "validFor",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string",
+            "description": "Resource-relative path (tenant-relative, not an absolute URL)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "initialized",
+              "active",
+              "terminated"
+            ]
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          },
+          "@type": {
+            "type": "string",
+            "const": "Individual"
+          }
+        }
+      },
+      "TMFOrganization": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "status",
+          "validFor",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string",
+            "description": "Resource-relative path (tenant-relative, not an absolute URL)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "initialized",
+              "active",
+              "terminated"
+            ]
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          },
+          "@type": {
+            "type": "string",
+            "const": "Organization"
+          }
+        }
+      },
+      "TMFEngagedParty": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "@type": {
+            "type": "string",
+            "enum": [
+              "Individual",
+              "Organization"
+            ]
+          }
+        }
+      },
+      "TMFBillingAccount": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "validFor",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended",
+              "closed"
+            ]
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          },
+          "@type": {
+            "type": "string",
+            "const": "BillingAccount"
+          }
+        }
+      },
+      "TMFCustomer": {
+        "type": "object",
+        "required": [
+          "id",
+          "href",
+          "name",
+          "status",
+          "engagedParty",
+          "validFor",
+          "accounts",
+          "@type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The customer party role ID."
+          },
+          "href": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "initialized",
+              "active",
+              "terminated"
+            ]
+          },
+          "engagedParty": {
+            "$ref": "#/components/schemas/TMFEngagedParty"
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TMFBillingAccount"
+            }
+          },
+          "@type": {
+            "type": "string",
+            "const": "Customer"
+          }
+        }
+      },
+      "TMFCreatePartyRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          }
+        }
+      },
+      "TMFCreateCustomerRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "engagedParty": {
+            "type": "object",
+            "description": "Only @type is honoured: Individual (default) or Organization. No existing-party linking in this slice.",
+            "properties": {
+              "@type": {
+                "type": "string",
+                "enum": [
+                  "Individual",
+                  "Organization"
+                ]
+              }
+            }
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          }
+        }
+      },
+      "TMFPatchRequest": {
+        "type": "object",
+        "description": "At least one of name or validFor is required; an empty object is rejected with 400.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "validFor": {
+            "$ref": "#/components/schemas/TMFTimePeriod"
+          }
+        }
+      },
+      "RICAStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "verified",
+          "rejected",
+          "expired"
+        ]
+      },
+      "RICADocumentType": {
+        "type": "string",
+        "enum": [
+          "sa_id",
+          "passport"
+        ]
+      },
+      "RICAProofStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "verified",
+          "rejected"
+        ]
+      },
+      "RICAVerification": {
+        "type": "object",
+        "required": [
+          "rica_verification_id",
+          "tenant_id",
+          "party_id",
+          "status",
+          "document_type",
+          "document_reference_masked",
+          "proof_of_address_status",
+          "retention_class",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "rica_verification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "party_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RICAStatus"
+          },
+          "document_type": {
+            "$ref": "#/components/schemas/RICADocumentType"
+          },
+          "document_reference_masked": {
+            "type": "string",
+            "description": "Masked document number; the plaintext is never stored."
+          },
+          "proof_of_address_status": {
+            "$ref": "#/components/schemas/RICAProofStatus"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifier_actor": {
+            "type": "string"
+          },
+          "retention_class": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateRICAVerificationRequest": {
+        "type": "object",
+        "required": [
+          "party_id",
+          "document_type",
+          "document_number"
+        ],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "party_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "document_type": {
+            "$ref": "#/components/schemas/RICADocumentType"
+          },
+          "document_number": {
+            "type": "string",
+            "description": "Validated, masked and hashed; never stored or returned in plaintext."
+          },
+          "proof_of_address_status": {
+            "$ref": "#/components/schemas/RICAProofStatus"
+          }
+        }
+      },
+      "PatchRICAVerificationRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RICAStatus"
+          },
+          "proof_of_address_status": {
+            "$ref": "#/components/schemas/RICAProofStatus"
+          },
+          "verifier_actor": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "RICAEvent": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rica_verification_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_status": {
+            "type": "string"
+          },
+          "to_status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
     }
   }
 }

@@ -162,6 +162,16 @@ optionally forces a list on the carrier bridge via `absolute_codec_string`.
 FreeSWITCH transcodes when the two legs negotiate different codecs; the RTP
 range (101 ports) bounds concurrent media sessions.
 
+**Mobile (MVNE).** SIM cards, eSIM profiles and MSISDNs are inventoried in
+catalogue as SID resources with a mobile extension (`POST /mobile-resources`,
+`PATCH /mobile-resources/{id}` for the lifecycle and MNP port-in state), and
+every transition is logged. RICA verifications live in identity
+(`/rica-verifications`): the ID/passport number is masked and hashed, never
+stored. A customer order that activates a mobile resource must name
+`customer_party_id` and hold an unexpired verified RICA record; provisioning
+re-checks it and fails closed with `rica_unverified` otherwise. Details:
+[`api/rica.md`](api/rica.md).
+
 SIP endpoint credentials are managed by identity: `POST /sip-subscribers`
 (admin) takes `account_id`, `username`, `domain`, `password` and optional
 `enabled`; `GET /sip-subscribers` lists them, `PATCH /sip-subscribers/{id}`

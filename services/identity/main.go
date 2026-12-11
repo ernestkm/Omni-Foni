@@ -165,6 +165,11 @@ func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("GET /sip-subscribers", id.ListSIPSubscribers)
 	mux.HandleFunc("PATCH /sip-subscribers/{subscriber_id}", id.PatchSIPSubscriber)
 	mux.HandleFunc("DELETE /sip-subscribers/{subscriber_id}", id.DeleteSIPSubscriber)
+	mux.HandleFunc("POST /rica-verifications", id.CreateRICAVerification)
+	mux.HandleFunc("GET /rica-verifications", id.ListRICAVerifications)
+	mux.HandleFunc("GET /rica-verifications/{id}", id.GetRICAVerification)
+	mux.HandleFunc("PATCH /rica-verifications/{id}", id.PatchRICAVerification)
+	mux.HandleFunc("GET /rica-verifications/{id}/events", id.ListRICAVerificationEvents)
 	mux.HandleFunc("POST /retention/run", id.RetentionRun)
 	// TMF-aligned party/customer resources (Phase 3 slice one).
 	mux.HandleFunc("POST /tmf-api/party/v5/individual", id.CreateTMFIndividual)
