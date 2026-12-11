@@ -122,6 +122,13 @@ services:
     <<: *hardening
     ports: !override []
     networks: [edge, data]
+    # mailpit is profile-gated (dev-mail) and compose rejects a dependency on
+    # it; keep the real ordering and drop the mail one.
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      billing:
+        condition: service_started
     environment:
       IDENTITY_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/identity
       OBS_SAMPLE_RATIO: ${OBS_SAMPLE_RATIO:-0.1}
