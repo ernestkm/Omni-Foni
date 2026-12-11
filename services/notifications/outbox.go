@@ -26,6 +26,8 @@ type Notification struct {
 	Attempts       int
 	NextAttemptAt  time.Time
 	LastError      string
+	FromAddress    string
+	ReplyTo        string
 	CreatedAt      time.Time
 	SentAt         *time.Time
 }
@@ -53,15 +55,16 @@ func (s *Store) Migrate(ctx context.Context) error {
 }
 
 const notificationColumns = `notification_id, dedupe_key, channel, recipient, subject,
-	body, status, attempts, next_attempt_at, last_error, created_at, sent_at`
+	body, status, attempts, next_attempt_at, last_error, from_address, reply_to, created_at, sent_at`
 
 const notificationColumnsQualified = `o.notification_id, o.dedupe_key, o.channel, o.recipient, o.subject,
-	o.body, o.status, o.attempts, o.next_attempt_at, o.last_error, o.created_at, o.sent_at`
+	o.body, o.status, o.attempts, o.next_attempt_at, o.last_error, o.from_address, o.reply_to, o.created_at, o.sent_at`
 
 func scanNotification(row pgx.Row) (Notification, error) {
 	var n Notification
 	err := row.Scan(&n.NotificationID, &n.DedupeKey, &n.Channel, &n.Recipient, &n.Subject,
-		&n.Body, &n.Status, &n.Attempts, &n.NextAttemptAt, &n.LastError, &n.CreatedAt, &n.SentAt)
+		&n.Body, &n.Status, &n.Attempts, &n.NextAttemptAt, &n.LastError,
+		&n.FromAddress, &n.ReplyTo, &n.CreatedAt, &n.SentAt)
 	return n, err
 }
 
@@ -73,12 +76,13 @@ func (s *Store) Enqueue(ctx context.Context, n Notification) (Notification, bool
 		n.NextAttemptAt = time.Now().UTC()
 	}
 	out, err := scanNotification(s.pool.QueryRow(ctx, `INSERT INTO outbox
-		(dedupe_key, channel, recipient, subject, body, status, attempts, next_attempt_at, last_error)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+		(dedupe_key, channel, recipient, subject, body, status, attempts, next_attempt_at, last_error,
+		 from_address, reply_to)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
 		ON CONFLICT (dedupe_key) DO NOTHING
 		RETURNING `+notificationColumns,
 		n.DedupeKey, n.Channel, n.Recipient, n.Subject, n.Body, n.Status, n.Attempts,
-		n.NextAttemptAt, n.LastError))
+		n.NextAttemptAt, n.LastError, n.FromAddress, n.ReplyTo))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Notification{}, false, nil
 	}

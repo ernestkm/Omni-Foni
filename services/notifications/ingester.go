@@ -12,12 +12,19 @@ import (
 	"omnifoni/observability"
 )
 
-type Ingester struct {
-	store *Store
+// SenderResolver resolves a tenant's outbound sender identity. Empty strings
+// mean "no profile", and the caller falls back to the service default.
+type SenderResolver interface {
+	ResolveSender(ctx context.Context, tenantID string) (from, replyTo string, err error)
 }
 
-func NewIngester(store *Store) *Ingester {
-	return &Ingester{store: store}
+type Ingester struct {
+	store    *Store
+	resolver SenderResolver
+}
+
+func NewIngester(store *Store, resolver SenderResolver) *Ingester {
+	return &Ingester{store: store, resolver: resolver}
 }
 
 func (i *Ingester) Handle(ctx context.Context, rec *kgo.Record) error {
@@ -30,6 +37,15 @@ func (i *Ingester) Handle(ctx context.Context, rec *kgo.Record) error {
 	ctx, span := observability.ConsumerSpan(ctx, "notifications.consume_report_ready", ev.GetArtifactId())
 	defer span.End()
 	n := notificationFromEvent(&ev, time.Now().UTC())
+	if i.resolver != nil && ev.GetTenantId() != "" && n.Status == "pending" {
+		from, replyTo, err := i.resolver.ResolveSender(ctx, ev.GetTenantId())
+		if err != nil {
+			slog.WarnContext(ctx, "sender profile lookup failed, using the default",
+				"tenant_id", ev.GetTenantId(), "err", err)
+		} else {
+			n.FromAddress, n.ReplyTo = from, replyTo
+		}
+	}
 	if _, _, err := i.store.Enqueue(ctx, n); err != nil {
 		span.RecordError(err)
 		return err

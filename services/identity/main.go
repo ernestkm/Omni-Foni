@@ -92,6 +92,7 @@ func main() {
 		os.Exit(1)
 	}
 	id.configureReset(resetMailer, resetTTL, env("IDENTITY_CONSOLE_URL", "http://localhost:5173"))
+	id.internalToken = os.Getenv("IDENTITY_INTERNAL_TOKEN")
 	if resetMailer != nil {
 		slog.Info("identity password reset enabled", "ttl", resetTTL, "smtp", resetMailer.addr)
 	}
@@ -140,6 +141,7 @@ func registerIdentityRoutes(mux *http.ServeMux, id *IdentityServer) {
 	mux.HandleFunc("GET /wholesale-commitments", id.ListWholesaleCommitments)
 	mux.HandleFunc("POST /wholesale-allocations", id.CreateWholesaleAllocation)
 	mux.HandleFunc("POST /mvnx/tenants/onboard", id.OnboardMVNXTenant)
+	mux.HandleFunc("GET /internal/sender-profile", id.GetSenderProfile)
 	mux.HandleFunc("GET /wholesale-allocations", id.ListWholesaleAllocations)
 	mux.HandleFunc("POST /sessions", id.Login)
 	mux.HandleFunc("POST /password-reset", id.RequestPasswordReset)

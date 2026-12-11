@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/internal/sender-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a tenant's notification sender profile (internal token)
+         * @description Service-to-service route guarded by X-Internal-Token, used by notifications. Not a console route.
+         */
+        get: operations["identity_getSenderProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -883,6 +903,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SenderProfile: {
+            /** Format: uuid */
+            tenant_id?: string;
+            from_address?: string;
+            reply_to?: string;
+        };
         SIPSubscriber: {
             /** Format: int64 */
             subscriber_id: number;
@@ -1628,6 +1654,34 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    identity_getSenderProfile: {
+        parameters: {
+            query: {
+                tenant_id: string;
+            };
+            header: {
+                "X-Internal-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sender profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SenderProfile"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
     identity_healthz: {
         parameters: {
             query?: never;

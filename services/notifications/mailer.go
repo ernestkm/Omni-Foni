@@ -24,9 +24,12 @@ func NewSMTPSender(addr, from string, timeout time.Duration, username, password 
 	return &SMTPSender{addr: addr, from: from, timeout: timeout, username: username, password: password}
 }
 
-func smtpMessage(from, to, subject, body string) []byte {
+func smtpMessage(from, replyTo, to, subject, body string) []byte {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "From: %s\r\n", from)
+	if replyTo != "" {
+		fmt.Fprintf(&b, "Reply-To: %s\r\n", replyTo)
+	}
 	fmt.Fprintf(&b, "To: %s\r\n", to)
 	fmt.Fprintf(&b, "Subject: %s\r\n", subject)
 	fmt.Fprint(&b, "MIME-Version: 1.0\r\n")
@@ -67,7 +70,11 @@ func (s *SMTPSender) Send(ctx context.Context, n Notification) error {
 			return err
 		}
 	}
-	if err := c.Mail(s.from); err != nil {
+	from := s.from
+	if n.FromAddress != "" {
+		from = n.FromAddress
+	}
+	if err := c.Mail(from); err != nil {
 		return err
 	}
 	if err := c.Rcpt(n.Recipient); err != nil {
@@ -77,7 +84,7 @@ func (s *SMTPSender) Send(ctx context.Context, n Notification) error {
 	if err != nil {
 		return err
 	}
-	if _, err := w.Write(smtpMessage(s.from, n.Recipient, n.Subject, n.Body)); err != nil {
+	if _, err := w.Write(smtpMessage(from, n.ReplyTo, n.Recipient, n.Subject, n.Body)); err != nil {
 		return err
 	}
 	if err := w.Close(); err != nil {

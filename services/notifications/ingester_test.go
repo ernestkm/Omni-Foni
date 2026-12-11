@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net/http"
 	"strconv"
 	"testing"
 	"time"
@@ -31,7 +32,7 @@ func TestIngesterMasksRecipientEmailInTerminalLog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := NewIngester(testStore).Handle(context.Background(), &kgo.Record{Value: b}); err != nil {
+	if err := NewIngester(testStore, nil).Handle(context.Background(), &kgo.Record{Value: b}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -47,5 +48,54 @@ func TestIngesterMasksRecipientEmailInTerminalLog(t *testing.T) {
 	}
 	if bytes.Contains(buf.Bytes(), []byte(ev.RecipientEmail)) {
 		t.Fatalf("log leaked recipient email: %q", buf.String())
+	}
+}
+
+type fakeSenderResolver struct {
+	from, replyTo string
+	err           error
+}
+
+func (f fakeSenderResolver) ResolveSender(context.Context, string) (string, string, error) {
+	return f.from, f.replyTo, f.err
+}
+
+func TestIngesterUsesTenantSenderProfile(t *testing.T) {
+	resetOutbox(t)
+	now := time.Now().UTC()
+	b, err := proto.Marshal(validEvent(now))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ing := NewIngester(testStore, fakeSenderResolver{
+		from: "tenant@example.test", replyTo: "reply@example.test"})
+	if err := ing.Handle(context.Background(), &kgo.Record{Value: b}); err != nil {
+		t.Fatal(err)
+	}
+	ev := validEvent(now)
+	var from, reply string
+	if err := testStore.pool.QueryRow(context.Background(),
+		`SELECT from_address, reply_to FROM outbox WHERE dedupe_key = $1`,
+		dedupeKey(ev.ArtifactId, ev.RecipientEmail)).Scan(&from, &reply); err != nil {
+		t.Fatal(err)
+	}
+	if from != "tenant@example.test" || reply != "reply@example.test" {
+		t.Fatalf("sender = %q/%q", from, reply)
+	}
+
+	// A failing lookup falls back to the service default instead of dropping
+	// the notification.
+	resetOutbox(t)
+	ing = NewIngester(testStore, fakeSenderResolver{err: &SenderProfileError{Status: http.StatusUnauthorized}})
+	if err := ing.Handle(context.Background(), &kgo.Record{Value: b}); err != nil {
+		t.Fatal(err)
+	}
+	if err := testStore.pool.QueryRow(context.Background(),
+		`SELECT from_address FROM outbox WHERE dedupe_key = $1`,
+		dedupeKey(ev.ArtifactId, ev.RecipientEmail)).Scan(&from); err != nil {
+		t.Fatal(err)
+	}
+	if from != "" {
+		t.Fatalf("fallback sender = %q, want empty", from)
 	}
 }

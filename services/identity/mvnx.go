@@ -17,8 +17,9 @@ import (
 // MVNX onboarding: one atomic, idempotent flow creates the MVNO tenant, its
 // first admin, an optional commission rule, an optional wholesale allocation
 // and a notification sender profile. Catalogue's product catalog and rate card
-// are global in this model, so there is no per-tenant catalog to clone; the
-// sender profile is stored but not yet consumed by the notifications service.
+// are global in this model, so there is no per-tenant catalog to clone. The
+// sender profile is read by notifications through the token-guarded
+// GET /internal/sender-profile route.
 
 type mvnxOnboardRequest struct {
 	TenantName            string `json:"tenant_name"`

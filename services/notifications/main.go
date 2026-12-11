@@ -95,7 +95,11 @@ func main() {
 		os.Exit(1)
 	}
 	defer cl.Close()
-	go Run(ctx, cl, NewIngester(store), time.Second)
+	var resolver SenderResolver
+	if addr := os.Getenv("NOTIFICATIONS_IDENTITY_ADDR"); addr != "" {
+		resolver = NewIdentitySenderResolver(addr, os.Getenv("NOTIFICATIONS_IDENTITY_TOKEN"))
+	}
+	go Run(ctx, cl, NewIngester(store, resolver), time.Second)
 
 	sender := NewSMTPSender(
 		env("NOTIFICATIONS_SMTP_ADDR", "mailpit:1025"),

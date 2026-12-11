@@ -13,9 +13,10 @@ import (
 )
 
 func TestSMTPMessage(t *testing.T) {
-	b := string(smtpMessage("from@example.test", "to@example.test", "hello", "body line\nsecond"))
+	b := string(smtpMessage("from@example.test", "reply@example.test", "to@example.test", "hello", "body line\nsecond"))
 	for _, want := range []string{
 		"From: from@example.test\r\n",
+		"Reply-To: reply@example.test\r\n",
 		"To: to@example.test\r\n",
 		"Subject: hello\r\n",
 		"MIME-Version: 1.0\r\n",

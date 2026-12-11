@@ -28,6 +28,60 @@
     }
   ],
   "paths": {
+    "/internal/sender-profile": {
+      "get": {
+        "operationId": "identity_getSenderProfile",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Read a tenant's notification sender profile (internal token)",
+        "description": "Service-to-service route guarded by X-Internal-Token, used by notifications. Not a console route.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Internal-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sender profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SenderProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "operationId": "identity_healthz",
@@ -3504,6 +3558,21 @@
       }
     },
     "schemas": {
+    "SenderProfile": {
+      "type": "object",
+      "properties": {
+        "tenant_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "from_address": {
+          "type": "string"
+        },
+        "reply_to": {
+          "type": "string"
+        }
+      }
+    },
       "SIPSubscriber": {
         "type": "object",
         "required": [

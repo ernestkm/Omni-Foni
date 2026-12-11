@@ -37,6 +37,7 @@ type IdentityServer struct {
 	resetMailer      *resetMailer
 	resetTTL         time.Duration
 	consoleURL       string
+	internalToken    string
 }
 
 func NewIdentityServer(pool *pgxpool.Pool) *IdentityServer {
