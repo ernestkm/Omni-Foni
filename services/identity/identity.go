@@ -219,9 +219,17 @@ func (s *IdentityServer) CreateTenant(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name           string `json:"name"`
 		ParentTenantID string `json:"parent_tenant_id"`
+		TenantClass    string `json:"tenant_class"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Name == "" {
 		http.Error(w, "name required", http.StatusBadRequest)
+		return
+	}
+	if req.TenantClass == "" {
+		req.TenantClass = "mvno"
+	}
+	if !tenantClasses[req.TenantClass] {
+		http.Error(w, "tenant_class must be mvna|mvne|mvno", http.StatusBadRequest)
 		return
 	}
 	depth := 0
@@ -249,9 +257,9 @@ func (s *IdentityServer) CreateTenant(w http.ResponseWriter, r *http.Request) {
 	}
 	var tenantID string
 	if err := s.pool.QueryRow(r.Context(),
-		`INSERT INTO tenants (name, parent_tenant_id) VALUES ($1, $2::uuid)
+		`INSERT INTO tenants (name, parent_tenant_id, tenant_class) VALUES ($1, $2::uuid, $3)
 		 RETURNING tenant_id::text`,
-		req.Name, parent).Scan(&tenantID); err != nil {
+		req.Name, parent, req.TenantClass).Scan(&tenantID); err != nil {
 		if isUniqueViolation(err) {
 			http.Error(w, "conflict", http.StatusConflict)
 			return
@@ -264,7 +272,8 @@ func (s *IdentityServer) CreateTenant(w http.ResponseWriter, r *http.Request) {
 		parentID = &req.ParentTenantID
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"tenant_id": tenantID, "parent_tenant_id": parentID, "depth": depth})
+		"tenant_id": tenantID, "parent_tenant_id": parentID,
+		"tenant_class": req.TenantClass, "depth": depth})
 }
 
 type accountJSON struct {
@@ -368,6 +377,7 @@ type tenantJSON struct {
 	TenantID       string    `json:"tenant_id"`
 	Name           string    `json:"name"`
 	ParentTenantID *string   `json:"parent_tenant_id"`
+	TenantClass    string    `json:"tenant_class"`
 	Depth          int       `json:"depth"`
 	CreatedAt      time.Time `json:"created_at"`
 }
@@ -390,10 +400,10 @@ func (s *IdentityServer) ListTenants(w http.ResponseWriter, r *http.Request) {
 		     SELECT a.tenant_id, t.parent_tenant_id, a.depth + 1
 		     FROM ancestry a JOIN tenants t ON t.tenant_id = a.parent_tenant_id
 		 )
-		 SELECT t.tenant_id::text, t.name, t.parent_tenant_id::text,
+		 SELECT t.tenant_id::text, t.name, t.parent_tenant_id::text, t.tenant_class,
 		        COALESCE(MAX(a.depth), 0), t.created_at
 		 FROM tenants t LEFT JOIN ancestry a ON a.tenant_id = t.tenant_id
-		 GROUP BY t.tenant_id, t.name, t.parent_tenant_id, t.created_at
+		 GROUP BY t.tenant_id, t.name, t.parent_tenant_id, t.tenant_class, t.created_at
 		 ORDER BY t.name, t.tenant_id`)
 	if err != nil {
 		s.err500(r.Context(), w, err)
@@ -403,7 +413,7 @@ func (s *IdentityServer) ListTenants(w http.ResponseWriter, r *http.Request) {
 	out := []tenantJSON{}
 	for rows.Next() {
 		var t tenantJSON
-		if err := rows.Scan(&t.TenantID, &t.Name, &t.ParentTenantID, &t.Depth, &t.CreatedAt); err != nil {
+		if err := rows.Scan(&t.TenantID, &t.Name, &t.ParentTenantID, &t.TenantClass, &t.Depth, &t.CreatedAt); err != nil {
 			s.err500(r.Context(), w, err)
 			return
 		}

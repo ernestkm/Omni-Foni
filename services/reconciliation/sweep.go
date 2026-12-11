@@ -12,8 +12,8 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/protobuf/proto"
 
-	pb "omnifoni/reconciliation/gen/reconciliationpb"
 	"omnifoni/observability"
+	pb "omnifoni/reconciliation/gen/reconciliationpb"
 )
 
 // kafkaPublisher publishes DriftEvents as proto bytes, keyed by account when
@@ -90,6 +90,25 @@ func (s *Server) Sweep(ctx context.Context, now time.Time) error {
 				if err := s.publisher.PublishDrift(ctx, ev); err != nil {
 					slog.ErrorContext(ctx, "drift publish failed", "period", period, "kind", kind, "err", err)
 				}
+			}
+		}
+		for _, ws := range resp.GetWholesale() {
+			if ws.GetStatus() == StatusOk {
+				continue
+			}
+			slog.WarnContext(ctx, "wholesale drift", "period", period, "mno", ws.GetMnoCode(),
+				"internal_minor", ws.GetInternalMinor(), "invoiced_minor", ws.GetInvoicedMinor())
+			ev := &pb.DriftEvent{
+				Period:        period,
+				AccountId:     "mno:" + ws.GetMnoCode(),
+				Kind:          KindWholesaleAmount,
+				ExpectedMinor: ws.GetInternalMinor(),
+				ActualMinor:   ws.GetInvoicedMinor(),
+				DeltaMinor:    ws.GetDeltaMinor(),
+				DetectedAtMs:  now.UnixMilli(),
+			}
+			if err := s.publisher.PublishDrift(ctx, ev); err != nil {
+				slog.ErrorContext(ctx, "drift publish failed", "period", period, "mno", ws.GetMnoCode(), "err", err)
 			}
 		}
 		for _, pc := range resp.GetAccounts() {

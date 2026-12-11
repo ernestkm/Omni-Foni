@@ -17,6 +17,10 @@ type BillingClient interface {
 	InvoiceTotal(ctx context.Context, accountID, period string) (int64, int64, error)
 	// ListAccounts returns distinct account ids with invoice lines.
 	ListAccounts(ctx context.Context, period string) ([]string, error)
+	// WholesaleTotals returns per-MNO MVNA settlement totals for a period.
+	WholesaleTotals(ctx context.Context, period string) (map[string]int64, error)
+	// MNOInvoices returns per-MNO host wholesale invoice totals.
+	MNOInvoices(ctx context.Context, period string) (map[string]int64, error)
 }
 
 // PaymentsClient is the subset of the payments API reconciliation needs.
@@ -75,6 +79,30 @@ func (a *billingAdapter) ListAccounts(ctx context.Context, period string) ([]str
 		return nil, err
 	}
 	return resp.GetAccountIds(), nil
+}
+
+func (a *billingAdapter) WholesaleTotals(ctx context.Context, period string) (map[string]int64, error) {
+	resp, err := a.client.ListWholesaleTotals(ctx, &billingpb.ListWholesaleTotalsRequest{Period: period})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int64, len(resp.GetTotals()))
+	for _, t := range resp.GetTotals() {
+		out[t.GetMnoCode()] = t.GetAmountMinor()
+	}
+	return out, nil
+}
+
+func (a *billingAdapter) MNOInvoices(ctx context.Context, period string) (map[string]int64, error) {
+	resp, err := a.client.ListMNOWholesaleInvoices(ctx, &billingpb.ListMNOWholesaleInvoicesRequest{Period: period})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int64, len(resp.GetInvoices()))
+	for _, inv := range resp.GetInvoices() {
+		out[inv.GetMnoCode()] = inv.GetAmountMinor()
+	}
+	return out, nil
 }
 
 type paymentsAdapter struct {

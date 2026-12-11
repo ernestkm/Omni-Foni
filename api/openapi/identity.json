@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Omni-Foni identity facade",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "Tenant, user, session, SID party/billing-account and account-access registry served by services/identity. Legacy errors are plain text (http.Error), not JSON, because this facade predates the JSON facades. The /tmf-api routes add TMF-aligned Individual/Organization/Customer resources and return JSON errors (code, message, reason)."
   },
   "x-omnifoni-service": "identity",
@@ -3004,6 +3004,305 @@
           }
         }
       }
+    },
+    "/tenants/{tenant_id}": {
+      "patch": {
+        "operationId": "identity_patchTenant",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Reclassify a tenant as MVNA, MVNE or MVNO (admin only)",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchTenantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenant_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "tenant_class": {
+                      "$ref": "#/components/schemas/TenantClass"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/wholesale-commitments": {
+      "get": {
+        "operationId": "identity_listWholesaleCommitments",
+        "tags": [
+          "identity"
+        ],
+        "summary": "List MVNA wholesale pools with allocated and remaining capacity",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+              "description": "YYYY-MM (UTC)"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WholesaleCommitment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "identity_createWholesaleCommitment",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Record an MNO capacity pool for a tenant and period",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWholesaleCommitmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WholesaleCommitment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
+    },
+    "/wholesale-allocations": {
+      "get": {
+        "operationId": "identity_listWholesaleAllocations",
+        "tags": [
+          "identity"
+        ],
+        "summary": "List the allocations of one commitment",
+        "parameters": [
+          {
+            "name": "commitment_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WholesaleAllocation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "identity_createWholesaleAllocation",
+        "tags": [
+          "identity"
+        ],
+        "summary": "Allocate pool capacity to an MVNO tenant",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWholesaleAllocationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WholesaleAllocation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/TextBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/TextUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/TextForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TextNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/TextConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/TextInternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3495,6 +3794,14 @@
             "type": "string",
             "format": "uuid",
             "description": "Optional parent; root tenants have depth 0"
+          },
+          "tenant_class": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TenantClass"
+              }
+            ],
+            "description": "Defaults to mvno"
           }
         }
       },
@@ -3520,6 +3827,9 @@
           "depth": {
             "type": "integer",
             "minimum": 0
+          },
+          "tenant_class": {
+            "$ref": "#/components/schemas/TenantClass"
           }
         }
       },
@@ -3530,7 +3840,8 @@
           "name",
           "parent_tenant_id",
           "depth",
-          "created_at"
+          "created_at",
+          "tenant_class"
         ],
         "properties": {
           "tenant_id": {
@@ -3555,6 +3866,9 @@
             "type": "integer",
             "minimum": 0,
             "description": "Root is 0; IDENTITY_MAX_TENANT_DEPTH caps creation"
+          },
+          "tenant_class": {
+            "$ref": "#/components/schemas/TenantClass"
           }
         }
       },
@@ -4715,6 +5029,182 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "TenantClass": {
+        "type": "string",
+        "enum": [
+          "mvna",
+          "mvne",
+          "mvno"
+        ],
+        "description": "MVNA holds wholesale pools, MVNE enables, MVNO sells."
+      },
+      "PatchTenantRequest": {
+        "type": "object",
+        "required": [
+          "tenant_class"
+        ],
+        "properties": {
+          "tenant_class": {
+            "$ref": "#/components/schemas/TenantClass"
+          }
+        }
+      },
+      "WholesaleCommitment": {
+        "type": "object",
+        "required": [
+          "commitment_id",
+          "tenant_id",
+          "mno_code",
+          "period",
+          "committed_minor",
+          "allocated_minor",
+          "remaining_minor",
+          "currency",
+          "created_at"
+        ],
+        "properties": {
+          "commitment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mno_code": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "description": "YYYY-MM (UTC)"
+          },
+          "committed_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "allocated_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remaining_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateWholesaleCommitmentRequest": {
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "mno_code",
+          "period",
+          "committed_minor"
+        ],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mno_code": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "description": "YYYY-MM (UTC)"
+          },
+          "committed_minor": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "default": "ZAR"
+          }
+        }
+      },
+      "WholesaleAllocation": {
+        "type": "object",
+        "required": [
+          "allocation_id",
+          "commitment_id",
+          "mvno_tenant_id",
+          "allocated_minor",
+          "tier",
+          "wholesale_rate_per_unit",
+          "created_at"
+        ],
+        "properties": {
+          "allocation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "commitment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mvno_tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "allocated_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "wholesale_rate_per_unit": {
+            "type": "string",
+            "description": "Decimal minor units per unit"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateWholesaleAllocationRequest": {
+        "type": "object",
+        "required": [
+          "commitment_id",
+          "mvno_tenant_id",
+          "allocated_minor",
+          "wholesale_rate_per_unit"
+        ],
+        "properties": {
+          "commitment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mvno_tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "allocated_minor": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "tier": {
+            "type": "string",
+            "default": "standard"
+          },
+          "wholesale_rate_per_unit": {
+            "type": "string"
           }
         }
       }

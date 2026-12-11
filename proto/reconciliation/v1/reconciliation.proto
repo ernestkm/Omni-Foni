@@ -33,6 +33,18 @@ message ReconcilePeriodRequest {
 message ReconcilePeriodResponse {
   LedgerComparison ledger_vs_invoices = 1;
   repeated PaymentComparison accounts = 2;
+  repeated WholesaleComparison wholesale = 3;
+}
+
+// WholesaleComparison is per host MNO: our MVNA settlements against the
+// wholesale invoice the MNO actually issued for the period.
+message WholesaleComparison {
+  string mno_code = 1;
+  string period = 2;
+  int64 internal_minor = 3;
+  int64 invoiced_minor = 4;
+  int64 delta_minor = 5; // internal - invoiced
+  string status = 6;    // ok | drift | missing_invoice
 }
 
 // LedgerComparison is period-wide: the billing ingest ledger (expected)

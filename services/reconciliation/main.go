@@ -14,9 +14,9 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 
 	billingpb "omnifoni/billing/gen/billingpb"
+	"omnifoni/observability"
 	paymentspb "omnifoni/payments/gen/paymentspb"
 	pb "omnifoni/reconciliation/gen/reconciliationpb"
-	"omnifoni/observability"
 )
 
 func env(key, def string) string {

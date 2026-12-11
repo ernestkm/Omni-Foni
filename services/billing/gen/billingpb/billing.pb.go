@@ -565,6 +565,838 @@ func (x *ListAccountsForPeriodResponse) GetAccountIds() []string {
 	return nil
 }
 
+type WholesaleSettlement struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SettlementId  string                 `protobuf:"bytes,1,opt,name=settlement_id,json=settlementId,proto3" json:"settlement_id,omitempty"`
+	MvnaTenantId  string                 `protobuf:"bytes,2,opt,name=mvna_tenant_id,json=mvnaTenantId,proto3" json:"mvna_tenant_id,omitempty"`
+	MvnoTenantId  string                 `protobuf:"bytes,3,opt,name=mvno_tenant_id,json=mvnoTenantId,proto3" json:"mvno_tenant_id,omitempty"`
+	MnoCode       string                 `protobuf:"bytes,4,opt,name=mno_code,json=mnoCode,proto3" json:"mno_code,omitempty"`
+	Period        string                 `protobuf:"bytes,5,opt,name=period,proto3" json:"period,omitempty"`
+	TotalUnits    int64                  `protobuf:"varint,6,opt,name=total_units,json=totalUnits,proto3" json:"total_units,omitempty"`
+	WholesaleRate string                 `protobuf:"bytes,7,opt,name=wholesale_rate,json=wholesaleRate,proto3" json:"wholesale_rate,omitempty"` // decimal minor units per unit
+	AmountMinor   int64                  `protobuf:"varint,8,opt,name=amount_minor,json=amountMinor,proto3" json:"amount_minor,omitempty"`
+	State         string                 `protobuf:"bytes,9,opt,name=state,proto3" json:"state,omitempty"` // open | finalized
+	LineCount     int64                  `protobuf:"varint,10,opt,name=line_count,json=lineCount,proto3" json:"line_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WholesaleSettlement) Reset() {
+	*x = WholesaleSettlement{}
+	mi := &file_billing_v1_billing_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WholesaleSettlement) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WholesaleSettlement) ProtoMessage() {}
+
+func (x *WholesaleSettlement) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WholesaleSettlement.ProtoReflect.Descriptor instead.
+func (*WholesaleSettlement) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *WholesaleSettlement) GetSettlementId() string {
+	if x != nil {
+		return x.SettlementId
+	}
+	return ""
+}
+
+func (x *WholesaleSettlement) GetMvnaTenantId() string {
+	if x != nil {
+		return x.MvnaTenantId
+	}
+	return ""
+}
+
+func (x *WholesaleSettlement) GetMvnoTenantId() string {
+	if x != nil {
+		return x.MvnoTenantId
+	}
+	return ""
+}
+
+func (x *WholesaleSettlement) GetMnoCode() string {
+	if x != nil {
+		return x.MnoCode
+	}
+	return ""
+}
+
+func (x *WholesaleSettlement) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+func (x *WholesaleSettlement) GetTotalUnits() int64 {
+	if x != nil {
+		return x.TotalUnits
+	}
+	return 0
+}
+
+func (x *WholesaleSettlement) GetWholesaleRate() string {
+	if x != nil {
+		return x.WholesaleRate
+	}
+	return ""
+}
+
+func (x *WholesaleSettlement) GetAmountMinor() int64 {
+	if x != nil {
+		return x.AmountMinor
+	}
+	return 0
+}
+
+func (x *WholesaleSettlement) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *WholesaleSettlement) GetLineCount() int64 {
+	if x != nil {
+		return x.LineCount
+	}
+	return 0
+}
+
+type WholesaleSettlementLine struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CallId        string                 `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Units         int64                  `protobuf:"varint,3,opt,name=units,proto3" json:"units,omitempty"`
+	AmountMinor   int64                  `protobuf:"varint,4,opt,name=amount_minor,json=amountMinor,proto3" json:"amount_minor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WholesaleSettlementLine) Reset() {
+	*x = WholesaleSettlementLine{}
+	mi := &file_billing_v1_billing_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WholesaleSettlementLine) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WholesaleSettlementLine) ProtoMessage() {}
+
+func (x *WholesaleSettlementLine) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WholesaleSettlementLine.ProtoReflect.Descriptor instead.
+func (*WholesaleSettlementLine) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *WholesaleSettlementLine) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+func (x *WholesaleSettlementLine) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *WholesaleSettlementLine) GetUnits() int64 {
+	if x != nil {
+		return x.Units
+	}
+	return 0
+}
+
+func (x *WholesaleSettlementLine) GetAmountMinor() int64 {
+	if x != nil {
+		return x.AmountMinor
+	}
+	return 0
+}
+
+type GenerateWholesaleSettlementRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MvnaTenantId  string                 `protobuf:"bytes,1,opt,name=mvna_tenant_id,json=mvnaTenantId,proto3" json:"mvna_tenant_id,omitempty"`
+	MvnoTenantId  string                 `protobuf:"bytes,2,opt,name=mvno_tenant_id,json=mvnoTenantId,proto3" json:"mvno_tenant_id,omitempty"`
+	MnoCode       string                 `protobuf:"bytes,3,opt,name=mno_code,json=mnoCode,proto3" json:"mno_code,omitempty"`
+	Period        string                 `protobuf:"bytes,4,opt,name=period,proto3" json:"period,omitempty"`
+	AccountIds    []string               `protobuf:"bytes,5,rep,name=account_ids,json=accountIds,proto3" json:"account_ids,omitempty"`          // the MVNO's accounts to settle
+	WholesaleRate string                 `protobuf:"bytes,6,opt,name=wholesale_rate,json=wholesaleRate,proto3" json:"wholesale_rate,omitempty"` // decimal minor units per unit
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenerateWholesaleSettlementRequest) Reset() {
+	*x = GenerateWholesaleSettlementRequest{}
+	mi := &file_billing_v1_billing_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerateWholesaleSettlementRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerateWholesaleSettlementRequest) ProtoMessage() {}
+
+func (x *GenerateWholesaleSettlementRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerateWholesaleSettlementRequest.ProtoReflect.Descriptor instead.
+func (*GenerateWholesaleSettlementRequest) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GenerateWholesaleSettlementRequest) GetMvnaTenantId() string {
+	if x != nil {
+		return x.MvnaTenantId
+	}
+	return ""
+}
+
+func (x *GenerateWholesaleSettlementRequest) GetMvnoTenantId() string {
+	if x != nil {
+		return x.MvnoTenantId
+	}
+	return ""
+}
+
+func (x *GenerateWholesaleSettlementRequest) GetMnoCode() string {
+	if x != nil {
+		return x.MnoCode
+	}
+	return ""
+}
+
+func (x *GenerateWholesaleSettlementRequest) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+func (x *GenerateWholesaleSettlementRequest) GetAccountIds() []string {
+	if x != nil {
+		return x.AccountIds
+	}
+	return nil
+}
+
+func (x *GenerateWholesaleSettlementRequest) GetWholesaleRate() string {
+	if x != nil {
+		return x.WholesaleRate
+	}
+	return ""
+}
+
+type GenerateWholesaleSettlementResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Settlement    *WholesaleSettlement   `protobuf:"bytes,1,opt,name=settlement,proto3" json:"settlement,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenerateWholesaleSettlementResponse) Reset() {
+	*x = GenerateWholesaleSettlementResponse{}
+	mi := &file_billing_v1_billing_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenerateWholesaleSettlementResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenerateWholesaleSettlementResponse) ProtoMessage() {}
+
+func (x *GenerateWholesaleSettlementResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenerateWholesaleSettlementResponse.ProtoReflect.Descriptor instead.
+func (*GenerateWholesaleSettlementResponse) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GenerateWholesaleSettlementResponse) GetSettlement() *WholesaleSettlement {
+	if x != nil {
+		return x.Settlement
+	}
+	return nil
+}
+
+type GetWholesaleSettlementRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SettlementId  string                 `protobuf:"bytes,1,opt,name=settlement_id,json=settlementId,proto3" json:"settlement_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWholesaleSettlementRequest) Reset() {
+	*x = GetWholesaleSettlementRequest{}
+	mi := &file_billing_v1_billing_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWholesaleSettlementRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWholesaleSettlementRequest) ProtoMessage() {}
+
+func (x *GetWholesaleSettlementRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWholesaleSettlementRequest.ProtoReflect.Descriptor instead.
+func (*GetWholesaleSettlementRequest) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetWholesaleSettlementRequest) GetSettlementId() string {
+	if x != nil {
+		return x.SettlementId
+	}
+	return ""
+}
+
+type GetWholesaleSettlementResponse struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Settlement    *WholesaleSettlement       `protobuf:"bytes,1,opt,name=settlement,proto3" json:"settlement,omitempty"`
+	Lines         []*WholesaleSettlementLine `protobuf:"bytes,2,rep,name=lines,proto3" json:"lines,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWholesaleSettlementResponse) Reset() {
+	*x = GetWholesaleSettlementResponse{}
+	mi := &file_billing_v1_billing_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWholesaleSettlementResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWholesaleSettlementResponse) ProtoMessage() {}
+
+func (x *GetWholesaleSettlementResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWholesaleSettlementResponse.ProtoReflect.Descriptor instead.
+func (*GetWholesaleSettlementResponse) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetWholesaleSettlementResponse) GetSettlement() *WholesaleSettlement {
+	if x != nil {
+		return x.Settlement
+	}
+	return nil
+}
+
+func (x *GetWholesaleSettlementResponse) GetLines() []*WholesaleSettlementLine {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+type WholesaleTotal struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	MnoCode         string                 `protobuf:"bytes,1,opt,name=mno_code,json=mnoCode,proto3" json:"mno_code,omitempty"`
+	AmountMinor     int64                  `protobuf:"varint,2,opt,name=amount_minor,json=amountMinor,proto3" json:"amount_minor,omitempty"`
+	SettlementCount int64                  `protobuf:"varint,3,opt,name=settlement_count,json=settlementCount,proto3" json:"settlement_count,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *WholesaleTotal) Reset() {
+	*x = WholesaleTotal{}
+	mi := &file_billing_v1_billing_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WholesaleTotal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WholesaleTotal) ProtoMessage() {}
+
+func (x *WholesaleTotal) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WholesaleTotal.ProtoReflect.Descriptor instead.
+func (*WholesaleTotal) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *WholesaleTotal) GetMnoCode() string {
+	if x != nil {
+		return x.MnoCode
+	}
+	return ""
+}
+
+func (x *WholesaleTotal) GetAmountMinor() int64 {
+	if x != nil {
+		return x.AmountMinor
+	}
+	return 0
+}
+
+func (x *WholesaleTotal) GetSettlementCount() int64 {
+	if x != nil {
+		return x.SettlementCount
+	}
+	return 0
+}
+
+type ListWholesaleTotalsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Period        string                 `protobuf:"bytes,1,opt,name=period,proto3" json:"period,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWholesaleTotalsRequest) Reset() {
+	*x = ListWholesaleTotalsRequest{}
+	mi := &file_billing_v1_billing_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWholesaleTotalsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWholesaleTotalsRequest) ProtoMessage() {}
+
+func (x *ListWholesaleTotalsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWholesaleTotalsRequest.ProtoReflect.Descriptor instead.
+func (*ListWholesaleTotalsRequest) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListWholesaleTotalsRequest) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+type ListWholesaleTotalsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Totals        []*WholesaleTotal      `protobuf:"bytes,1,rep,name=totals,proto3" json:"totals,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWholesaleTotalsResponse) Reset() {
+	*x = ListWholesaleTotalsResponse{}
+	mi := &file_billing_v1_billing_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWholesaleTotalsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWholesaleTotalsResponse) ProtoMessage() {}
+
+func (x *ListWholesaleTotalsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWholesaleTotalsResponse.ProtoReflect.Descriptor instead.
+func (*ListWholesaleTotalsResponse) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListWholesaleTotalsResponse) GetTotals() []*WholesaleTotal {
+	if x != nil {
+		return x.Totals
+	}
+	return nil
+}
+
+type MNOWholesaleInvoice struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InvoiceId     string                 `protobuf:"bytes,1,opt,name=invoice_id,json=invoiceId,proto3" json:"invoice_id,omitempty"`
+	MnoCode       string                 `protobuf:"bytes,2,opt,name=mno_code,json=mnoCode,proto3" json:"mno_code,omitempty"`
+	Period        string                 `protobuf:"bytes,3,opt,name=period,proto3" json:"period,omitempty"`
+	AmountMinor   int64                  `protobuf:"varint,4,opt,name=amount_minor,json=amountMinor,proto3" json:"amount_minor,omitempty"`
+	Source        string                 `protobuf:"bytes,5,opt,name=source,proto3" json:"source,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MNOWholesaleInvoice) Reset() {
+	*x = MNOWholesaleInvoice{}
+	mi := &file_billing_v1_billing_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MNOWholesaleInvoice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MNOWholesaleInvoice) ProtoMessage() {}
+
+func (x *MNOWholesaleInvoice) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MNOWholesaleInvoice.ProtoReflect.Descriptor instead.
+func (*MNOWholesaleInvoice) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *MNOWholesaleInvoice) GetInvoiceId() string {
+	if x != nil {
+		return x.InvoiceId
+	}
+	return ""
+}
+
+func (x *MNOWholesaleInvoice) GetMnoCode() string {
+	if x != nil {
+		return x.MnoCode
+	}
+	return ""
+}
+
+func (x *MNOWholesaleInvoice) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+func (x *MNOWholesaleInvoice) GetAmountMinor() int64 {
+	if x != nil {
+		return x.AmountMinor
+	}
+	return 0
+}
+
+func (x *MNOWholesaleInvoice) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+type PutMNOWholesaleInvoiceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MnoCode       string                 `protobuf:"bytes,1,opt,name=mno_code,json=mnoCode,proto3" json:"mno_code,omitempty"`
+	Period        string                 `protobuf:"bytes,2,opt,name=period,proto3" json:"period,omitempty"`
+	AmountMinor   int64                  `protobuf:"varint,3,opt,name=amount_minor,json=amountMinor,proto3" json:"amount_minor,omitempty"`
+	Source        string                 `protobuf:"bytes,4,opt,name=source,proto3" json:"source,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PutMNOWholesaleInvoiceRequest) Reset() {
+	*x = PutMNOWholesaleInvoiceRequest{}
+	mi := &file_billing_v1_billing_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutMNOWholesaleInvoiceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutMNOWholesaleInvoiceRequest) ProtoMessage() {}
+
+func (x *PutMNOWholesaleInvoiceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutMNOWholesaleInvoiceRequest.ProtoReflect.Descriptor instead.
+func (*PutMNOWholesaleInvoiceRequest) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *PutMNOWholesaleInvoiceRequest) GetMnoCode() string {
+	if x != nil {
+		return x.MnoCode
+	}
+	return ""
+}
+
+func (x *PutMNOWholesaleInvoiceRequest) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+func (x *PutMNOWholesaleInvoiceRequest) GetAmountMinor() int64 {
+	if x != nil {
+		return x.AmountMinor
+	}
+	return 0
+}
+
+func (x *PutMNOWholesaleInvoiceRequest) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+type PutMNOWholesaleInvoiceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Invoice       *MNOWholesaleInvoice   `protobuf:"bytes,1,opt,name=invoice,proto3" json:"invoice,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PutMNOWholesaleInvoiceResponse) Reset() {
+	*x = PutMNOWholesaleInvoiceResponse{}
+	mi := &file_billing_v1_billing_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutMNOWholesaleInvoiceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutMNOWholesaleInvoiceResponse) ProtoMessage() {}
+
+func (x *PutMNOWholesaleInvoiceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutMNOWholesaleInvoiceResponse.ProtoReflect.Descriptor instead.
+func (*PutMNOWholesaleInvoiceResponse) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *PutMNOWholesaleInvoiceResponse) GetInvoice() *MNOWholesaleInvoice {
+	if x != nil {
+		return x.Invoice
+	}
+	return nil
+}
+
+type ListMNOWholesaleInvoicesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Period        string                 `protobuf:"bytes,1,opt,name=period,proto3" json:"period,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMNOWholesaleInvoicesRequest) Reset() {
+	*x = ListMNOWholesaleInvoicesRequest{}
+	mi := &file_billing_v1_billing_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMNOWholesaleInvoicesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMNOWholesaleInvoicesRequest) ProtoMessage() {}
+
+func (x *ListMNOWholesaleInvoicesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMNOWholesaleInvoicesRequest.ProtoReflect.Descriptor instead.
+func (*ListMNOWholesaleInvoicesRequest) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ListMNOWholesaleInvoicesRequest) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+type ListMNOWholesaleInvoicesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Invoices      []*MNOWholesaleInvoice `protobuf:"bytes,1,rep,name=invoices,proto3" json:"invoices,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMNOWholesaleInvoicesResponse) Reset() {
+	*x = ListMNOWholesaleInvoicesResponse{}
+	mi := &file_billing_v1_billing_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMNOWholesaleInvoicesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMNOWholesaleInvoicesResponse) ProtoMessage() {}
+
+func (x *ListMNOWholesaleInvoicesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_billing_v1_billing_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMNOWholesaleInvoicesResponse.ProtoReflect.Descriptor instead.
+func (*ListMNOWholesaleInvoicesResponse) Descriptor() ([]byte, []int) {
+	return file_billing_v1_billing_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListMNOWholesaleInvoicesResponse) GetInvoices() []*MNOWholesaleInvoice {
+	if x != nil {
+		return x.Invoices
+	}
+	return nil
+}
+
 var File_billing_v1_billing_proto protoreflect.FileDescriptor
 
 const file_billing_v1_billing_proto_rawDesc = "" +
@@ -614,13 +1446,83 @@ const file_billing_v1_billing_proto_rawDesc = "" +
 	"\x06period\x18\x01 \x01(\tR\x06period\"@\n" +
 	"\x1dListAccountsForPeriodResponse\x12\x1f\n" +
 	"\vaccount_ids\x18\x01 \x03(\tR\n" +
-	"accountIds2\x8e\x03\n" +
+	"accountIds\"\xd9\x02\n" +
+	"\x13WholesaleSettlement\x12#\n" +
+	"\rsettlement_id\x18\x01 \x01(\tR\fsettlementId\x12$\n" +
+	"\x0emvna_tenant_id\x18\x02 \x01(\tR\fmvnaTenantId\x12$\n" +
+	"\x0emvno_tenant_id\x18\x03 \x01(\tR\fmvnoTenantId\x12\x19\n" +
+	"\bmno_code\x18\x04 \x01(\tR\amnoCode\x12\x16\n" +
+	"\x06period\x18\x05 \x01(\tR\x06period\x12\x1f\n" +
+	"\vtotal_units\x18\x06 \x01(\x03R\n" +
+	"totalUnits\x12%\n" +
+	"\x0ewholesale_rate\x18\a \x01(\tR\rwholesaleRate\x12!\n" +
+	"\famount_minor\x18\b \x01(\x03R\vamountMinor\x12\x14\n" +
+	"\x05state\x18\t \x01(\tR\x05state\x12\x1d\n" +
+	"\n" +
+	"line_count\x18\n" +
+	" \x01(\x03R\tlineCount\"\x8a\x01\n" +
+	"\x17WholesaleSettlementLine\x12\x17\n" +
+	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x02 \x01(\tR\taccountId\x12\x14\n" +
+	"\x05units\x18\x03 \x01(\x03R\x05units\x12!\n" +
+	"\famount_minor\x18\x04 \x01(\x03R\vamountMinor\"\xeb\x01\n" +
+	"\"GenerateWholesaleSettlementRequest\x12$\n" +
+	"\x0emvna_tenant_id\x18\x01 \x01(\tR\fmvnaTenantId\x12$\n" +
+	"\x0emvno_tenant_id\x18\x02 \x01(\tR\fmvnoTenantId\x12\x19\n" +
+	"\bmno_code\x18\x03 \x01(\tR\amnoCode\x12\x16\n" +
+	"\x06period\x18\x04 \x01(\tR\x06period\x12\x1f\n" +
+	"\vaccount_ids\x18\x05 \x03(\tR\n" +
+	"accountIds\x12%\n" +
+	"\x0ewholesale_rate\x18\x06 \x01(\tR\rwholesaleRate\"f\n" +
+	"#GenerateWholesaleSettlementResponse\x12?\n" +
+	"\n" +
+	"settlement\x18\x01 \x01(\v2\x1f.billing.v1.WholesaleSettlementR\n" +
+	"settlement\"D\n" +
+	"\x1dGetWholesaleSettlementRequest\x12#\n" +
+	"\rsettlement_id\x18\x01 \x01(\tR\fsettlementId\"\x9c\x01\n" +
+	"\x1eGetWholesaleSettlementResponse\x12?\n" +
+	"\n" +
+	"settlement\x18\x01 \x01(\v2\x1f.billing.v1.WholesaleSettlementR\n" +
+	"settlement\x129\n" +
+	"\x05lines\x18\x02 \x03(\v2#.billing.v1.WholesaleSettlementLineR\x05lines\"y\n" +
+	"\x0eWholesaleTotal\x12\x19\n" +
+	"\bmno_code\x18\x01 \x01(\tR\amnoCode\x12!\n" +
+	"\famount_minor\x18\x02 \x01(\x03R\vamountMinor\x12)\n" +
+	"\x10settlement_count\x18\x03 \x01(\x03R\x0fsettlementCount\"4\n" +
+	"\x1aListWholesaleTotalsRequest\x12\x16\n" +
+	"\x06period\x18\x01 \x01(\tR\x06period\"Q\n" +
+	"\x1bListWholesaleTotalsResponse\x122\n" +
+	"\x06totals\x18\x01 \x03(\v2\x1a.billing.v1.WholesaleTotalR\x06totals\"\xa2\x01\n" +
+	"\x13MNOWholesaleInvoice\x12\x1d\n" +
+	"\n" +
+	"invoice_id\x18\x01 \x01(\tR\tinvoiceId\x12\x19\n" +
+	"\bmno_code\x18\x02 \x01(\tR\amnoCode\x12\x16\n" +
+	"\x06period\x18\x03 \x01(\tR\x06period\x12!\n" +
+	"\famount_minor\x18\x04 \x01(\x03R\vamountMinor\x12\x16\n" +
+	"\x06source\x18\x05 \x01(\tR\x06source\"\x8d\x01\n" +
+	"\x1dPutMNOWholesaleInvoiceRequest\x12\x19\n" +
+	"\bmno_code\x18\x01 \x01(\tR\amnoCode\x12\x16\n" +
+	"\x06period\x18\x02 \x01(\tR\x06period\x12!\n" +
+	"\famount_minor\x18\x03 \x01(\x03R\vamountMinor\x12\x16\n" +
+	"\x06source\x18\x04 \x01(\tR\x06source\"[\n" +
+	"\x1ePutMNOWholesaleInvoiceResponse\x129\n" +
+	"\ainvoice\x18\x01 \x01(\v2\x1f.billing.v1.MNOWholesaleInvoiceR\ainvoice\"9\n" +
+	"\x1fListMNOWholesaleInvoicesRequest\x12\x16\n" +
+	"\x06period\x18\x01 \x01(\tR\x06period\"_\n" +
+	" ListMNOWholesaleInvoicesResponse\x12;\n" +
+	"\binvoices\x18\x01 \x03(\v2\x1f.billing.v1.MNOWholesaleInvoiceR\binvoices2\xcf\a\n" +
 	"\aBilling\x12K\n" +
 	"\n" +
 	"GetInvoice\x12\x1d.billing.v1.GetInvoiceRequest\x1a\x1e.billing.v1.GetInvoiceResponse\x12l\n" +
 	"\x15GetInvoicesByAccounts\x12(.billing.v1.GetInvoicesByAccountsRequest\x1a).billing.v1.GetInvoicesByAccountsResponse\x12Z\n" +
 	"\x0fGetPeriodLedger\x12\".billing.v1.GetPeriodLedgerRequest\x1a#.billing.v1.GetPeriodLedgerResponse\x12l\n" +
-	"\x15ListAccountsForPeriod\x12(.billing.v1.ListAccountsForPeriodRequest\x1a).billing.v1.ListAccountsForPeriodResponseB Z\x1eomnifoni/billing/gen/billingpbb\x06proto3"
+	"\x15ListAccountsForPeriod\x12(.billing.v1.ListAccountsForPeriodRequest\x1a).billing.v1.ListAccountsForPeriodResponse\x12~\n" +
+	"\x1bGenerateWholesaleSettlement\x12..billing.v1.GenerateWholesaleSettlementRequest\x1a/.billing.v1.GenerateWholesaleSettlementResponse\x12o\n" +
+	"\x16GetWholesaleSettlement\x12).billing.v1.GetWholesaleSettlementRequest\x1a*.billing.v1.GetWholesaleSettlementResponse\x12f\n" +
+	"\x13ListWholesaleTotals\x12&.billing.v1.ListWholesaleTotalsRequest\x1a'.billing.v1.ListWholesaleTotalsResponse\x12o\n" +
+	"\x16PutMNOWholesaleInvoice\x12).billing.v1.PutMNOWholesaleInvoiceRequest\x1a*.billing.v1.PutMNOWholesaleInvoiceResponse\x12u\n" +
+	"\x18ListMNOWholesaleInvoices\x12+.billing.v1.ListMNOWholesaleInvoicesRequest\x1a,.billing.v1.ListMNOWholesaleInvoicesResponseB Z\x1eomnifoni/billing/gen/billingpbb\x06proto3"
 
 var (
 	file_billing_v1_billing_proto_rawDescOnce sync.Once
@@ -634,35 +1536,65 @@ func file_billing_v1_billing_proto_rawDescGZIP() []byte {
 	return file_billing_v1_billing_proto_rawDescData
 }
 
-var file_billing_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_billing_v1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_billing_v1_billing_proto_goTypes = []any{
-	(*GetInvoiceRequest)(nil),             // 0: billing.v1.GetInvoiceRequest
-	(*GetInvoiceResponse)(nil),            // 1: billing.v1.GetInvoiceResponse
-	(*InvoiceLine)(nil),                   // 2: billing.v1.InvoiceLine
-	(*GetInvoicesByAccountsRequest)(nil),  // 3: billing.v1.GetInvoicesByAccountsRequest
-	(*GetInvoicesByAccountsResponse)(nil), // 4: billing.v1.GetInvoicesByAccountsResponse
-	(*AccountTotal)(nil),                  // 5: billing.v1.AccountTotal
-	(*GetPeriodLedgerRequest)(nil),        // 6: billing.v1.GetPeriodLedgerRequest
-	(*GetPeriodLedgerResponse)(nil),       // 7: billing.v1.GetPeriodLedgerResponse
-	(*ListAccountsForPeriodRequest)(nil),  // 8: billing.v1.ListAccountsForPeriodRequest
-	(*ListAccountsForPeriodResponse)(nil), // 9: billing.v1.ListAccountsForPeriodResponse
+	(*GetInvoiceRequest)(nil),                   // 0: billing.v1.GetInvoiceRequest
+	(*GetInvoiceResponse)(nil),                  // 1: billing.v1.GetInvoiceResponse
+	(*InvoiceLine)(nil),                         // 2: billing.v1.InvoiceLine
+	(*GetInvoicesByAccountsRequest)(nil),        // 3: billing.v1.GetInvoicesByAccountsRequest
+	(*GetInvoicesByAccountsResponse)(nil),       // 4: billing.v1.GetInvoicesByAccountsResponse
+	(*AccountTotal)(nil),                        // 5: billing.v1.AccountTotal
+	(*GetPeriodLedgerRequest)(nil),              // 6: billing.v1.GetPeriodLedgerRequest
+	(*GetPeriodLedgerResponse)(nil),             // 7: billing.v1.GetPeriodLedgerResponse
+	(*ListAccountsForPeriodRequest)(nil),        // 8: billing.v1.ListAccountsForPeriodRequest
+	(*ListAccountsForPeriodResponse)(nil),       // 9: billing.v1.ListAccountsForPeriodResponse
+	(*WholesaleSettlement)(nil),                 // 10: billing.v1.WholesaleSettlement
+	(*WholesaleSettlementLine)(nil),             // 11: billing.v1.WholesaleSettlementLine
+	(*GenerateWholesaleSettlementRequest)(nil),  // 12: billing.v1.GenerateWholesaleSettlementRequest
+	(*GenerateWholesaleSettlementResponse)(nil), // 13: billing.v1.GenerateWholesaleSettlementResponse
+	(*GetWholesaleSettlementRequest)(nil),       // 14: billing.v1.GetWholesaleSettlementRequest
+	(*GetWholesaleSettlementResponse)(nil),      // 15: billing.v1.GetWholesaleSettlementResponse
+	(*WholesaleTotal)(nil),                      // 16: billing.v1.WholesaleTotal
+	(*ListWholesaleTotalsRequest)(nil),          // 17: billing.v1.ListWholesaleTotalsRequest
+	(*ListWholesaleTotalsResponse)(nil),         // 18: billing.v1.ListWholesaleTotalsResponse
+	(*MNOWholesaleInvoice)(nil),                 // 19: billing.v1.MNOWholesaleInvoice
+	(*PutMNOWholesaleInvoiceRequest)(nil),       // 20: billing.v1.PutMNOWholesaleInvoiceRequest
+	(*PutMNOWholesaleInvoiceResponse)(nil),      // 21: billing.v1.PutMNOWholesaleInvoiceResponse
+	(*ListMNOWholesaleInvoicesRequest)(nil),     // 22: billing.v1.ListMNOWholesaleInvoicesRequest
+	(*ListMNOWholesaleInvoicesResponse)(nil),    // 23: billing.v1.ListMNOWholesaleInvoicesResponse
 }
 var file_billing_v1_billing_proto_depIdxs = []int32{
-	2, // 0: billing.v1.GetInvoiceResponse.lines:type_name -> billing.v1.InvoiceLine
-	5, // 1: billing.v1.GetInvoicesByAccountsResponse.totals:type_name -> billing.v1.AccountTotal
-	0, // 2: billing.v1.Billing.GetInvoice:input_type -> billing.v1.GetInvoiceRequest
-	3, // 3: billing.v1.Billing.GetInvoicesByAccounts:input_type -> billing.v1.GetInvoicesByAccountsRequest
-	6, // 4: billing.v1.Billing.GetPeriodLedger:input_type -> billing.v1.GetPeriodLedgerRequest
-	8, // 5: billing.v1.Billing.ListAccountsForPeriod:input_type -> billing.v1.ListAccountsForPeriodRequest
-	1, // 6: billing.v1.Billing.GetInvoice:output_type -> billing.v1.GetInvoiceResponse
-	4, // 7: billing.v1.Billing.GetInvoicesByAccounts:output_type -> billing.v1.GetInvoicesByAccountsResponse
-	7, // 8: billing.v1.Billing.GetPeriodLedger:output_type -> billing.v1.GetPeriodLedgerResponse
-	9, // 9: billing.v1.Billing.ListAccountsForPeriod:output_type -> billing.v1.ListAccountsForPeriodResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	2,  // 0: billing.v1.GetInvoiceResponse.lines:type_name -> billing.v1.InvoiceLine
+	5,  // 1: billing.v1.GetInvoicesByAccountsResponse.totals:type_name -> billing.v1.AccountTotal
+	10, // 2: billing.v1.GenerateWholesaleSettlementResponse.settlement:type_name -> billing.v1.WholesaleSettlement
+	10, // 3: billing.v1.GetWholesaleSettlementResponse.settlement:type_name -> billing.v1.WholesaleSettlement
+	11, // 4: billing.v1.GetWholesaleSettlementResponse.lines:type_name -> billing.v1.WholesaleSettlementLine
+	16, // 5: billing.v1.ListWholesaleTotalsResponse.totals:type_name -> billing.v1.WholesaleTotal
+	19, // 6: billing.v1.PutMNOWholesaleInvoiceResponse.invoice:type_name -> billing.v1.MNOWholesaleInvoice
+	19, // 7: billing.v1.ListMNOWholesaleInvoicesResponse.invoices:type_name -> billing.v1.MNOWholesaleInvoice
+	0,  // 8: billing.v1.Billing.GetInvoice:input_type -> billing.v1.GetInvoiceRequest
+	3,  // 9: billing.v1.Billing.GetInvoicesByAccounts:input_type -> billing.v1.GetInvoicesByAccountsRequest
+	6,  // 10: billing.v1.Billing.GetPeriodLedger:input_type -> billing.v1.GetPeriodLedgerRequest
+	8,  // 11: billing.v1.Billing.ListAccountsForPeriod:input_type -> billing.v1.ListAccountsForPeriodRequest
+	12, // 12: billing.v1.Billing.GenerateWholesaleSettlement:input_type -> billing.v1.GenerateWholesaleSettlementRequest
+	14, // 13: billing.v1.Billing.GetWholesaleSettlement:input_type -> billing.v1.GetWholesaleSettlementRequest
+	17, // 14: billing.v1.Billing.ListWholesaleTotals:input_type -> billing.v1.ListWholesaleTotalsRequest
+	20, // 15: billing.v1.Billing.PutMNOWholesaleInvoice:input_type -> billing.v1.PutMNOWholesaleInvoiceRequest
+	22, // 16: billing.v1.Billing.ListMNOWholesaleInvoices:input_type -> billing.v1.ListMNOWholesaleInvoicesRequest
+	1,  // 17: billing.v1.Billing.GetInvoice:output_type -> billing.v1.GetInvoiceResponse
+	4,  // 18: billing.v1.Billing.GetInvoicesByAccounts:output_type -> billing.v1.GetInvoicesByAccountsResponse
+	7,  // 19: billing.v1.Billing.GetPeriodLedger:output_type -> billing.v1.GetPeriodLedgerResponse
+	9,  // 20: billing.v1.Billing.ListAccountsForPeriod:output_type -> billing.v1.ListAccountsForPeriodResponse
+	13, // 21: billing.v1.Billing.GenerateWholesaleSettlement:output_type -> billing.v1.GenerateWholesaleSettlementResponse
+	15, // 22: billing.v1.Billing.GetWholesaleSettlement:output_type -> billing.v1.GetWholesaleSettlementResponse
+	18, // 23: billing.v1.Billing.ListWholesaleTotals:output_type -> billing.v1.ListWholesaleTotalsResponse
+	21, // 24: billing.v1.Billing.PutMNOWholesaleInvoice:output_type -> billing.v1.PutMNOWholesaleInvoiceResponse
+	23, // 25: billing.v1.Billing.ListMNOWholesaleInvoices:output_type -> billing.v1.ListMNOWholesaleInvoicesResponse
+	17, // [17:26] is the sub-list for method output_type
+	8,  // [8:17] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_billing_v1_billing_proto_init() }
@@ -676,7 +1608,7 @@ func file_billing_v1_billing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_billing_v1_billing_proto_rawDesc), len(file_billing_v1_billing_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -21,6 +21,17 @@ service Billing {
   // ListAccountsForPeriod returns the distinct account ids that have invoice
   // lines in one period.
   rpc ListAccountsForPeriod(ListAccountsForPeriodRequest) returns (ListAccountsForPeriodResponse);
+  // GenerateWholesaleSettlement rebuilds one MVNA-to-MVNO settlement from the
+  // retail invoice lines of the given accounts at the wholesale rate.
+  rpc GenerateWholesaleSettlement(GenerateWholesaleSettlementRequest) returns (GenerateWholesaleSettlementResponse);
+  // GetWholesaleSettlement returns one settlement with its lines.
+  rpc GetWholesaleSettlement(GetWholesaleSettlementRequest) returns (GetWholesaleSettlementResponse);
+  // ListWholesaleTotals returns per-MNO settlement totals for a period.
+  rpc ListWholesaleTotals(ListWholesaleTotalsRequest) returns (ListWholesaleTotalsResponse);
+  // PutMNOWholesaleInvoice records the host MNO's wholesale invoice summary.
+  rpc PutMNOWholesaleInvoice(PutMNOWholesaleInvoiceRequest) returns (PutMNOWholesaleInvoiceResponse);
+  // ListMNOWholesaleInvoices returns the recorded MNO summaries for a period.
+  rpc ListMNOWholesaleInvoices(ListMNOWholesaleInvoicesRequest) returns (ListMNOWholesaleInvoicesResponse);
 }
 
 message GetInvoiceRequest {
@@ -74,4 +85,87 @@ message ListAccountsForPeriodRequest {
 
 message ListAccountsForPeriodResponse {
   repeated string account_ids = 1;
+}
+
+message WholesaleSettlement {
+  string settlement_id = 1;
+  string mvna_tenant_id = 2;
+  string mvno_tenant_id = 3;
+  string mno_code = 4;
+  string period = 5;
+  int64 total_units = 6;
+  string wholesale_rate = 7; // decimal minor units per unit
+  int64 amount_minor = 8;
+  string state = 9; // open | finalized
+  int64 line_count = 10;
+}
+
+message WholesaleSettlementLine {
+  string call_id = 1;
+  string account_id = 2;
+  int64 units = 3;
+  int64 amount_minor = 4;
+}
+
+message GenerateWholesaleSettlementRequest {
+  string mvna_tenant_id = 1;
+  string mvno_tenant_id = 2;
+  string mno_code = 3;
+  string period = 4;
+  repeated string account_ids = 5; // the MVNO's accounts to settle
+  string wholesale_rate = 6;      // decimal minor units per unit
+}
+
+message GenerateWholesaleSettlementResponse {
+  WholesaleSettlement settlement = 1;
+}
+
+message GetWholesaleSettlementRequest {
+  string settlement_id = 1;
+}
+
+message GetWholesaleSettlementResponse {
+  WholesaleSettlement settlement = 1;
+  repeated WholesaleSettlementLine lines = 2;
+}
+
+message WholesaleTotal {
+  string mno_code = 1;
+  int64 amount_minor = 2;
+  int64 settlement_count = 3;
+}
+
+message ListWholesaleTotalsRequest {
+  string period = 1;
+}
+
+message ListWholesaleTotalsResponse {
+  repeated WholesaleTotal totals = 1;
+}
+
+message MNOWholesaleInvoice {
+  string invoice_id = 1;
+  string mno_code = 2;
+  string period = 3;
+  int64 amount_minor = 4;
+  string source = 5;
+}
+
+message PutMNOWholesaleInvoiceRequest {
+  string mno_code = 1;
+  string period = 2;
+  int64 amount_minor = 3;
+  string source = 4;
+}
+
+message PutMNOWholesaleInvoiceResponse {
+  MNOWholesaleInvoice invoice = 1;
+}
+
+message ListMNOWholesaleInvoicesRequest {
+  string period = 1;
+}
+
+message ListMNOWholesaleInvoicesResponse {
+  repeated MNOWholesaleInvoice invoices = 1;
 }

@@ -81,6 +81,14 @@ func (s *Server) reconcilePeriodData(ctx context.Context, period string) (*pb.Re
 	if err != nil {
 		return nil, err
 	}
+	wholesaleInternal, err := s.billing.WholesaleTotals(ctx, period)
+	if err != nil {
+		return nil, err
+	}
+	mnoInvoices, err := s.billing.MNOInvoices(ctx, period)
+	if err != nil {
+		return nil, err
+	}
 
 	var invoiceCount, invoiceSum int64
 	for _, c := range invoiceCounts {
@@ -106,5 +114,6 @@ func (s *Server) reconcilePeriodData(ctx context.Context, period string) (*pb.Re
 	return &pb.ReconcilePeriodResponse{
 		LedgerVsInvoices: CompareLedger(period, ledgerCount, ledgerSum, invoiceCount, invoiceSum),
 		Accounts:         accounts,
+		Wholesale:        CompareWholesale(period, wholesaleInternal, mnoInvoices),
 	}, nil
 }

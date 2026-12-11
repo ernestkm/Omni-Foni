@@ -193,6 +193,15 @@ retail from wholesale prices and add network-zone and peak/off-peak dimensions.
 Mobile xDRs (voice, SMS, data with MSISDN/IMSI/ICCID, byte counts, APN, cell
 id) are validated and deduplicated in mediation on the carrier event id.
 
+**Wholesale (MVNA/MVNE/MVNO).** Tenants are classified `mvna`, `mvne` or
+`mvno`. An MVNA records per-MNO, per-period *commitments* (the pooled capacity it
+buys) and *allocations* of that pool to MVNO tenants with a tier and wholesale
+rate; allocations can never exceed the pool. Billing turns an MVNO's retail
+usage into a wholesale settlement statement at that rate, and records the host
+MNO's own invoice summary. The reconciliation sweep compares the two per MNO and
+publishes a drift event on any difference, so an MNO bill that disagrees with
+our rated usage is visible rather than silently absorbed.
+
 SIP endpoint credentials are managed by identity: `POST /sip-subscribers`
 (admin) takes `account_id`, `username`, `domain`, `password` and optional
 `enabled`; `GET /sip-subscribers` lists them, `PATCH /sip-subscribers/{id}`

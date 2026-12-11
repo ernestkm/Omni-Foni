@@ -21,7 +21,8 @@
         "configuration_catalogue_routing",
         "itil_service_operations",
         "legal_hold_record",
-        "mno_gateway_operations"
+        "mno_gateway_operations",
+        "wholesale_settlement"
       ]
     },
     {
@@ -44,7 +45,8 @@
         "configuration_catalogue_routing",
         "itil_service_operations",
         "legal_hold_record",
-        "mno_gateway_operations"
+        "mno_gateway_operations",
+        "wholesale_settlement"
       ]
     },
     {
@@ -102,7 +104,8 @@
         "configuration_catalogue_routing",
         "itil_service_operations",
         "legal_hold_record",
-        "mno_gateway_operations"
+        "mno_gateway_operations",
+        "wholesale_settlement"
       ]
     },
     {
@@ -158,7 +161,8 @@
         "configuration_catalogue_routing",
         "itil_service_operations",
         "legal_hold_record",
-        "mno_gateway_operations"
+        "mno_gateway_operations",
+        "wholesale_settlement"
       ]
     },
     {
@@ -627,7 +631,7 @@
     },
     {
       "id": "identity",
-      "purpose": "Authenticate operators and authorise tenant-scoped access to SID parties, billing accounts and charging accounts. It also holds RICA subscriber verifications: the ID/passport number is masked and hashed, never stored in plaintext.",
+      "purpose": "Authenticate operators and authorise tenant-scoped access to SID parties, billing accounts and charging accounts. It also holds RICA subscriber verifications: the ID/passport number is masked and hashed, never stored in plaintext. It also tracks MVNA wholesale commitments and their allocations to MVNO tenants.",
       "lawful_basis": "POPIA s11(1)(b) contract performance and s11(1)(f) legitimate interest",
       "personal_data": [
         {
@@ -759,6 +763,31 @@
           "field": "retention_class",
           "classification": "identifier",
           "purpose": "Tie each RICA record to its POPIA retention class."
+        },
+        {
+          "field": "tenant_class",
+          "classification": "identifier",
+          "purpose": "Classify a tenant as MVNA, MVNE or MVNO."
+        },
+        {
+          "field": "committed_minor",
+          "classification": "financial",
+          "purpose": "Record the pooled MNO capacity bought for a period."
+        },
+        {
+          "field": "allocated_minor",
+          "classification": "financial",
+          "purpose": "Record the pool capacity assigned to one MVNO tenant."
+        },
+        {
+          "field": "tier",
+          "classification": "financial",
+          "purpose": "Select the tiered wholesale price of an MVNO allocation."
+        },
+        {
+          "field": "wholesale_rate_per_unit",
+          "classification": "financial",
+          "purpose": "Price wholesale units for an MVNO allocation."
         }
       ],
       "storage": [
@@ -962,6 +991,37 @@
             "reason",
             "actor"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "wholesale_commitments",
+          "columns": [
+            "commitment_id",
+            "tenant_id",
+            "mno_code",
+            "period",
+            "committed_minor",
+            "currency",
+            "created_by",
+            "idempotency_key",
+            "request_hash"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "identity",
+          "table": "wholesale_allocations",
+          "columns": [
+            "allocation_id",
+            "commitment_id",
+            "mvno_tenant_id",
+            "allocated_minor",
+            "tier",
+            "wholesale_rate_per_unit",
+            "idempotency_key",
+            "request_hash"
+          ]
         }
       ],
       "retention": {
@@ -984,7 +1044,9 @@
           "services/identity/migrations/0010_password_resets.sql",
           "services/identity/reset.go",
           "services/identity/migrations/0012_rica_verifications.sql",
-          "services/identity/rica.go"
+          "services/identity/rica.go",
+          "services/identity/migrations/0013_mvna_wholesale.sql",
+          "services/identity/wholesale.go"
         ],
         "counsel_required": true,
         "assumption": "Closure criteria and post-closure retention need counsel validation."
@@ -2531,6 +2593,110 @@
         ],
         "counsel_required": true,
         "assumption": "Carrier usage records are traffic data; the retention period under RICA needs counsel validation."
+      },
+      "enforcement_status": "documented_target"
+    },
+    {
+      "id": "wholesale_settlement",
+      "purpose": "Generate MVNA-to-MVNO wholesale settlement statements from retail usage and hold the host MNO's wholesale invoice summaries for reconciliation.",
+      "lawful_basis": "POPIA s11(1)(b) contract performance and s11(1)(f) legitimate interest",
+      "personal_data": [
+        {
+          "field": "mvna_tenant_id",
+          "classification": "identifier",
+          "purpose": "Identify the wholesale tenant issuing the statement."
+        },
+        {
+          "field": "mvno_tenant_id",
+          "classification": "identifier",
+          "purpose": "Identify the MVNO being settled."
+        },
+        {
+          "field": "mno_code",
+          "classification": "network",
+          "purpose": "Attribute settlements and invoices to a host MNO."
+        },
+        {
+          "field": "account_id",
+          "classification": "identifier",
+          "purpose": "Attribute settlement lines to the subscriber account."
+        },
+        {
+          "field": "call_id",
+          "classification": "identifier",
+          "purpose": "Tie a settlement line to one rated CDR."
+        },
+        {
+          "field": "units",
+          "classification": "network",
+          "purpose": "Meter the settled usage."
+        },
+        {
+          "field": "wholesale_rate",
+          "classification": "financial",
+          "purpose": "Price settled units at the wholesale rate."
+        },
+        {
+          "field": "amount_minor",
+          "classification": "financial",
+          "purpose": "Record the settled and invoiced money in minor units."
+        },
+        {
+          "field": "period",
+          "classification": "identifier",
+          "purpose": "Scope a statement to its YYYY-MM settlement period."
+        }
+      ],
+      "storage": [
+        {
+          "system": "postgres",
+          "database": "billing",
+          "table": "wholesale_settlements",
+          "columns": [
+            "settlement_id",
+            "mvna_tenant_id",
+            "mvno_tenant_id",
+            "mno_code",
+            "period",
+            "total_units",
+            "wholesale_rate",
+            "amount_minor",
+            "state"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "billing",
+          "table": "wholesale_settlement_lines",
+          "columns": [
+            "settlement_id",
+            "call_id",
+            "account_id",
+            "units",
+            "amount_minor"
+          ]
+        },
+        {
+          "system": "postgres",
+          "database": "billing",
+          "table": "mno_wholesale_invoices",
+          "columns": [
+            "invoice_id",
+            "mno_code",
+            "period",
+            "amount_minor",
+            "source"
+          ]
+        }
+      ],
+      "retention": {
+        "kind": "until_deleted",
+        "evidence": [
+          "services/billing/migrations/0004_wholesale_settlements.sql",
+          "services/billing/wholesale.go"
+        ],
+        "counsel_required": true,
+        "assumption": "Wholesale settlement retention is a commercial record; counsel must confirm the period."
       },
       "enforcement_status": "documented_target"
     }

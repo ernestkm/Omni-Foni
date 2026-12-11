@@ -173,6 +173,7 @@ type ReconcilePeriodResponse struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	LedgerVsInvoices *LedgerComparison      `protobuf:"bytes,1,opt,name=ledger_vs_invoices,json=ledgerVsInvoices,proto3" json:"ledger_vs_invoices,omitempty"`
 	Accounts         []*PaymentComparison   `protobuf:"bytes,2,rep,name=accounts,proto3" json:"accounts,omitempty"`
+	Wholesale        []*WholesaleComparison `protobuf:"bytes,3,rep,name=wholesale,proto3" json:"wholesale,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -221,6 +222,99 @@ func (x *ReconcilePeriodResponse) GetAccounts() []*PaymentComparison {
 	return nil
 }
 
+func (x *ReconcilePeriodResponse) GetWholesale() []*WholesaleComparison {
+	if x != nil {
+		return x.Wholesale
+	}
+	return nil
+}
+
+// WholesaleComparison is per host MNO: our MVNA settlements against the
+// wholesale invoice the MNO actually issued for the period.
+type WholesaleComparison struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MnoCode       string                 `protobuf:"bytes,1,opt,name=mno_code,json=mnoCode,proto3" json:"mno_code,omitempty"`
+	Period        string                 `protobuf:"bytes,2,opt,name=period,proto3" json:"period,omitempty"`
+	InternalMinor int64                  `protobuf:"varint,3,opt,name=internal_minor,json=internalMinor,proto3" json:"internal_minor,omitempty"`
+	InvoicedMinor int64                  `protobuf:"varint,4,opt,name=invoiced_minor,json=invoicedMinor,proto3" json:"invoiced_minor,omitempty"`
+	DeltaMinor    int64                  `protobuf:"varint,5,opt,name=delta_minor,json=deltaMinor,proto3" json:"delta_minor,omitempty"` // internal - invoiced
+	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`                            // ok | drift | missing_invoice
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WholesaleComparison) Reset() {
+	*x = WholesaleComparison{}
+	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WholesaleComparison) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WholesaleComparison) ProtoMessage() {}
+
+func (x *WholesaleComparison) ProtoReflect() protoreflect.Message {
+	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WholesaleComparison.ProtoReflect.Descriptor instead.
+func (*WholesaleComparison) Descriptor() ([]byte, []int) {
+	return file_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *WholesaleComparison) GetMnoCode() string {
+	if x != nil {
+		return x.MnoCode
+	}
+	return ""
+}
+
+func (x *WholesaleComparison) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+func (x *WholesaleComparison) GetInternalMinor() int64 {
+	if x != nil {
+		return x.InternalMinor
+	}
+	return 0
+}
+
+func (x *WholesaleComparison) GetInvoicedMinor() int64 {
+	if x != nil {
+		return x.InvoicedMinor
+	}
+	return 0
+}
+
+func (x *WholesaleComparison) GetDeltaMinor() int64 {
+	if x != nil {
+		return x.DeltaMinor
+	}
+	return 0
+}
+
+func (x *WholesaleComparison) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
 // LedgerComparison is period-wide: the billing ingest ledger (expected)
 // against SUM/COUNT of invoice_lines (actual).
 type LedgerComparison struct {
@@ -237,7 +331,7 @@ type LedgerComparison struct {
 
 func (x *LedgerComparison) Reset() {
 	*x = LedgerComparison{}
-	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[4]
+	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -249,7 +343,7 @@ func (x *LedgerComparison) String() string {
 func (*LedgerComparison) ProtoMessage() {}
 
 func (x *LedgerComparison) ProtoReflect() protoreflect.Message {
-	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[4]
+	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -262,7 +356,7 @@ func (x *LedgerComparison) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LedgerComparison.ProtoReflect.Descriptor instead.
 func (*LedgerComparison) Descriptor() ([]byte, []int) {
-	return file_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{4}
+	return file_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *LedgerComparison) GetPeriod() string {
@@ -324,7 +418,7 @@ type PaymentComparison struct {
 
 func (x *PaymentComparison) Reset() {
 	*x = PaymentComparison{}
-	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[5]
+	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -336,7 +430,7 @@ func (x *PaymentComparison) String() string {
 func (*PaymentComparison) ProtoMessage() {}
 
 func (x *PaymentComparison) ProtoReflect() protoreflect.Message {
-	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[5]
+	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -349,7 +443,7 @@ func (x *PaymentComparison) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaymentComparison.ProtoReflect.Descriptor instead.
 func (*PaymentComparison) Descriptor() ([]byte, []int) {
-	return file_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{5}
+	return file_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *PaymentComparison) GetAccountId() string {
@@ -413,7 +507,7 @@ type DriftEvent struct {
 
 func (x *DriftEvent) Reset() {
 	*x = DriftEvent{}
-	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[6]
+	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -425,7 +519,7 @@ func (x *DriftEvent) String() string {
 func (*DriftEvent) ProtoMessage() {}
 
 func (x *DriftEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[6]
+	mi := &file_reconciliation_v1_reconciliation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -438,7 +532,7 @@ func (x *DriftEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriftEvent.ProtoReflect.Descriptor instead.
 func (*DriftEvent) Descriptor() ([]byte, []int) {
-	return file_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{6}
+	return file_reconciliation_v1_reconciliation_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DriftEvent) GetPeriod() string {
@@ -517,10 +611,19 @@ const file_reconciliation_v1_reconciliation_proto_rawDesc = "" +
 	"\x12ledger_vs_invoices\x18\x01 \x01(\v2#.reconciliation.v1.LedgerComparisonR\x10ledgerVsInvoices\x12V\n" +
 	"\x14payments_vs_invoices\x18\x02 \x01(\v2$.reconciliation.v1.PaymentComparisonR\x12paymentsVsInvoices\"0\n" +
 	"\x16ReconcilePeriodRequest\x12\x16\n" +
-	"\x06period\x18\x01 \x01(\tR\x06period\"\xae\x01\n" +
+	"\x06period\x18\x01 \x01(\tR\x06period\"\xf4\x01\n" +
 	"\x17ReconcilePeriodResponse\x12Q\n" +
 	"\x12ledger_vs_invoices\x18\x01 \x01(\v2#.reconciliation.v1.LedgerComparisonR\x10ledgerVsInvoices\x12@\n" +
-	"\baccounts\x18\x02 \x03(\v2$.reconciliation.v1.PaymentComparisonR\baccounts\"\xf0\x01\n" +
+	"\baccounts\x18\x02 \x03(\v2$.reconciliation.v1.PaymentComparisonR\baccounts\x12D\n" +
+	"\twholesale\x18\x03 \x03(\v2&.reconciliation.v1.WholesaleComparisonR\twholesale\"\xcf\x01\n" +
+	"\x13WholesaleComparison\x12\x19\n" +
+	"\bmno_code\x18\x01 \x01(\tR\amnoCode\x12\x16\n" +
+	"\x06period\x18\x02 \x01(\tR\x06period\x12%\n" +
+	"\x0einternal_minor\x18\x03 \x01(\x03R\rinternalMinor\x12%\n" +
+	"\x0einvoiced_minor\x18\x04 \x01(\x03R\rinvoicedMinor\x12\x1f\n" +
+	"\vdelta_minor\x18\x05 \x01(\x03R\n" +
+	"deltaMinor\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\"\xf0\x01\n" +
 	"\x10LedgerComparison\x12\x16\n" +
 	"\x06period\x18\x01 \x01(\tR\x06period\x12%\n" +
 	"\x0eexpected_count\x18\x02 \x01(\x03R\rexpectedCount\x12!\n" +
@@ -566,30 +669,32 @@ func file_reconciliation_v1_reconciliation_proto_rawDescGZIP() []byte {
 	return file_reconciliation_v1_reconciliation_proto_rawDescData
 }
 
-var file_reconciliation_v1_reconciliation_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_reconciliation_v1_reconciliation_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_reconciliation_v1_reconciliation_proto_goTypes = []any{
 	(*ReconcileAccountRequest)(nil),  // 0: reconciliation.v1.ReconcileAccountRequest
 	(*ReconcileAccountResponse)(nil), // 1: reconciliation.v1.ReconcileAccountResponse
 	(*ReconcilePeriodRequest)(nil),   // 2: reconciliation.v1.ReconcilePeriodRequest
 	(*ReconcilePeriodResponse)(nil),  // 3: reconciliation.v1.ReconcilePeriodResponse
-	(*LedgerComparison)(nil),         // 4: reconciliation.v1.LedgerComparison
-	(*PaymentComparison)(nil),        // 5: reconciliation.v1.PaymentComparison
-	(*DriftEvent)(nil),               // 6: reconciliation.v1.DriftEvent
+	(*WholesaleComparison)(nil),      // 4: reconciliation.v1.WholesaleComparison
+	(*LedgerComparison)(nil),         // 5: reconciliation.v1.LedgerComparison
+	(*PaymentComparison)(nil),        // 6: reconciliation.v1.PaymentComparison
+	(*DriftEvent)(nil),               // 7: reconciliation.v1.DriftEvent
 }
 var file_reconciliation_v1_reconciliation_proto_depIdxs = []int32{
-	4, // 0: reconciliation.v1.ReconcileAccountResponse.ledger_vs_invoices:type_name -> reconciliation.v1.LedgerComparison
-	5, // 1: reconciliation.v1.ReconcileAccountResponse.payments_vs_invoices:type_name -> reconciliation.v1.PaymentComparison
-	4, // 2: reconciliation.v1.ReconcilePeriodResponse.ledger_vs_invoices:type_name -> reconciliation.v1.LedgerComparison
-	5, // 3: reconciliation.v1.ReconcilePeriodResponse.accounts:type_name -> reconciliation.v1.PaymentComparison
-	0, // 4: reconciliation.v1.Reconciliation.ReconcileAccount:input_type -> reconciliation.v1.ReconcileAccountRequest
-	2, // 5: reconciliation.v1.Reconciliation.ReconcilePeriod:input_type -> reconciliation.v1.ReconcilePeriodRequest
-	1, // 6: reconciliation.v1.Reconciliation.ReconcileAccount:output_type -> reconciliation.v1.ReconcileAccountResponse
-	3, // 7: reconciliation.v1.Reconciliation.ReconcilePeriod:output_type -> reconciliation.v1.ReconcilePeriodResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	5, // 0: reconciliation.v1.ReconcileAccountResponse.ledger_vs_invoices:type_name -> reconciliation.v1.LedgerComparison
+	6, // 1: reconciliation.v1.ReconcileAccountResponse.payments_vs_invoices:type_name -> reconciliation.v1.PaymentComparison
+	5, // 2: reconciliation.v1.ReconcilePeriodResponse.ledger_vs_invoices:type_name -> reconciliation.v1.LedgerComparison
+	6, // 3: reconciliation.v1.ReconcilePeriodResponse.accounts:type_name -> reconciliation.v1.PaymentComparison
+	4, // 4: reconciliation.v1.ReconcilePeriodResponse.wholesale:type_name -> reconciliation.v1.WholesaleComparison
+	0, // 5: reconciliation.v1.Reconciliation.ReconcileAccount:input_type -> reconciliation.v1.ReconcileAccountRequest
+	2, // 6: reconciliation.v1.Reconciliation.ReconcilePeriod:input_type -> reconciliation.v1.ReconcilePeriodRequest
+	1, // 7: reconciliation.v1.Reconciliation.ReconcileAccount:output_type -> reconciliation.v1.ReconcileAccountResponse
+	3, // 8: reconciliation.v1.Reconciliation.ReconcilePeriod:output_type -> reconciliation.v1.ReconcilePeriodResponse
+	7, // [7:9] is the sub-list for method output_type
+	5, // [5:7] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_reconciliation_v1_reconciliation_proto_init() }
@@ -603,7 +708,7 @@ func file_reconciliation_v1_reconciliation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_reconciliation_v1_reconciliation_proto_rawDesc), len(file_reconciliation_v1_reconciliation_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

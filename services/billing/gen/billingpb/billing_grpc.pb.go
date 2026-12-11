@@ -19,10 +19,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Billing_GetInvoice_FullMethodName            = "/billing.v1.Billing/GetInvoice"
-	Billing_GetInvoicesByAccounts_FullMethodName = "/billing.v1.Billing/GetInvoicesByAccounts"
-	Billing_GetPeriodLedger_FullMethodName       = "/billing.v1.Billing/GetPeriodLedger"
-	Billing_ListAccountsForPeriod_FullMethodName = "/billing.v1.Billing/ListAccountsForPeriod"
+	Billing_GetInvoice_FullMethodName                  = "/billing.v1.Billing/GetInvoice"
+	Billing_GetInvoicesByAccounts_FullMethodName       = "/billing.v1.Billing/GetInvoicesByAccounts"
+	Billing_GetPeriodLedger_FullMethodName             = "/billing.v1.Billing/GetPeriodLedger"
+	Billing_ListAccountsForPeriod_FullMethodName       = "/billing.v1.Billing/ListAccountsForPeriod"
+	Billing_GenerateWholesaleSettlement_FullMethodName = "/billing.v1.Billing/GenerateWholesaleSettlement"
+	Billing_GetWholesaleSettlement_FullMethodName      = "/billing.v1.Billing/GetWholesaleSettlement"
+	Billing_ListWholesaleTotals_FullMethodName         = "/billing.v1.Billing/ListWholesaleTotals"
+	Billing_PutMNOWholesaleInvoice_FullMethodName      = "/billing.v1.Billing/PutMNOWholesaleInvoice"
+	Billing_ListMNOWholesaleInvoices_FullMethodName    = "/billing.v1.Billing/ListMNOWholesaleInvoices"
 )
 
 // BillingClient is the client API for Billing service.
@@ -46,6 +51,17 @@ type BillingClient interface {
 	// ListAccountsForPeriod returns the distinct account ids that have invoice
 	// lines in one period.
 	ListAccountsForPeriod(ctx context.Context, in *ListAccountsForPeriodRequest, opts ...grpc.CallOption) (*ListAccountsForPeriodResponse, error)
+	// GenerateWholesaleSettlement rebuilds one MVNA-to-MVNO settlement from the
+	// retail invoice lines of the given accounts at the wholesale rate.
+	GenerateWholesaleSettlement(ctx context.Context, in *GenerateWholesaleSettlementRequest, opts ...grpc.CallOption) (*GenerateWholesaleSettlementResponse, error)
+	// GetWholesaleSettlement returns one settlement with its lines.
+	GetWholesaleSettlement(ctx context.Context, in *GetWholesaleSettlementRequest, opts ...grpc.CallOption) (*GetWholesaleSettlementResponse, error)
+	// ListWholesaleTotals returns per-MNO settlement totals for a period.
+	ListWholesaleTotals(ctx context.Context, in *ListWholesaleTotalsRequest, opts ...grpc.CallOption) (*ListWholesaleTotalsResponse, error)
+	// PutMNOWholesaleInvoice records the host MNO's wholesale invoice summary.
+	PutMNOWholesaleInvoice(ctx context.Context, in *PutMNOWholesaleInvoiceRequest, opts ...grpc.CallOption) (*PutMNOWholesaleInvoiceResponse, error)
+	// ListMNOWholesaleInvoices returns the recorded MNO summaries for a period.
+	ListMNOWholesaleInvoices(ctx context.Context, in *ListMNOWholesaleInvoicesRequest, opts ...grpc.CallOption) (*ListMNOWholesaleInvoicesResponse, error)
 }
 
 type billingClient struct {
@@ -96,6 +112,56 @@ func (c *billingClient) ListAccountsForPeriod(ctx context.Context, in *ListAccou
 	return out, nil
 }
 
+func (c *billingClient) GenerateWholesaleSettlement(ctx context.Context, in *GenerateWholesaleSettlementRequest, opts ...grpc.CallOption) (*GenerateWholesaleSettlementResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GenerateWholesaleSettlementResponse)
+	err := c.cc.Invoke(ctx, Billing_GenerateWholesaleSettlement_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *billingClient) GetWholesaleSettlement(ctx context.Context, in *GetWholesaleSettlementRequest, opts ...grpc.CallOption) (*GetWholesaleSettlementResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetWholesaleSettlementResponse)
+	err := c.cc.Invoke(ctx, Billing_GetWholesaleSettlement_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *billingClient) ListWholesaleTotals(ctx context.Context, in *ListWholesaleTotalsRequest, opts ...grpc.CallOption) (*ListWholesaleTotalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListWholesaleTotalsResponse)
+	err := c.cc.Invoke(ctx, Billing_ListWholesaleTotals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *billingClient) PutMNOWholesaleInvoice(ctx context.Context, in *PutMNOWholesaleInvoiceRequest, opts ...grpc.CallOption) (*PutMNOWholesaleInvoiceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PutMNOWholesaleInvoiceResponse)
+	err := c.cc.Invoke(ctx, Billing_PutMNOWholesaleInvoice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *billingClient) ListMNOWholesaleInvoices(ctx context.Context, in *ListMNOWholesaleInvoicesRequest, opts ...grpc.CallOption) (*ListMNOWholesaleInvoicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMNOWholesaleInvoicesResponse)
+	err := c.cc.Invoke(ctx, Billing_ListMNOWholesaleInvoices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BillingServer is the server API for Billing service.
 // All implementations must embed UnimplementedBillingServer
 // for forward compatibility.
@@ -117,6 +183,17 @@ type BillingServer interface {
 	// ListAccountsForPeriod returns the distinct account ids that have invoice
 	// lines in one period.
 	ListAccountsForPeriod(context.Context, *ListAccountsForPeriodRequest) (*ListAccountsForPeriodResponse, error)
+	// GenerateWholesaleSettlement rebuilds one MVNA-to-MVNO settlement from the
+	// retail invoice lines of the given accounts at the wholesale rate.
+	GenerateWholesaleSettlement(context.Context, *GenerateWholesaleSettlementRequest) (*GenerateWholesaleSettlementResponse, error)
+	// GetWholesaleSettlement returns one settlement with its lines.
+	GetWholesaleSettlement(context.Context, *GetWholesaleSettlementRequest) (*GetWholesaleSettlementResponse, error)
+	// ListWholesaleTotals returns per-MNO settlement totals for a period.
+	ListWholesaleTotals(context.Context, *ListWholesaleTotalsRequest) (*ListWholesaleTotalsResponse, error)
+	// PutMNOWholesaleInvoice records the host MNO's wholesale invoice summary.
+	PutMNOWholesaleInvoice(context.Context, *PutMNOWholesaleInvoiceRequest) (*PutMNOWholesaleInvoiceResponse, error)
+	// ListMNOWholesaleInvoices returns the recorded MNO summaries for a period.
+	ListMNOWholesaleInvoices(context.Context, *ListMNOWholesaleInvoicesRequest) (*ListMNOWholesaleInvoicesResponse, error)
 	mustEmbedUnimplementedBillingServer()
 }
 
@@ -138,6 +215,21 @@ func (UnimplementedBillingServer) GetPeriodLedger(context.Context, *GetPeriodLed
 }
 func (UnimplementedBillingServer) ListAccountsForPeriod(context.Context, *ListAccountsForPeriodRequest) (*ListAccountsForPeriodResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListAccountsForPeriod not implemented")
+}
+func (UnimplementedBillingServer) GenerateWholesaleSettlement(context.Context, *GenerateWholesaleSettlementRequest) (*GenerateWholesaleSettlementResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GenerateWholesaleSettlement not implemented")
+}
+func (UnimplementedBillingServer) GetWholesaleSettlement(context.Context, *GetWholesaleSettlementRequest) (*GetWholesaleSettlementResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWholesaleSettlement not implemented")
+}
+func (UnimplementedBillingServer) ListWholesaleTotals(context.Context, *ListWholesaleTotalsRequest) (*ListWholesaleTotalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListWholesaleTotals not implemented")
+}
+func (UnimplementedBillingServer) PutMNOWholesaleInvoice(context.Context, *PutMNOWholesaleInvoiceRequest) (*PutMNOWholesaleInvoiceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PutMNOWholesaleInvoice not implemented")
+}
+func (UnimplementedBillingServer) ListMNOWholesaleInvoices(context.Context, *ListMNOWholesaleInvoicesRequest) (*ListMNOWholesaleInvoicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMNOWholesaleInvoices not implemented")
 }
 func (UnimplementedBillingServer) mustEmbedUnimplementedBillingServer() {}
 func (UnimplementedBillingServer) testEmbeddedByValue()                 {}
@@ -232,6 +324,96 @@ func _Billing_ListAccountsForPeriod_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Billing_GenerateWholesaleSettlement_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GenerateWholesaleSettlementRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BillingServer).GenerateWholesaleSettlement(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Billing_GenerateWholesaleSettlement_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BillingServer).GenerateWholesaleSettlement(ctx, req.(*GenerateWholesaleSettlementRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Billing_GetWholesaleSettlement_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWholesaleSettlementRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BillingServer).GetWholesaleSettlement(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Billing_GetWholesaleSettlement_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BillingServer).GetWholesaleSettlement(ctx, req.(*GetWholesaleSettlementRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Billing_ListWholesaleTotals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListWholesaleTotalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BillingServer).ListWholesaleTotals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Billing_ListWholesaleTotals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BillingServer).ListWholesaleTotals(ctx, req.(*ListWholesaleTotalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Billing_PutMNOWholesaleInvoice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PutMNOWholesaleInvoiceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BillingServer).PutMNOWholesaleInvoice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Billing_PutMNOWholesaleInvoice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BillingServer).PutMNOWholesaleInvoice(ctx, req.(*PutMNOWholesaleInvoiceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Billing_ListMNOWholesaleInvoices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMNOWholesaleInvoicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BillingServer).ListMNOWholesaleInvoices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Billing_ListMNOWholesaleInvoices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BillingServer).ListMNOWholesaleInvoices(ctx, req.(*ListMNOWholesaleInvoicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Billing_ServiceDesc is the grpc.ServiceDesc for Billing service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -254,6 +436,26 @@ var Billing_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAccountsForPeriod",
 			Handler:    _Billing_ListAccountsForPeriod_Handler,
+		},
+		{
+			MethodName: "GenerateWholesaleSettlement",
+			Handler:    _Billing_GenerateWholesaleSettlement_Handler,
+		},
+		{
+			MethodName: "GetWholesaleSettlement",
+			Handler:    _Billing_GetWholesaleSettlement_Handler,
+		},
+		{
+			MethodName: "ListWholesaleTotals",
+			Handler:    _Billing_ListWholesaleTotals_Handler,
+		},
+		{
+			MethodName: "PutMNOWholesaleInvoice",
+			Handler:    _Billing_PutMNOWholesaleInvoice_Handler,
+		},
+		{
+			MethodName: "ListMNOWholesaleInvoices",
+			Handler:    _Billing_ListMNOWholesaleInvoices_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

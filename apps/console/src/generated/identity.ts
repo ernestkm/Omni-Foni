@@ -806,6 +806,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenants/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Reclassify a tenant as MVNA, MVNE or MVNO (admin only) */
+        patch: operations["identity_patchTenant"];
+        trace?: never;
+    };
+    "/wholesale-commitments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List MVNA wholesale pools with allocated and remaining capacity */
+        get: operations["identity_listWholesaleCommitments"];
+        put?: never;
+        /** Record an MNO capacity pool for a tenant and period */
+        post: operations["identity_createWholesaleCommitment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/wholesale-allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the allocations of one commitment */
+        get: operations["identity_listWholesaleAllocations"];
+        put?: never;
+        /** Allocate pool capacity to an MVNO tenant */
+        post: operations["identity_createWholesaleAllocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -925,6 +978,8 @@ export interface components {
              * @description Optional parent; root tenants have depth 0
              */
             parent_tenant_id?: string;
+            /** @description Defaults to mvno */
+            tenant_class?: components["schemas"]["TenantClass"];
         };
         TenantCreated: {
             /** Format: uuid */
@@ -932,6 +987,7 @@ export interface components {
             /** Format: uuid */
             parent_tenant_id: string | null;
             depth: number;
+            tenant_class?: components["schemas"]["TenantClass"];
         };
         Tenant: {
             /** Format: uuid */
@@ -943,6 +999,7 @@ export interface components {
             parent_tenant_id: string | null;
             /** @description Root is 0; IDENTITY_MAX_TENANT_DEPTH caps creation */
             depth: number;
+            tenant_class: components["schemas"]["TenantClass"];
         };
         CreateAccountRequest: {
             account_id: string;
@@ -1329,6 +1386,69 @@ export interface components {
             actor?: string;
             /** Format: date-time */
             created_at?: string;
+        };
+        /**
+         * @description MVNA holds wholesale pools, MVNE enables, MVNO sells.
+         * @enum {string}
+         */
+        TenantClass: "mvna" | "mvne" | "mvno";
+        PatchTenantRequest: {
+            tenant_class: components["schemas"]["TenantClass"];
+        };
+        WholesaleCommitment: {
+            /** Format: uuid */
+            commitment_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            mno_code: string;
+            /** @description YYYY-MM (UTC) */
+            period: string;
+            /** Format: int64 */
+            committed_minor: number;
+            /** Format: int64 */
+            allocated_minor: number;
+            /** Format: int64 */
+            remaining_minor: number;
+            currency: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CreateWholesaleCommitmentRequest: {
+            /** Format: uuid */
+            tenant_id: string;
+            mno_code: string;
+            /** @description YYYY-MM (UTC) */
+            period: string;
+            /** Format: int64 */
+            committed_minor: number;
+            /** @default ZAR */
+            currency?: string;
+        };
+        WholesaleAllocation: {
+            /** Format: uuid */
+            allocation_id: string;
+            /** Format: uuid */
+            commitment_id: string;
+            /** Format: uuid */
+            mvno_tenant_id: string;
+            /** Format: int64 */
+            allocated_minor: number;
+            tier: string;
+            /** @description Decimal minor units per unit */
+            wholesale_rate_per_unit: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CreateWholesaleAllocationRequest: {
+            /** Format: uuid */
+            commitment_id: string;
+            /** Format: uuid */
+            mvno_tenant_id: string;
+            /** Format: int64 */
+            allocated_minor: number;
+            /** @default standard */
+            tier?: string;
+            wholesale_rate_per_unit: string;
         };
     };
     responses: {
@@ -3174,6 +3294,163 @@ export interface operations {
             401: components["responses"]["TextUnauthorized"];
             403: components["responses"]["TextForbidden"];
             404: components["responses"]["TextNotFound"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_patchTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchTenantRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        tenant_id?: string;
+                        tenant_class?: components["schemas"]["TenantClass"];
+                    };
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listWholesaleCommitments: {
+        parameters: {
+            query?: {
+                tenant_id?: string;
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WholesaleCommitment"][];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_createWholesaleCommitment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWholesaleCommitmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WholesaleCommitment"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_listWholesaleAllocations: {
+        parameters: {
+            query: {
+                commitment_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WholesaleAllocation"][];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
+            500: components["responses"]["TextInternalError"];
+        };
+    };
+    identity_createWholesaleAllocation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWholesaleAllocationRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WholesaleAllocation"];
+                };
+            };
+            400: components["responses"]["TextBadRequest"];
+            401: components["responses"]["TextUnauthorized"];
+            403: components["responses"]["TextForbidden"];
+            404: components["responses"]["TextNotFound"];
+            409: components["responses"]["TextConflict"];
             500: components["responses"]["TextInternalError"];
         };
     };

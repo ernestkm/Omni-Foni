@@ -10,12 +10,14 @@ import (
 )
 
 type fakeBilling struct {
-	count, sum int64
-	totals     map[string]int64
-	counts     map[string]int64
-	accounts   []string
-	err        error
-	periods    []string
+	count, sum  int64
+	totals      map[string]int64
+	counts      map[string]int64
+	accounts    []string
+	wholesale   map[string]int64
+	mnoInvoices map[string]int64
+	err         error
+	periods     []string
 }
 
 func (f *fakeBilling) GetPeriodLedger(_ context.Context, period string) (int64, int64, error) {
@@ -33,6 +35,38 @@ func (f *fakeBilling) InvoiceTotal(_ context.Context, accountID, _ string) (int6
 
 func (f *fakeBilling) ListAccounts(context.Context, string) ([]string, error) {
 	return f.accounts, f.err
+}
+
+func (f *fakeBilling) WholesaleTotals(context.Context, string) (map[string]int64, error) {
+	return f.wholesale, f.err
+}
+
+func (f *fakeBilling) MNOInvoices(context.Context, string) (map[string]int64, error) {
+	return f.mnoInvoices, f.err
+}
+
+// TestCompareWholesale: matching totals are ok, a differing total is drift and
+// an MNO without a recorded invoice is missing_invoice.
+func TestCompareWholesale(t *testing.T) {
+	out := CompareWholesale("2026-12",
+		map[string]int64{"mtn": 100, "vodacom": 50, "cellc": 10},
+		map[string]int64{"mtn": 100, "vodacom": 40})
+	if len(out) != 3 {
+		t.Fatalf("rows = %d, want 3", len(out))
+	}
+	byCode := map[string]*pb.WholesaleComparison{}
+	for _, row := range out {
+		byCode[row.GetMnoCode()] = row
+	}
+	if byCode["mtn"].GetStatus() != StatusOk {
+		t.Fatalf("mtn = %+v", byCode["mtn"])
+	}
+	if byCode["vodacom"].GetStatus() != StatusDrift || byCode["vodacom"].GetDeltaMinor() != 10 {
+		t.Fatalf("vodacom = %+v", byCode["vodacom"])
+	}
+	if byCode["cellc"].GetStatus() != StatusMissingInvoice {
+		t.Fatalf("cellc = %+v", byCode["cellc"])
+	}
 }
 
 type fakePayments struct {

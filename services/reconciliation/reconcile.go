@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"time"
 
@@ -21,9 +22,48 @@ const (
 
 // Drift kinds for DriftEvent.
 const (
-	KindLedgerCount  = "ledger_count_mismatch"
-	KindLedgerAmount = "ledger_amount_mismatch"
+	KindLedgerCount     = "ledger_count_mismatch"
+	KindLedgerAmount    = "ledger_amount_mismatch"
+	KindWholesaleAmount = "mno_wholesale_amount_mismatch"
 )
+
+// StatusMissingInvoice marks an MNO with internal settlements but no recorded
+// host wholesale invoice.
+const StatusMissingInvoice = "missing_invoice"
+
+// CompareWholesale compares the MVNA settlement total per MNO with the host
+// MNO's recorded wholesale invoice for the period.
+func CompareWholesale(period string, internal, invoiced map[string]int64) []*pb.WholesaleComparison {
+	seen := map[string]bool{}
+	for code := range internal {
+		seen[code] = true
+	}
+	for code := range invoiced {
+		seen[code] = true
+	}
+	codes := make([]string, 0, len(seen))
+	for code := range seen {
+		codes = append(codes, code)
+	}
+	sort.Strings(codes)
+	out := make([]*pb.WholesaleComparison, 0, len(codes))
+	for _, code := range codes {
+		in := internal[code]
+		inv, hasInvoice := invoiced[code]
+		status := StatusOk
+		switch {
+		case !hasInvoice:
+			status = StatusMissingInvoice
+		case in != inv:
+			status = StatusDrift
+		}
+		out = append(out, &pb.WholesaleComparison{
+			MnoCode: code, Period: period, InternalMinor: in, InvoicedMinor: inv,
+			DeltaMinor: in - inv, Status: status,
+		})
+	}
+	return out
+}
 
 // CompareLedger is period-wide: the billing ingest ledger (expected) against
 // the invoice_lines SUM/COUNT (actual). Both dimensions must match for ok.
