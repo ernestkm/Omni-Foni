@@ -16,6 +16,7 @@ type fakeBilling struct {
 	accounts    []string
 	wholesale   map[string]int64
 	mnoInvoices map[string]int64
+	fnoInvoices map[string]int64
 	err         error
 	periods     []string
 }
@@ -43,6 +44,10 @@ func (f *fakeBilling) WholesaleTotals(context.Context, string) (map[string]int64
 
 func (f *fakeBilling) MNOInvoices(context.Context, string) (map[string]int64, error) {
 	return f.mnoInvoices, f.err
+}
+
+func (f *fakeBilling) FNOInvoices(context.Context, string) (map[string]int64, error) {
+	return f.fnoInvoices, f.err
 }
 
 // TestCompareWholesale: matching totals are ok, a differing total is drift and

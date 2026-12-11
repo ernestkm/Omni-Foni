@@ -19,12 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MNOGateway_SubmitOperation_FullMethodName = "/mnogateway.v1.MNOGateway/SubmitOperation"
-	MNOGateway_GetOperation_FullMethodName    = "/mnogateway.v1.MNOGateway/GetOperation"
-	MNOGateway_ListOperations_FullMethodName  = "/mnogateway.v1.MNOGateway/ListOperations"
-	MNOGateway_IngestCallback_FullMethodName  = "/mnogateway.v1.MNOGateway/IngestCallback"
-	MNOGateway_FetchUsage_FullMethodName      = "/mnogateway.v1.MNOGateway/FetchUsage"
-	MNOGateway_ListAdapters_FullMethodName    = "/mnogateway.v1.MNOGateway/ListAdapters"
+	MNOGateway_SubmitOperation_FullMethodName    = "/mnogateway.v1.MNOGateway/SubmitOperation"
+	MNOGateway_GetOperation_FullMethodName       = "/mnogateway.v1.MNOGateway/GetOperation"
+	MNOGateway_ListOperations_FullMethodName     = "/mnogateway.v1.MNOGateway/ListOperations"
+	MNOGateway_IngestCallback_FullMethodName     = "/mnogateway.v1.MNOGateway/IngestCallback"
+	MNOGateway_FetchUsage_FullMethodName         = "/mnogateway.v1.MNOGateway/FetchUsage"
+	MNOGateway_ListAdapters_FullMethodName       = "/mnogateway.v1.MNOGateway/ListAdapters"
+	MNOGateway_SubmitFNOOperation_FullMethodName = "/mnogateway.v1.MNOGateway/SubmitFNOOperation"
 )
 
 // MNOGatewayClient is the client API for MNOGateway service.
@@ -42,6 +43,8 @@ type MNOGatewayClient interface {
 	IngestCallback(ctx context.Context, in *IngestCallbackRequest, opts ...grpc.CallOption) (*IngestCallbackResponse, error)
 	FetchUsage(ctx context.Context, in *FetchUsageRequest, opts ...grpc.CallOption) (*FetchUsageResponse, error)
 	ListAdapters(ctx context.Context, in *ListAdaptersRequest, opts ...grpc.CallOption) (*ListAdaptersResponse, error)
+	// Fixed-access (FNO) operations share the durable outbox semantics.
+	SubmitFNOOperation(ctx context.Context, in *FNOOperationRequest, opts ...grpc.CallOption) (*FNOOperationResponse, error)
 }
 
 type mNOGatewayClient struct {
@@ -112,6 +115,16 @@ func (c *mNOGatewayClient) ListAdapters(ctx context.Context, in *ListAdaptersReq
 	return out, nil
 }
 
+func (c *mNOGatewayClient) SubmitFNOOperation(ctx context.Context, in *FNOOperationRequest, opts ...grpc.CallOption) (*FNOOperationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FNOOperationResponse)
+	err := c.cc.Invoke(ctx, MNOGateway_SubmitFNOOperation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MNOGatewayServer is the server API for MNOGateway service.
 // All implementations must embed UnimplementedMNOGatewayServer
 // for forward compatibility.
@@ -127,6 +140,8 @@ type MNOGatewayServer interface {
 	IngestCallback(context.Context, *IngestCallbackRequest) (*IngestCallbackResponse, error)
 	FetchUsage(context.Context, *FetchUsageRequest) (*FetchUsageResponse, error)
 	ListAdapters(context.Context, *ListAdaptersRequest) (*ListAdaptersResponse, error)
+	// Fixed-access (FNO) operations share the durable outbox semantics.
+	SubmitFNOOperation(context.Context, *FNOOperationRequest) (*FNOOperationResponse, error)
 	mustEmbedUnimplementedMNOGatewayServer()
 }
 
@@ -154,6 +169,9 @@ func (UnimplementedMNOGatewayServer) FetchUsage(context.Context, *FetchUsageRequ
 }
 func (UnimplementedMNOGatewayServer) ListAdapters(context.Context, *ListAdaptersRequest) (*ListAdaptersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListAdapters not implemented")
+}
+func (UnimplementedMNOGatewayServer) SubmitFNOOperation(context.Context, *FNOOperationRequest) (*FNOOperationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SubmitFNOOperation not implemented")
 }
 func (UnimplementedMNOGatewayServer) mustEmbedUnimplementedMNOGatewayServer() {}
 func (UnimplementedMNOGatewayServer) testEmbeddedByValue()                    {}
@@ -284,6 +302,24 @@ func _MNOGateway_ListAdapters_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MNOGateway_SubmitFNOOperation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FNOOperationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MNOGatewayServer).SubmitFNOOperation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MNOGateway_SubmitFNOOperation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MNOGatewayServer).SubmitFNOOperation(ctx, req.(*FNOOperationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MNOGateway_ServiceDesc is the grpc.ServiceDesc for MNOGateway service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -314,6 +350,10 @@ var MNOGateway_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAdapters",
 			Handler:    _MNOGateway_ListAdapters_Handler,
+		},
+		{
+			MethodName: "SubmitFNOOperation",
+			Handler:    _MNOGateway_SubmitFNOOperation_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

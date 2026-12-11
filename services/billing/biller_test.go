@@ -108,13 +108,13 @@ func publish(t *testing.T, cdr *mediationpb.CallCdr) {
 }
 
 // waitLines polls the billing DB until the account has n lines or times out.
-func waitLines(t *testing.T, n int64) {
+func waitLines(t *testing.T, account string, n int64) {
 	t.Helper()
 	deadline := time.Now().Add(15 * time.Second)
 	for time.Now().Before(deadline) {
 		var got int64
 		if err := pool.QueryRow(context.Background(),
-			`SELECT COUNT(*) FROM invoice_lines WHERE account_id='acc-inv'`).Scan(&got); err != nil {
+			`SELECT COUNT(*) FROM invoice_lines WHERE account_id=$1`, account).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
 		if got >= n {
@@ -234,7 +234,7 @@ func TestReplayOneLine(t *testing.T) {
 	c := cdr("bill-replay-1")
 	publish(t, c)
 	publish(t, c) // at-least-once replay
-	waitLines(t, 1)
+	waitLines(t, "acc-inv", 1)
 
 	var lines, seconds, amount int64
 	var rate string
@@ -268,15 +268,15 @@ func TestInvoiceReconciliation(t *testing.T) {
 	}
 
 	// 37s * 0.333333 = 12.333321 -> 12; 90s * 0.333333 = 29.99997 -> 30
-	publish(t, &mediationpb.CallCdr{CallId: "bill-rec-1", AccountId: "acc-inv",
+	publish(t, &mediationpb.CallCdr{CallId: "bill-rec-1", AccountId: "acc-inv-rec",
 		Destination: "3555999", StartedAtMs: time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC).UnixMilli(),
 		ChargedSeconds: 37, EndReason: "normal"})
-	publish(t, &mediationpb.CallCdr{CallId: "bill-rec-2", AccountId: "acc-inv",
+	publish(t, &mediationpb.CallCdr{CallId: "bill-rec-2", AccountId: "acc-inv-rec",
 		Destination: "3555999", StartedAtMs: time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC).UnixMilli(),
 		ChargedSeconds: 90, EndReason: "balance_exhausted"})
-	waitLines(t, 2)
+	waitLines(t, "acc-inv-rec", 2)
 
-	sum, err := Invoice(ctx, pool, "acc-inv", "2026-11")
+	sum, err := Invoice(ctx, pool, "acc-inv-rec", "2026-11")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -367,7 +367,7 @@ func TestLedgerTracksBilledCDRs(t *testing.T) {
 	publish(t, &mediationpb.CallCdr{CallId: "bill-ledger-2", AccountId: "acc-inv",
 		Destination: "3555999", StartedAtMs: time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC).UnixMilli(),
 		ChargedSeconds: 80, EndReason: "normal"})
-	waitLines(t, 2)
+	waitLines(t, "acc-inv", 2)
 
 	var count, sum int64
 	if err := pool.QueryRow(ctx,
@@ -405,7 +405,7 @@ func TestLedgerReplayNoDoubleCount(t *testing.T) {
 	c := cdr("bill-ledger-replay") // 60s, rate 1 -> 60 minor
 	publish(t, c)
 	publish(t, c) // at-least-once replay
-	waitLines(t, 1)
+	waitLines(t, "acc-inv", 1)
 
 	var count, sum int64
 	if err := pool.QueryRow(ctx,

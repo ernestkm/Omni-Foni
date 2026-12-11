@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/fttx-accesses/{id}/assurance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FTTx access alarms, tickets and SLA state (admin-only) */
+        get: operations["catalogue_getFTTXAssurance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fttx-accesses/{id}/configuration-item": {
         parameters: {
             query?: never;
@@ -1540,6 +1557,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        FTTXAssurance: {
+            access?: components["schemas"]["FTTXAccess"];
+            alarms?: components["schemas"]["Alarm"][];
+            alarm_group_ids?: string[];
+            tickets?: components["schemas"]["TroubleTicket"][];
+            sla_status?: components["schemas"]["SLAStatus"];
+            response_breached?: boolean;
+            resolution_breached?: boolean;
+        };
+        TMFCharacteristic: {
+            name?: string;
+            valueType?: string;
+            value?: unknown;
+        };
         FTTXCICreateRequest: {
             /**
              * Format: uuid
@@ -2349,6 +2380,7 @@ export interface components {
             endDate?: string | null;
         };
         TMFService: {
+            serviceCharacteristic?: components["schemas"]["TMFCharacteristic"][];
             /** Format: uuid */
             id: string;
             href: string;
@@ -2391,6 +2423,7 @@ export interface components {
             endDate?: string | null;
         };
         TMFResource: {
+            resourceCharacteristic?: components["schemas"]["TMFCharacteristic"][];
             /** Format: uuid */
             id: string;
             href: string;
@@ -3113,6 +3146,33 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    catalogue_getFTTXAssurance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Assurance view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FTTXAssurance"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     catalogue_createFTTXConfigurationItem: {
         parameters: {
             query?: never;

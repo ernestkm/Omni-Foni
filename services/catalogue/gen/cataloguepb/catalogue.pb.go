@@ -512,6 +512,202 @@ func (*PutServiceRateResponse) Descriptor() ([]byte, []int) {
 	return file_catalogue_v1_catalogue_proto_rawDescGZIP(), []int{7}
 }
 
+type FTTXBillable struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	AccessId           string                 `protobuf:"bytes,1,opt,name=access_id,json=accessId,proto3" json:"access_id,omitempty"`
+	AccountId          string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	FttxType           string                 `protobuf:"bytes,3,opt,name=fttx_type,json=fttxType,proto3" json:"fttx_type,omitempty"`
+	SpeedProfile       string                 `protobuf:"bytes,4,opt,name=speed_profile,json=speedProfile,proto3" json:"speed_profile,omitempty"`
+	MonthlyRentalMinor int64                  `protobuf:"varint,5,opt,name=monthly_rental_minor,json=monthlyRentalMinor,proto3" json:"monthly_rental_minor,omitempty"`
+	DataCapBytes       int64                  `protobuf:"varint,6,opt,name=data_cap_bytes,json=dataCapBytes,proto3" json:"data_cap_bytes,omitempty"`
+	FupThrottleKbps    int32                  `protobuf:"varint,7,opt,name=fup_throttle_kbps,json=fupThrottleKbps,proto3" json:"fup_throttle_kbps,omitempty"`
+	RateId             string                 `protobuf:"bytes,8,opt,name=rate_id,json=rateId,proto3" json:"rate_id,omitempty"`
+	Period             string                 `protobuf:"bytes,9,opt,name=period,proto3" json:"period,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *FTTXBillable) Reset() {
+	*x = FTTXBillable{}
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FTTXBillable) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FTTXBillable) ProtoMessage() {}
+
+func (x *FTTXBillable) ProtoReflect() protoreflect.Message {
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FTTXBillable.ProtoReflect.Descriptor instead.
+func (*FTTXBillable) Descriptor() ([]byte, []int) {
+	return file_catalogue_v1_catalogue_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *FTTXBillable) GetAccessId() string {
+	if x != nil {
+		return x.AccessId
+	}
+	return ""
+}
+
+func (x *FTTXBillable) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *FTTXBillable) GetFttxType() string {
+	if x != nil {
+		return x.FttxType
+	}
+	return ""
+}
+
+func (x *FTTXBillable) GetSpeedProfile() string {
+	if x != nil {
+		return x.SpeedProfile
+	}
+	return ""
+}
+
+func (x *FTTXBillable) GetMonthlyRentalMinor() int64 {
+	if x != nil {
+		return x.MonthlyRentalMinor
+	}
+	return 0
+}
+
+func (x *FTTXBillable) GetDataCapBytes() int64 {
+	if x != nil {
+		return x.DataCapBytes
+	}
+	return 0
+}
+
+func (x *FTTXBillable) GetFupThrottleKbps() int32 {
+	if x != nil {
+		return x.FupThrottleKbps
+	}
+	return 0
+}
+
+func (x *FTTXBillable) GetRateId() string {
+	if x != nil {
+		return x.RateId
+	}
+	return ""
+}
+
+func (x *FTTXBillable) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+type ListFTTXBillablesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Period        string                 `protobuf:"bytes,1,opt,name=period,proto3" json:"period,omitempty"` // YYYY-MM
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFTTXBillablesRequest) Reset() {
+	*x = ListFTTXBillablesRequest{}
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFTTXBillablesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFTTXBillablesRequest) ProtoMessage() {}
+
+func (x *ListFTTXBillablesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFTTXBillablesRequest.ProtoReflect.Descriptor instead.
+func (*ListFTTXBillablesRequest) Descriptor() ([]byte, []int) {
+	return file_catalogue_v1_catalogue_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListFTTXBillablesRequest) GetPeriod() string {
+	if x != nil {
+		return x.Period
+	}
+	return ""
+}
+
+type ListFTTXBillablesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Billables     []*FTTXBillable        `protobuf:"bytes,1,rep,name=billables,proto3" json:"billables,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFTTXBillablesResponse) Reset() {
+	*x = ListFTTXBillablesResponse{}
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFTTXBillablesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFTTXBillablesResponse) ProtoMessage() {}
+
+func (x *ListFTTXBillablesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_catalogue_v1_catalogue_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFTTXBillablesResponse.ProtoReflect.Descriptor instead.
+func (*ListFTTXBillablesResponse) Descriptor() ([]byte, []int) {
+	return file_catalogue_v1_catalogue_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListFTTXBillablesResponse) GetBillables() []*FTTXBillable {
+	if x != nil {
+		return x.Billables
+	}
+	return nil
+}
+
 var File_catalogue_v1_catalogue_proto protoreflect.FileDescriptor
 
 const file_catalogue_v1_catalogue_proto_rawDesc = "" +
@@ -555,12 +751,28 @@ const file_catalogue_v1_catalogue_proto_rawDesc = "" +
 	"\n" +
 	"rate_minor\x18\x06 \x01(\tR\trateMinor\x120\n" +
 	"\x14wholesale_rate_minor\x18\a \x01(\tR\x12wholesaleRateMinor\"\x18\n" +
-	"\x16PutServiceRateResponse2\xe1\x02\n" +
+	"\x16PutServiceRateResponse\"\xc1\x02\n" +
+	"\fFTTXBillable\x12\x1b\n" +
+	"\taccess_id\x18\x01 \x01(\tR\baccessId\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x02 \x01(\tR\taccountId\x12\x1b\n" +
+	"\tfttx_type\x18\x03 \x01(\tR\bfttxType\x12#\n" +
+	"\rspeed_profile\x18\x04 \x01(\tR\fspeedProfile\x120\n" +
+	"\x14monthly_rental_minor\x18\x05 \x01(\x03R\x12monthlyRentalMinor\x12$\n" +
+	"\x0edata_cap_bytes\x18\x06 \x01(\x03R\fdataCapBytes\x12*\n" +
+	"\x11fup_throttle_kbps\x18\a \x01(\x05R\x0ffupThrottleKbps\x12\x17\n" +
+	"\arate_id\x18\b \x01(\tR\x06rateId\x12\x16\n" +
+	"\x06period\x18\t \x01(\tR\x06period\"2\n" +
+	"\x18ListFTTXBillablesRequest\x12\x16\n" +
+	"\x06period\x18\x01 \x01(\tR\x06period\"U\n" +
+	"\x19ListFTTXBillablesResponse\x128\n" +
+	"\tbillables\x18\x01 \x03(\v2\x1a.catalogue.v1.FTTXBillableR\tbillables2\xc7\x03\n" +
 	"\tCatalogue\x12F\n" +
 	"\aGetRate\x12\x1c.catalogue.v1.GetRateRequest\x1a\x1d.catalogue.v1.GetRateResponse\x12F\n" +
 	"\aPutRate\x12\x1c.catalogue.v1.PutRateRequest\x1a\x1d.catalogue.v1.PutRateResponse\x12g\n" +
 	"\x12ResolveServiceRate\x12'.catalogue.v1.ResolveServiceRateRequest\x1a(.catalogue.v1.ResolveServiceRateResponse\x12[\n" +
-	"\x0ePutServiceRate\x12#.catalogue.v1.PutServiceRateRequest\x1a$.catalogue.v1.PutServiceRateResponseB$Z\"omnifoni/catalogue/gen/cataloguepbb\x06proto3"
+	"\x0ePutServiceRate\x12#.catalogue.v1.PutServiceRateRequest\x1a$.catalogue.v1.PutServiceRateResponse\x12d\n" +
+	"\x11ListFTTXBillables\x12&.catalogue.v1.ListFTTXBillablesRequest\x1a'.catalogue.v1.ListFTTXBillablesResponseB$Z\"omnifoni/catalogue/gen/cataloguepbb\x06proto3"
 
 var (
 	file_catalogue_v1_catalogue_proto_rawDescOnce sync.Once
@@ -574,7 +786,7 @@ func file_catalogue_v1_catalogue_proto_rawDescGZIP() []byte {
 	return file_catalogue_v1_catalogue_proto_rawDescData
 }
 
-var file_catalogue_v1_catalogue_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_catalogue_v1_catalogue_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_catalogue_v1_catalogue_proto_goTypes = []any{
 	(*GetRateRequest)(nil),             // 0: catalogue.v1.GetRateRequest
 	(*GetRateResponse)(nil),            // 1: catalogue.v1.GetRateResponse
@@ -584,21 +796,27 @@ var file_catalogue_v1_catalogue_proto_goTypes = []any{
 	(*ResolveServiceRateResponse)(nil), // 5: catalogue.v1.ResolveServiceRateResponse
 	(*PutServiceRateRequest)(nil),      // 6: catalogue.v1.PutServiceRateRequest
 	(*PutServiceRateResponse)(nil),     // 7: catalogue.v1.PutServiceRateResponse
+	(*FTTXBillable)(nil),               // 8: catalogue.v1.FTTXBillable
+	(*ListFTTXBillablesRequest)(nil),   // 9: catalogue.v1.ListFTTXBillablesRequest
+	(*ListFTTXBillablesResponse)(nil),  // 10: catalogue.v1.ListFTTXBillablesResponse
 }
 var file_catalogue_v1_catalogue_proto_depIdxs = []int32{
-	0, // 0: catalogue.v1.Catalogue.GetRate:input_type -> catalogue.v1.GetRateRequest
-	2, // 1: catalogue.v1.Catalogue.PutRate:input_type -> catalogue.v1.PutRateRequest
-	4, // 2: catalogue.v1.Catalogue.ResolveServiceRate:input_type -> catalogue.v1.ResolveServiceRateRequest
-	6, // 3: catalogue.v1.Catalogue.PutServiceRate:input_type -> catalogue.v1.PutServiceRateRequest
-	1, // 4: catalogue.v1.Catalogue.GetRate:output_type -> catalogue.v1.GetRateResponse
-	3, // 5: catalogue.v1.Catalogue.PutRate:output_type -> catalogue.v1.PutRateResponse
-	5, // 6: catalogue.v1.Catalogue.ResolveServiceRate:output_type -> catalogue.v1.ResolveServiceRateResponse
-	7, // 7: catalogue.v1.Catalogue.PutServiceRate:output_type -> catalogue.v1.PutServiceRateResponse
-	4, // [4:8] is the sub-list for method output_type
-	0, // [0:4] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	8,  // 0: catalogue.v1.ListFTTXBillablesResponse.billables:type_name -> catalogue.v1.FTTXBillable
+	0,  // 1: catalogue.v1.Catalogue.GetRate:input_type -> catalogue.v1.GetRateRequest
+	2,  // 2: catalogue.v1.Catalogue.PutRate:input_type -> catalogue.v1.PutRateRequest
+	4,  // 3: catalogue.v1.Catalogue.ResolveServiceRate:input_type -> catalogue.v1.ResolveServiceRateRequest
+	6,  // 4: catalogue.v1.Catalogue.PutServiceRate:input_type -> catalogue.v1.PutServiceRateRequest
+	9,  // 5: catalogue.v1.Catalogue.ListFTTXBillables:input_type -> catalogue.v1.ListFTTXBillablesRequest
+	1,  // 6: catalogue.v1.Catalogue.GetRate:output_type -> catalogue.v1.GetRateResponse
+	3,  // 7: catalogue.v1.Catalogue.PutRate:output_type -> catalogue.v1.PutRateResponse
+	5,  // 8: catalogue.v1.Catalogue.ResolveServiceRate:output_type -> catalogue.v1.ResolveServiceRateResponse
+	7,  // 9: catalogue.v1.Catalogue.PutServiceRate:output_type -> catalogue.v1.PutServiceRateResponse
+	10, // 10: catalogue.v1.Catalogue.ListFTTXBillables:output_type -> catalogue.v1.ListFTTXBillablesResponse
+	6,  // [6:11] is the sub-list for method output_type
+	1,  // [1:6] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_catalogue_v1_catalogue_proto_init() }
@@ -612,7 +830,7 @@ func file_catalogue_v1_catalogue_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_catalogue_v1_catalogue_proto_rawDesc), len(file_catalogue_v1_catalogue_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

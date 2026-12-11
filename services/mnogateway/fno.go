@@ -2,11 +2,17 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -230,4 +236,81 @@ func (r *fnoRegistry) info() (kinds map[string]string, enabled map[string]bool) 
 		enabled[k] = v
 	}
 	return kinds, enabled
+}
+
+// fnoSubmitError carries the HTTP status the facade should use for a rejected
+// submission; the gRPC method maps it onto a status code instead.
+type fnoSubmitError struct {
+	status int
+	msg    string
+}
+
+func (e *fnoSubmitError) Error() string { return e.msg }
+
+// enqueueFNO validates and durably queues one FNO operation, returning the
+// stored row and whether it was an idempotent replay. Shared by HTTP and gRPC.
+func enqueueFNO(ctx context.Context, pool *pgxpool.Pool, registry *fnoRegistry,
+	fno, operation, key, subject, payload string) (fnoOperationJSON, bool, error) {
+	if _, ok := registry.get(fno); !ok {
+		return fnoOperationJSON{}, false, &fnoSubmitError{status: 400, msg: "unknown or disabled fno_code"}
+	}
+	if !fnoOperations[operation] {
+		return fnoOperationJSON{}, false, &fnoSubmitError{status: 400, msg: "unknown operation"}
+	}
+	if key == "" || len(key) > 200 {
+		return fnoOperationJSON{}, false, &fnoSubmitError{status: 400, msg: "idempotency_key is required (max 200 chars)"}
+	}
+	if payload == "" {
+		payload = "{}"
+	}
+	if !json.Valid([]byte(payload)) {
+		return fnoOperationJSON{}, false, &fnoSubmitError{status: 400, msg: "payload_json must be valid JSON"}
+	}
+	sum := sha256.Sum256([]byte(strings.Join([]string{fno, operation, subject, payload}, "|")))
+	hash := hex.EncodeToString(sum[:])
+
+	var existingID, existingHash string
+	err := pool.QueryRow(ctx,
+		`SELECT request_id::text, request_hash FROM fno_requests WHERE fno_code = $1 AND idempotency_key = $2`,
+		fno, key).Scan(&existingID, &existingHash)
+	if err == nil {
+		if existingHash != hash {
+			return fnoOperationJSON{}, false, &fnoSubmitError{status: 409, msg: "idempotency key already used with a different payload"}
+		}
+		op, err := scanFNOOperation(pool.QueryRow(ctx,
+			`SELECT `+fnoOperationColumns+` FROM fno_requests WHERE request_id = $1::uuid`, existingID))
+		return op, true, err
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return fnoOperationJSON{}, false, err
+	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return fnoOperationJSON{}, false, err
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	var id string
+	err = tx.QueryRow(ctx,
+		`INSERT INTO fno_requests (fno_code, operation, idempotency_key, request_hash, subject_id, payload)
+		 VALUES ($1, $2, $3, $4, $5, $6::jsonb) RETURNING request_id::text`,
+		fno, operation, key, hash, subject, payload).Scan(&id)
+	if err != nil {
+		var pgErr interface{ SQLState() string }
+		if errors.As(err, &pgErr) && pgErr.SQLState() == "23505" {
+			return fnoOperationJSON{}, false, &fnoSubmitError{status: 409, msg: "concurrent submission, retry"}
+		}
+		return fnoOperationJSON{}, false, err
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO fno_request_events (request_id, from_state, to_state, actor)
+		 VALUES ($1::uuid, NULL, 'queued', 'api')`, id); err != nil {
+		return fnoOperationJSON{}, false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fnoOperationJSON{}, false, err
+	}
+	op, err := scanFNOOperation(pool.QueryRow(ctx,
+		`SELECT `+fnoOperationColumns+` FROM fno_requests WHERE request_id = $1::uuid`, id))
+	return op, false, err
 }

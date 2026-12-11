@@ -23,6 +23,7 @@ import (
 // client is mnogatewaypb.MNOGatewayClient.
 type mnoDispatcher interface {
 	SubmitOperation(ctx context.Context, in *mnogatewaypb.SubmitOperationRequest, opts ...grpc.CallOption) (*mnogatewaypb.SubmitOperationResponse, error)
+	SubmitFNOOperation(ctx context.Context, in *mnogatewaypb.FNOOperationRequest, opts ...grpc.CallOption) (*mnogatewaypb.FNOOperationResponse, error)
 }
 
 // mobileActivation is one requested mobile resource that became active.
@@ -60,6 +61,26 @@ func dispatchMobile(ctx context.Context, d mnoDispatcher, operation, key string,
 	_, err := d.SubmitOperation(ctx, &mnogatewaypb.SubmitOperationRequest{
 		MnoCode: act.MNO, Operation: operation, IdempotencyKey: key,
 		SubjectId: act.subject(), PayloadJson: string(payload),
+	})
+	return err
+}
+
+// dispatchFNO asks the fixed-access gateway to run one FNO command. The key is
+// stable for the same logical transition, so a retried order or lifecycle
+// change never duplicates the request at the operator.
+func dispatchFNO(ctx context.Context, d mnoDispatcher, operation, key, fnoCode, subject, payload string) error {
+	if d == nil {
+		return errors.New("fno_gateway_unavailable")
+	}
+	if fnoCode == "" {
+		return nil
+	}
+	if payload == "" {
+		payload = "{}"
+	}
+	_, err := d.SubmitFNOOperation(ctx, &mnogatewaypb.FNOOperationRequest{
+		FnoCode: fnoCode, Operation: operation, IdempotencyKey: key,
+		SubjectId: subject, PayloadJson: payload,
 	})
 	return err
 }

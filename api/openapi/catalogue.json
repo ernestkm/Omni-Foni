@@ -28,6 +28,53 @@
     }
   ],
   "paths": {
+    "/fttx-accesses/{id}/assurance": {
+      "get": {
+        "operationId": "catalogue_getFTTXAssurance",
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "FTTx access alarms, tickets and SLA state (admin-only)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assurance view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FTTXAssurance"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/fttx-accesses/{id}/configuration-item": {
       "post": {
         "operationId": "catalogue_createFTTXConfigurationItem",
@@ -7529,6 +7576,50 @@
       }
     },
     "schemas": {
+    "FTTXAssurance": {
+      "type": "object",
+      "properties": {
+        "access": {
+          "$ref": "#/components/schemas/FTTXAccess"
+        },
+        "alarms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Alarm"
+          }
+        },
+        "alarm_group_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "tickets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TroubleTicket"
+          }
+        },
+        "sla_status": {
+          "$ref": "#/components/schemas/SLAStatus"
+        },
+        "response_breached": {
+          "type": "boolean"
+        },
+        "resolution_breached": {
+          "type": "boolean"
+        }
+      }
+    },
+    "TMFCharacteristic": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "valueType": { "type": "string" },
+        "value": {}
+      }
+    },
     "FTTXCICreateRequest": {
       "type": "object",
       "properties": {
@@ -10071,6 +10162,10 @@
           "@type"
         ],
         "properties": {
+          "serviceCharacteristic": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TMFCharacteristic" }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -10196,6 +10291,10 @@
           "@type"
         ],
         "properties": {
+          "resourceCharacteristic": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TMFCharacteristic" }
+          },
           "id": {
             "type": "string",
             "format": "uuid"

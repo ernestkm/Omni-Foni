@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -94,90 +92,23 @@ func (a *httpAPI) submitFNOOperation(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid json", http.StatusBadRequest)
 		return
 	}
-	fno := strings.ToLower(strings.TrimSpace(req.FNOCode))
-	if _, ok := a.fno.get(fno); !ok {
-		http.Error(w, "unknown or disabled fno_code", http.StatusBadRequest)
-		return
-	}
-	if !fnoOperations[req.Operation] {
-		http.Error(w, "unknown operation", http.StatusBadRequest)
-		return
-	}
-	key := strings.TrimSpace(req.IdempotencyKey)
-	if key == "" || len(key) > 200 {
-		http.Error(w, "idempotency_key is required (max 200 chars)", http.StatusBadRequest)
-		return
-	}
-	payload := strings.TrimSpace(req.PayloadJSON)
-	if payload == "" {
-		payload = "{}"
-	}
-	if !json.Valid([]byte(payload)) {
-		http.Error(w, "payload_json must be valid JSON", http.StatusBadRequest)
-		return
-	}
-	subject := strings.TrimSpace(req.SubjectID)
-	sum := sha256.Sum256([]byte(strings.Join([]string{fno, req.Operation, subject, payload}, "|")))
-	hash := hex.EncodeToString(sum[:])
-
-	var existingID, existingHash string
-	err := a.server.pool.QueryRow(r.Context(),
-		`SELECT request_id::text, request_hash FROM fno_requests WHERE fno_code = $1 AND idempotency_key = $2`,
-		fno, key).Scan(&existingID, &existingHash)
-	if err == nil {
-		if existingHash != hash {
-			http.Error(w, "idempotency key already used with a different payload", http.StatusConflict)
-			return
-		}
-		op, err := a.fnoByID(r.Context(), existingID)
-		if err != nil {
-			http.Error(w, "read operation failed", http.StatusInternalServerError)
-			return
-		}
-		writeJSONPB(w, http.StatusOK, fnoSubmitResponse{Operation: op, Replayed: true})
-		return
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		http.Error(w, "read idempotency record failed", http.StatusInternalServerError)
-		return
-	}
-
-	tx, err := a.server.pool.Begin(r.Context())
+	op, replayed, err := enqueueFNO(r.Context(), a.server.pool, a.fno,
+		strings.ToLower(strings.TrimSpace(req.FNOCode)), req.Operation,
+		strings.TrimSpace(req.IdempotencyKey), strings.TrimSpace(req.SubjectID), req.PayloadJSON)
 	if err != nil {
-		http.Error(w, "enqueue operation failed", http.StatusInternalServerError)
-		return
-	}
-	defer func() { _ = tx.Rollback(context.Background()) }()
-	var id string
-	err = tx.QueryRow(r.Context(),
-		`INSERT INTO fno_requests (fno_code, operation, idempotency_key, request_hash, subject_id, payload)
-		 VALUES ($1, $2, $3, $4, $5, $6::jsonb) RETURNING request_id::text`,
-		fno, req.Operation, key, hash, subject, payload).Scan(&id)
-	if err != nil {
-		var pgErr interface{ SQLState() string }
-		if errors.As(err, &pgErr) && pgErr.SQLState() == "23505" {
-			http.Error(w, "concurrent submission, retry", http.StatusConflict)
+		var rejected *fnoSubmitError
+		if errors.As(err, &rejected) {
+			http.Error(w, rejected.msg, rejected.status)
 			return
 		}
 		http.Error(w, "enqueue operation failed", http.StatusInternalServerError)
 		return
 	}
-	if _, err := tx.Exec(r.Context(),
-		`INSERT INTO fno_request_events (request_id, from_state, to_state, actor)
-		 VALUES ($1::uuid, NULL, 'queued', 'api')`, id); err != nil {
-		http.Error(w, "enqueue operation failed", http.StatusInternalServerError)
-		return
+	code := http.StatusCreated
+	if replayed {
+		code = http.StatusOK
 	}
-	if err := tx.Commit(r.Context()); err != nil {
-		http.Error(w, "enqueue operation failed", http.StatusInternalServerError)
-		return
-	}
-	op, err := a.fnoByID(r.Context(), id)
-	if err != nil {
-		http.Error(w, "read operation failed", http.StatusInternalServerError)
-		return
-	}
-	writeJSONPB(w, http.StatusCreated, fnoSubmitResponse{Operation: op})
+	writeJSONPB(w, code, fnoSubmitResponse{Operation: op, Replayed: replayed})
 }
 
 func (a *httpAPI) listFNOOperations(w http.ResponseWriter, r *http.Request) {

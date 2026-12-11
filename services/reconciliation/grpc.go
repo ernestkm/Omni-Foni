@@ -89,6 +89,18 @@ func (s *Server) reconcilePeriodData(ctx context.Context, period string) (*pb.Re
 	if err != nil {
 		return nil, err
 	}
+	fnoInvoices, err := s.billing.FNOInvoices(ctx, period)
+	if err != nil {
+		return nil, err
+	}
+	// FNO settlements are keyed by FNO code in the same wholesale totals, so
+	// one comparison covers both the mobile and fixed-access wholesale books.
+	if mnoInvoices == nil {
+		mnoInvoices = map[string]int64{}
+	}
+	for code, amount := range fnoInvoices {
+		mnoInvoices[code] = amount
+	}
 
 	var invoiceCount, invoiceSum int64
 	for _, c := range invoiceCounts {

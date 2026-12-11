@@ -32,6 +32,8 @@ service Billing {
   rpc PutMNOWholesaleInvoice(PutMNOWholesaleInvoiceRequest) returns (PutMNOWholesaleInvoiceResponse);
   // ListMNOWholesaleInvoices returns the recorded MNO summaries for a period.
   rpc ListMNOWholesaleInvoices(ListMNOWholesaleInvoicesRequest) returns (ListMNOWholesaleInvoicesResponse);
+  // ListFNOWholesaleInvoices returns the recorded FNO summaries for a period.
+  rpc ListFNOWholesaleInvoices(ListFNOWholesaleInvoicesRequest) returns (ListFNOWholesaleInvoicesResponse);
 }
 
 message GetInvoiceRequest {
@@ -168,4 +170,20 @@ message ListMNOWholesaleInvoicesRequest {
 
 message ListMNOWholesaleInvoicesResponse {
   repeated MNOWholesaleInvoice invoices = 1;
+}
+
+message FNOWholesaleInvoice {
+  string invoice_id = 1;
+  string fno_code = 2;
+  string period = 3;
+  int64 amount_minor = 4;
+  string source = 5;
+}
+
+message ListFNOWholesaleInvoicesRequest {
+  string period = 1;
+}
+
+message ListFNOWholesaleInvoicesResponse {
+  repeated FNOWholesaleInvoice invoices = 1;
 }

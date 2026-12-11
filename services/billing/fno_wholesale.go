@@ -1,11 +1,17 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"regexp"
 	"strings"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	pb "omnifoni/billing/gen/billingpb"
 )
 
 // FNO wholesale invoice summaries and their comparison with the settlement
@@ -156,4 +162,28 @@ func (a *httpAPI) fnoReconciliation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSONPB(w, http.StatusOK, map[string]any{"period": period, "comparison": out})
+}
+
+// ListFNOWholesaleInvoices is the gRPC mirror of the facade list, used by
+// reconciliation to compare FNO settlement totals with the operator invoices.
+func (s *billingServer) ListFNOWholesaleInvoices(ctx context.Context, req *pb.ListFNOWholesaleInvoicesRequest) (*pb.ListFNOWholesaleInvoicesResponse, error) {
+	if err := validPeriod(req.GetPeriod()); err != nil {
+		return nil, err
+	}
+	rows, err := s.pool.Query(ctx,
+		`SELECT invoice_id::text, fno_code, period, amount_minor, source
+		 FROM fno_wholesale_invoices WHERE period = $1 ORDER BY fno_code`, req.GetPeriod())
+	if err != nil {
+		return nil, status.Error(codes.Internal, "list fno invoices failed")
+	}
+	defer rows.Close()
+	resp := &pb.ListFNOWholesaleInvoicesResponse{}
+	for rows.Next() {
+		var inv pb.FNOWholesaleInvoice
+		if err := rows.Scan(&inv.InvoiceId, &inv.FnoCode, &inv.Period, &inv.AmountMinor, &inv.Source); err != nil {
+			return nil, status.Error(codes.Internal, "list fno invoices failed")
+		}
+		resp.Invoices = append(resp.Invoices, &inv)
+	}
+	return resp, rows.Err()
 }

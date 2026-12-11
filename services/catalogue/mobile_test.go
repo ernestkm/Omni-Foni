@@ -17,9 +17,10 @@ import (
 
 // fakeDispatcher records the MNO gateway submissions provisioning makes.
 type fakeDispatcher struct {
-	mu    sync.Mutex
-	calls []*mnogatewaypb.SubmitOperationRequest
-	err   error
+	mu       sync.Mutex
+	calls    []*mnogatewaypb.SubmitOperationRequest
+	fnoCalls []*mnogatewaypb.FNOOperationRequest
+	err      error
 }
 
 func (f *fakeDispatcher) SubmitOperation(_ context.Context, in *mnogatewaypb.SubmitOperationRequest, _ ...grpc.CallOption) (*mnogatewaypb.SubmitOperationResponse, error) {
@@ -31,6 +32,23 @@ func (f *fakeDispatcher) SubmitOperation(_ context.Context, in *mnogatewaypb.Sub
 	}
 	return &mnogatewaypb.SubmitOperationResponse{
 		Operation: &mnogatewaypb.Operation{RequestId: "fake", State: "queued"}}, nil
+}
+
+func (f *fakeDispatcher) SubmitFNOOperation(_ context.Context, in *mnogatewaypb.FNOOperationRequest, _ ...grpc.CallOption) (*mnogatewaypb.FNOOperationResponse, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.fnoCalls = append(f.fnoCalls, in)
+	if f.err != nil {
+		return nil, f.err
+	}
+	return &mnogatewaypb.FNOOperationResponse{
+		Operation: &mnogatewaypb.FNOOperation{RequestId: "fake-fno", State: "queued"}}, nil
+}
+
+func (f *fakeDispatcher) fnoSnapshot() []*mnogatewaypb.FNOOperationRequest {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]*mnogatewaypb.FNOOperationRequest(nil), f.fnoCalls...)
 }
 
 func (f *fakeDispatcher) snapshot() []*mnogatewaypb.SubmitOperationRequest {

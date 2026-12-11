@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
 	"testing"
+
+	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 )
 
 func newFTTXHandler(t *testing.T) http.Handler {
@@ -191,5 +194,188 @@ func TestFTTXCMDBTopology(t *testing.T) {
 	if w := doJSON(t, h, "GET", "/configuration-items/"+parent.CIID+"/impact", "admin", ""); w.Code != http.StatusOK ||
 		!strings.Contains(w.Body.String(), created.CIID) {
 		t.Fatalf("impact %d: %s", w.Code, w.Body)
+	}
+}
+
+func TestFTTXServiceLifecycleDispatchesFNO(t *testing.T) {
+	if _, err := pool.Exec(context.Background(),
+		`TRUNCATE service_resources, services, resources, product_offerings,
+		 resource_specifications, service_specifications, product_specifications CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	dispatcher := &fakeDispatcher{}
+	h := NewHTTPHandler(pool, fakeIdentity(t).URL, WithMNOGateway(dispatcher))
+	offeringID, serviceSpecID, _ := activeOfferingServiceAndResourceSpecs(t, h)
+	service := createInventoryRecord(t, h, "/services", fmt.Sprintf(
+		`{"name":"FTTx service","tenant_id":%q,"account_id":"acc-a","service_specification_id":%q,"product_offering_id":%q}`,
+		testTenantA, serviceSpecID, offeringID))
+	serviceID := recordString(service, "service_id")
+	if _, err := pool.Exec(context.Background(),
+		`UPDATE services SET fttx_type='ftth', fno_code='openserve' WHERE service_id=$1::uuid`, serviceID); err != nil {
+		t.Fatal(err)
+	}
+	activateInventory(t, h, "/services/"+serviceID)
+	patchInventoryRecord(t, h, "/services/"+serviceID, `{"state":"suspended"}`, http.StatusOK)
+	activateInventory(t, h, "/services/"+serviceID)
+	patchInventoryRecord(t, h, "/services/"+serviceID, `{"state":"terminated"}`, http.StatusOK)
+
+	got := []string{}
+	for _, c := range dispatcher.fnoSnapshot() {
+		got = append(got, c.GetOperation())
+	}
+	want := "provision_service,suspend_service,resume_service,cease_service"
+	if strings.Join(got, ",") != want {
+		t.Fatalf("fno calls = %v, want %s", got, want)
+	}
+
+	// A gateway failure rolls the lifecycle change back (fail closed).
+	second := createInventoryRecord(t, h, "/services", fmt.Sprintf(
+		`{"name":"FTTx fail closed","tenant_id":%q,"service_specification_id":%q}`, testTenantA, serviceSpecID))
+	secondID := recordString(second, "service_id")
+	if _, err := pool.Exec(context.Background(),
+		`UPDATE services SET fttx_type='fttp', fno_code='openserve' WHERE service_id=$1::uuid`, secondID); err != nil {
+		t.Fatal(err)
+	}
+	activateInventory(t, h, "/services/"+secondID)
+	dispatcher.err = errors.New("fno down")
+	patchInventoryRecord(t, h, "/services/"+secondID, `{"state":"suspended"}`, http.StatusBadGateway)
+	var state string
+	if err := pool.QueryRow(context.Background(),
+		`SELECT state FROM services WHERE service_id = $1::uuid`, secondID).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "active" {
+		t.Fatalf("state after failed dispatch = %s, want active", state)
+	}
+}
+
+func TestFTTXAssurance(t *testing.T) {
+	if _, err := pool.Exec(context.Background(),
+		`TRUNCATE trouble_ticket_events, trouble_tickets, sla_policies, alarm_groups, alarms,
+		 service_resources, services, resources, product_offerings, resource_specifications,
+		 service_specifications, product_specifications CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHTTPHandler(pool, fakeIdentity(t).URL)
+	offeringID, serviceSpecID, _ := activeOfferingServiceAndResourceSpecs(t, h)
+	service := createInventoryRecord(t, h, "/services", fmt.Sprintf(
+		`{"name":"FTTH assured","tenant_id":%q,"account_id":"acc-a","service_specification_id":%q,"product_offering_id":%q}`,
+		testTenantA, serviceSpecID, offeringID))
+	serviceID := recordString(service, "service_id")
+
+	w := doJSONKey(t, h, "POST", "/fttx-accesses", "admin", "assure-1", fmt.Sprintf(
+		`{"tenant_id":%q,"fttx_type":"ftth","fno_code":"openserve","circuit_id":"OS-ASSURED-1",
+		  "street_address":"1 Main Street","service_id":%q}`, testTenantA, serviceID))
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create access %d: %s", w.Code, w.Body)
+	}
+	var access fttxAccessJSON
+	_ = json.Unmarshal(w.Body.Bytes(), &access)
+
+	w = doJSON(t, h, "POST", "/alarms", "admin", fmt.Sprintf(
+		`{"source":"olt","external_event_id":"evt-assure-1","tenant_id":%q,"correlation_key":"ftth-1",
+		  "severity":"critical","message":"loss of signal","service_id":%q}`, testTenantA, serviceID))
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create alarm %d: %s", w.Code, w.Body)
+	}
+	var alarm alarmJSON
+	_ = json.Unmarshal(w.Body.Bytes(), &alarm)
+
+	w = doJSON(t, h, "POST", "/sla-policies", "admin",
+		`{"name":"FTTx gold","response_seconds":3600,"resolution_seconds":7200}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create policy %d: %s", w.Code, w.Body)
+	}
+	var policy struct {
+		SLAPolicyID string `json:"sla_policy_id"`
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &policy)
+
+	w = doJSON(t, h, "POST", "/trouble-tickets", "admin", fmt.Sprintf(
+		`{"alarm_group_id":%q,"sla_policy_id":%q,"title":"FTTH LOS","description":"loss of signal"}`,
+		alarm.AlarmGroupID, policy.SLAPolicyID))
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create ticket %d: %s", w.Code, w.Body)
+	}
+
+	w = doJSON(t, h, "GET", "/fttx-accesses/"+access.AccessID+"/assurance", "admin", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("assurance %d: %s", w.Code, w.Body)
+	}
+	var assurance fttxAssuranceJSON
+	if err := json.Unmarshal(w.Body.Bytes(), &assurance); err != nil {
+		t.Fatal(err)
+	}
+	if len(assurance.Alarms) != 1 || len(assurance.Tickets) != 1 ||
+		assurance.AlarmGroupIDs[0] != alarm.AlarmGroupID {
+		t.Fatalf("assurance = %+v", assurance)
+	}
+	if assurance.ResponseBreached || assurance.ResolutionBreached {
+		t.Fatalf("unexpected breach: %+v", assurance)
+	}
+
+	// A ceased access line with no service still answers an empty view.
+	if _, err := pool.Exec(context.Background(),
+		`UPDATE fttx_access_lines SET service_id = NULL WHERE access_id = $1::uuid`, access.AccessID); err != nil {
+		t.Fatal(err)
+	}
+	w = doJSON(t, h, "GET", "/fttx-accesses/"+access.AccessID+"/assurance", "admin", "")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"sla_status":"none"`) {
+		t.Fatalf("unlinked assurance %d: %s", w.Code, w.Body)
+	}
+}
+
+func TestListFTTXBillables(t *testing.T) {
+	if _, err := pool.Exec(context.Background(),
+		`TRUNCATE fttx_access_events, fttx_access_lines, fttx_rate_cards,
+		 service_resources, services, resources, product_offerings,
+		 resource_specifications, service_specifications, product_specifications CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	h := NewHTTPHandler(pool, fakeIdentity(t).URL)
+	offeringID, serviceSpecID, _ := activeOfferingServiceAndResourceSpecs(t, h)
+	service := createInventoryRecord(t, h, "/services", fmt.Sprintf(
+		`{"name":"FTTH billed","tenant_id":%q,"account_id":"acc-a","service_specification_id":%q,"product_offering_id":%q}`,
+		testTenantA, serviceSpecID, offeringID))
+	serviceID := recordString(service, "service_id")
+	activateInventory(t, h, "/services/"+serviceID)
+
+	w := doJSONKey(t, h, "POST", "/fttx-accesses", "admin", "billable-1", fmt.Sprintf(
+		`{"tenant_id":%q,"fttx_type":"ftth","fno_code":"openserve","circuit_id":"OS-BILL-1",
+		  "street_address":"1 Main Street","service_id":%q}`, testTenantA, serviceID))
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create access %d: %s", w.Code, w.Body)
+	}
+	var access fttxAccessJSON
+	_ = json.Unmarshal(w.Body.Bytes(), &access)
+	for _, step := range []string{"provisioning", "active"} {
+		w = doJSON(t, h, "PATCH", "/fttx-accesses/"+access.AccessID, "admin",
+			fmt.Sprintf(`{"access_status":%q}`, step))
+		if w.Code != http.StatusOK {
+			t.Fatalf("patch %s %d: %s", step, w.Code, w.Body)
+		}
+	}
+	if w := doJSON(t, h, "POST", "/fttx-rates", "admin",
+		`{"fttx_type":"ftth","speed_profile":"100/100","monthly_rental_minor":12345,
+		  "wholesale_rate_minor":"1","retail_rate_minor":"2"}`); w.Code != http.StatusCreated {
+		t.Fatalf("create rate %d: %s", w.Code, w.Body)
+	}
+
+	resp, err := NewServer(pool).ListFTTXBillables(context.Background(),
+		&cataloguepb.ListFTTXBillablesRequest{Period: "2026-12"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.GetBillables()) != 1 {
+		t.Fatalf("billables = %+v", resp.GetBillables())
+	}
+	got := resp.GetBillables()[0]
+	if got.GetAccountId() != "acc-a" || got.GetMonthlyRentalMinor() != 12345 ||
+		got.GetSpeedProfile() != "100/100" || got.GetPeriod() != "2026-12" {
+		t.Fatalf("billable = %+v", got)
+	}
+	if _, err := NewServer(pool).ListFTTXBillables(context.Background(),
+		&cataloguepb.ListFTTXBillablesRequest{Period: "2026-13"}); err == nil {
+		t.Fatal("invalid period must fail")
 	}
 }

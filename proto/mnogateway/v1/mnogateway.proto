@@ -15,6 +15,8 @@ service MNOGateway {
   rpc IngestCallback(IngestCallbackRequest) returns (IngestCallbackResponse);
   rpc FetchUsage(FetchUsageRequest) returns (FetchUsageResponse);
   rpc ListAdapters(ListAdaptersRequest) returns (ListAdaptersResponse);
+  // Fixed-access (FNO) operations share the durable outbox semantics.
+  rpc SubmitFNOOperation(FNOOperationRequest) returns (FNOOperationResponse);
 }
 
 message Operation {
@@ -118,4 +120,35 @@ message AdapterInfo {
 
 message ListAdaptersResponse {
   repeated AdapterInfo adapters = 1;
+}
+
+message FNOOperation {
+  string request_id = 1;
+  string fno_code = 2;
+  string operation = 3;
+  string idempotency_key = 4;
+  string subject_id = 5;
+  string state = 6;
+  int32 attempt_count = 7;
+  string external_ref = 8;
+  string last_error = 9;
+  int64 next_attempt_at_ms = 10;
+  int64 created_at_ms = 11;
+  int64 updated_at_ms = 12;
+}
+
+message FNOOperationRequest {
+  string fno_code = 1;
+  // check_coverage|reserve_line|provision_service|modify_profile|
+  // suspend_service|resume_service|cease_service|query_diagnostics|
+  // ingest_usage_feed
+  string operation = 2;
+  string idempotency_key = 3;
+  string subject_id = 4;
+  string payload_json = 5;
+}
+
+message FNOOperationResponse {
+  FNOOperation operation = 1;
+  bool replayed = 2;
 }

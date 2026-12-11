@@ -17,6 +17,10 @@ service Catalogue {
   rpc ResolveServiceRate(ResolveServiceRateRequest) returns (ResolveServiceRateResponse);
   // PutServiceRate upserts one dimensioned rate (admin/dev path).
   rpc PutServiceRate(PutServiceRateRequest) returns (PutServiceRateResponse);
+  // ListFTTXBillables returns active FTTx access lines with the monthly rental
+  // of the rate card effective for the period; billing turns these into
+  // recurring invoice lines.
+  rpc ListFTTXBillables(ListFTTXBillablesRequest) returns (ListFTTXBillablesResponse);
 }
 
 message GetRateRequest {
@@ -68,3 +72,23 @@ message PutServiceRateRequest {
 }
 
 message PutServiceRateResponse {}
+
+message FTTXBillable {
+  string access_id = 1;
+  string account_id = 2;
+  string fttx_type = 3;
+  string speed_profile = 4;
+  int64 monthly_rental_minor = 5;
+  int64 data_cap_bytes = 6;
+  int32 fup_throttle_kbps = 7;
+  string rate_id = 8;
+  string period = 9;
+}
+
+message ListFTTXBillablesRequest {
+  string period = 1; // YYYY-MM
+}
+
+message ListFTTXBillablesResponse {
+  repeated FTTXBillable billables = 1;
+}

@@ -697,6 +697,21 @@ func provisionOneService(ctx context.Context, tx pgx.Tx, serviceOrderID, service
 			return fmt.Errorf("mno activation: %w", err)
 		}
 	}
+	// FTTx services are provisioned through the FNO gateway with the same
+	// in-transaction, fail-closed semantics as the MNO activation above.
+	var fttxType, fnoCode string
+	if err := tx.QueryRow(ctx,
+		`SELECT COALESCE(fttx_type, ''), COALESCE(fno_code, '') FROM services WHERE service_id = $1::uuid`,
+		serviceID).Scan(&fttxType, &fnoCode); err != nil {
+		return fmt.Errorf("read fttx service: %w", err)
+	}
+	if fttxType != "" && fnoCode != "" {
+		payload, _ := json.Marshal(map[string]string{"service_id": serviceID, "fttx_type": fttxType})
+		if err := dispatchFNO(ctx, mno, "provision_service", "provision:"+serviceID,
+			fnoCode, serviceID, string(payload)); err != nil {
+			return fmt.Errorf("fno provisioning: %w", err)
+		}
+	}
 	if _, err := tx.Exec(ctx, `UPDATE services SET state = 'active' WHERE service_id = $1::uuid`, serviceID); err != nil {
 		return fmt.Errorf("activate service: %w", err)
 	}

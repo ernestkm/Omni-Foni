@@ -441,6 +441,35 @@ func (a *httpAPI) patchInventory(w http.ResponseWriter, r *http.Request, kind in
 		writeErr(w, http.StatusInternalServerError, "update inventory failed")
 		return
 	}
+	// FTTx service lifecycle changes are dispatched to the FNO gateway before
+	// the commit: a gateway failure rolls the state change back and the caller
+	// can retry safely with the stable key.
+	if kind == serviceKind && targetState != currentState {
+		fttxType, fnoCode := recordString(record, "fttx_type"), recordString(record, "fno_code")
+		if fttxType != "" && fnoCode != "" {
+			operation := ""
+			switch targetState {
+			case "active":
+				if currentState == "suspended" {
+					operation = "resume_service"
+				} else if currentState == "pending" {
+					operation = "provision_service"
+				}
+			case "suspended":
+				operation = "suspend_service"
+			case "terminated":
+				operation = "cease_service"
+			}
+			if operation != "" {
+				payload, _ := json.Marshal(map[string]string{"service_id": id, "fttx_type": fttxType})
+				if err := dispatchFNO(r.Context(), a.mno, operation,
+					operation+":"+id+":"+targetState, fnoCode, id, string(payload)); err != nil {
+					writeErr(w, http.StatusBadGateway, "fno dispatch failed")
+					return
+				}
+			}
+		}
+	}
 	if err := tx.Commit(r.Context()); err != nil {
 		writeErr(w, http.StatusInternalServerError, "update inventory failed")
 		return

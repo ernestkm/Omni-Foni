@@ -28,6 +28,7 @@ const (
 	Billing_ListWholesaleTotals_FullMethodName         = "/billing.v1.Billing/ListWholesaleTotals"
 	Billing_PutMNOWholesaleInvoice_FullMethodName      = "/billing.v1.Billing/PutMNOWholesaleInvoice"
 	Billing_ListMNOWholesaleInvoices_FullMethodName    = "/billing.v1.Billing/ListMNOWholesaleInvoices"
+	Billing_ListFNOWholesaleInvoices_FullMethodName    = "/billing.v1.Billing/ListFNOWholesaleInvoices"
 )
 
 // BillingClient is the client API for Billing service.
@@ -62,6 +63,8 @@ type BillingClient interface {
 	PutMNOWholesaleInvoice(ctx context.Context, in *PutMNOWholesaleInvoiceRequest, opts ...grpc.CallOption) (*PutMNOWholesaleInvoiceResponse, error)
 	// ListMNOWholesaleInvoices returns the recorded MNO summaries for a period.
 	ListMNOWholesaleInvoices(ctx context.Context, in *ListMNOWholesaleInvoicesRequest, opts ...grpc.CallOption) (*ListMNOWholesaleInvoicesResponse, error)
+	// ListFNOWholesaleInvoices returns the recorded FNO summaries for a period.
+	ListFNOWholesaleInvoices(ctx context.Context, in *ListFNOWholesaleInvoicesRequest, opts ...grpc.CallOption) (*ListFNOWholesaleInvoicesResponse, error)
 }
 
 type billingClient struct {
@@ -162,6 +165,16 @@ func (c *billingClient) ListMNOWholesaleInvoices(ctx context.Context, in *ListMN
 	return out, nil
 }
 
+func (c *billingClient) ListFNOWholesaleInvoices(ctx context.Context, in *ListFNOWholesaleInvoicesRequest, opts ...grpc.CallOption) (*ListFNOWholesaleInvoicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListFNOWholesaleInvoicesResponse)
+	err := c.cc.Invoke(ctx, Billing_ListFNOWholesaleInvoices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BillingServer is the server API for Billing service.
 // All implementations must embed UnimplementedBillingServer
 // for forward compatibility.
@@ -194,6 +207,8 @@ type BillingServer interface {
 	PutMNOWholesaleInvoice(context.Context, *PutMNOWholesaleInvoiceRequest) (*PutMNOWholesaleInvoiceResponse, error)
 	// ListMNOWholesaleInvoices returns the recorded MNO summaries for a period.
 	ListMNOWholesaleInvoices(context.Context, *ListMNOWholesaleInvoicesRequest) (*ListMNOWholesaleInvoicesResponse, error)
+	// ListFNOWholesaleInvoices returns the recorded FNO summaries for a period.
+	ListFNOWholesaleInvoices(context.Context, *ListFNOWholesaleInvoicesRequest) (*ListFNOWholesaleInvoicesResponse, error)
 	mustEmbedUnimplementedBillingServer()
 }
 
@@ -230,6 +245,9 @@ func (UnimplementedBillingServer) PutMNOWholesaleInvoice(context.Context, *PutMN
 }
 func (UnimplementedBillingServer) ListMNOWholesaleInvoices(context.Context, *ListMNOWholesaleInvoicesRequest) (*ListMNOWholesaleInvoicesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMNOWholesaleInvoices not implemented")
+}
+func (UnimplementedBillingServer) ListFNOWholesaleInvoices(context.Context, *ListFNOWholesaleInvoicesRequest) (*ListFNOWholesaleInvoicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListFNOWholesaleInvoices not implemented")
 }
 func (UnimplementedBillingServer) mustEmbedUnimplementedBillingServer() {}
 func (UnimplementedBillingServer) testEmbeddedByValue()                 {}
@@ -414,6 +432,24 @@ func _Billing_ListMNOWholesaleInvoices_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Billing_ListFNOWholesaleInvoices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListFNOWholesaleInvoicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BillingServer).ListFNOWholesaleInvoices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Billing_ListFNOWholesaleInvoices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BillingServer).ListFNOWholesaleInvoices(ctx, req.(*ListFNOWholesaleInvoicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Billing_ServiceDesc is the grpc.ServiceDesc for Billing service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -456,6 +492,10 @@ var Billing_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListMNOWholesaleInvoices",
 			Handler:    _Billing_ListMNOWholesaleInvoices_Handler,
+		},
+		{
+			MethodName: "ListFNOWholesaleInvoices",
+			Handler:    _Billing_ListFNOWholesaleInvoices_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

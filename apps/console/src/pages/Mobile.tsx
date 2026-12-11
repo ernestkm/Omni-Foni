@@ -475,6 +475,7 @@ function BillingPeriodPanel({
   const accounts = useAsync(() => billing.accountsForPeriod(period), [period]);
   const [account, setAccount] = useState("");
   const [invoiceFor, setInvoiceFor] = useState("");
+  const [rentalNotice, setRentalNotice] = useState("");
   const invoice = useAsync(
     () =>
       invoiceFor
@@ -493,6 +494,7 @@ function BillingPeriodPanel({
         </Button>
       }
     >
+      {rentalNotice ? <Banner tone="ok">{rentalNotice}</Banner> : null}
       <div className="inline-form inline-form-wrap">
         <Field label="Period" htmlFor="bill-period" hint="YYYY-MM (UTC)">
           <input
@@ -503,6 +505,23 @@ function BillingPeriodPanel({
             pattern="\d{4}-(0[1-9]|1[0-2])"
           />
         </Field>
+        <Button
+          variant="primary"
+          onClick={async () => {
+            try {
+              const res = await billing.runFTTXRentals(period);
+              setRentalNotice(
+                `${res.created ?? 0} FTTx rental line(s) billed for ${res.period ?? period}.`,
+              );
+              ledger.reload();
+              accounts.reload();
+            } catch (err) {
+              setRentalNotice(errorText(err));
+            }
+          }}
+        >
+          Bill FTTx rentals
+        </Button>
       </div>
       <div className="stat-row">
         <Stat

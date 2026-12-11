@@ -534,3 +534,58 @@ func TestTMFLegacyServiceRoutesUntouched(t *testing.T) {
 		t.Fatalf("legacy record leaked idempotency column: %+v", legacy)
 	}
 }
+
+// TestTMFInventoryFTTXCharacteristics: FTTx attributes ride on the standard
+// TMF638 serviceCharacteristic and TMF639 resourceCharacteristic arrays.
+func TestTMFInventoryFTTXCharacteristics(t *testing.T) {
+	h := newInventoryHandler(t)
+	serviceSpecID, resourceSpecID := seedTMFServices(t, h)
+	svc := createTMFService(t, h, "fttx-svc-1", serviceBody("FTTx line", serviceSpecID, testTenantA))
+	if _, err := pool.Exec(context.Background(),
+		`UPDATE services SET fttx_type='ftth', fno_code='openserve', coverage_status='covered',
+		     sla_tier='gold', street_address='1 Main Street'
+		 WHERE service_id = $1::uuid`, svc.ID); err != nil {
+		t.Fatal(err)
+	}
+	res := createTMFResource(t, h, "fttx-res-1", fmt.Sprintf(
+		`{"name":"ONT","resourceSpecification":{"id":%q}}`, resourceSpecID))
+	if w := doJSON(t, h, "POST", "/services/"+svc.ID+"/resources", "admin",
+		fmt.Sprintf(`{"resource_id":%q,"relationship_role":"primary"}`, res.ID)); w.Code != http.StatusCreated {
+		t.Fatalf("link resource = %d: %s", w.Code, w.Body.String())
+	}
+	if _, err := pool.Exec(context.Background(),
+		`INSERT INTO fttx_access_lines (tenant_id, service_id, fttx_type, fno_code, circuit_id, street_address)
+		 VALUES ($1::uuid, $2::uuid, 'ftth', 'openserve', 'OS-TMF-1', '1 Main Street')`,
+		testTenantA, svc.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	w := doTMF(t, h, "GET", tmfServicePath+"/"+svc.ID, "admin", "", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("service = %d: %s", w.Code, w.Body.String())
+	}
+	var service tmfService
+	decodeTMF(t, w, &service)
+	characteristics := map[string]any{}
+	for _, c := range service.ServiceCharacteristic {
+		characteristics[c.Name] = c.Value
+	}
+	if characteristics["fttxType"] != "ftth" || characteristics["fnoCode"] != "openserve" ||
+		characteristics["slaTier"] != "gold" {
+		t.Fatalf("service characteristics = %v", characteristics)
+	}
+
+	w = doTMF(t, h, "GET", tmfResourcePath+"/"+res.ID, "admin", "", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("resource = %d: %s", w.Code, w.Body.String())
+	}
+	var resource tmfResource
+	decodeTMF(t, w, &resource)
+	resourceCharacteristics := map[string]any{}
+	for _, c := range resource.ResourceCharacteristic {
+		resourceCharacteristics[c.Name] = c.Value
+	}
+	if resourceCharacteristics["circuitId"] != "OS-TMF-1" || resourceCharacteristics["fttxType"] != "ftth" {
+		t.Fatalf("resource characteristics = %v", resourceCharacteristics)
+	}
+}

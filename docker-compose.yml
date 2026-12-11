@@ -176,6 +176,8 @@ services:
       BILLING_REFLECTION: "1"
       BILLING_HTTP_ADDR: ":50075"
       BILLING_IDENTITY_ADDR: http://identity:50056
+      # Recurring FTTx line rental; empty disables the ticker.
+      BILLING_FTTX_RENTAL_INTERVAL: ${BILLING_FTTX_RENTAL_INTERVAL:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
       OBS_SAMPLE_RATIO: "1.0"
     ports:

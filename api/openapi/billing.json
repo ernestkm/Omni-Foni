@@ -11,6 +11,52 @@
   "security": [{ "bearerAuth": [] }],
   "tags": [{ "name": "billing" }],
   "paths": {
+    "/fttx-rentals/run": {
+      "post": {
+        "operationId": "billing_runFTTXRentals",
+        "tags": [
+          "billing"
+        ],
+        "summary": "Bill active FTTx line rentals for a period (admin-only)",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Period"
+            },
+            "description": "Defaults to the current UTC month"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Run result; replays create nothing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FTTXRentalRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
     "/fno-invoices": {
       "post": {
         "operationId": "billing_putFNOInvoice",
@@ -335,6 +381,7 @@
   "components": {
     "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer" } },
     "responses": {
+      "ServiceUnavailable": { "description": "The fttx billing source is not configured", "content": { "text/plain": { "schema": { "type": "string" } } } },
       "BadRequest": { "description": "Invalid input", "content": { "text/plain": { "schema": { "type": "string" } } } },
       "Unauthorized": { "description": "Missing or invalid bearer", "content": { "text/plain": { "schema": { "type": "string" } } } },
       "Forbidden": { "description": "Caller is not an admin", "content": { "text/plain": { "schema": { "type": "string" } } } },
@@ -343,6 +390,18 @@
       "InternalError": { "description": "Server error", "content": { "text/plain": { "schema": { "type": "string" } } } }
     },
     "schemas": {
+    "FTTXRentalRun": {
+      "type": "object",
+      "properties": {
+        "period": {
+          "$ref": "#/components/schemas/Period"
+        },
+        "created": {
+          "type": "integer",
+          "description": "New invoice lines created"
+        }
+      }
+    },
     "FNOInvoice": {
       "type": "object",
       "properties": {

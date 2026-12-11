@@ -23,6 +23,7 @@ const (
 	Catalogue_PutRate_FullMethodName            = "/catalogue.v1.Catalogue/PutRate"
 	Catalogue_ResolveServiceRate_FullMethodName = "/catalogue.v1.Catalogue/ResolveServiceRate"
 	Catalogue_PutServiceRate_FullMethodName     = "/catalogue.v1.Catalogue/PutServiceRate"
+	Catalogue_ListFTTXBillables_FullMethodName  = "/catalogue.v1.Catalogue/ListFTTXBillables"
 )
 
 // CatalogueClient is the client API for Catalogue service.
@@ -42,6 +43,10 @@ type CatalogueClient interface {
 	ResolveServiceRate(ctx context.Context, in *ResolveServiceRateRequest, opts ...grpc.CallOption) (*ResolveServiceRateResponse, error)
 	// PutServiceRate upserts one dimensioned rate (admin/dev path).
 	PutServiceRate(ctx context.Context, in *PutServiceRateRequest, opts ...grpc.CallOption) (*PutServiceRateResponse, error)
+	// ListFTTXBillables returns active FTTx access lines with the monthly rental
+	// of the rate card effective for the period; billing turns these into
+	// recurring invoice lines.
+	ListFTTXBillables(ctx context.Context, in *ListFTTXBillablesRequest, opts ...grpc.CallOption) (*ListFTTXBillablesResponse, error)
 }
 
 type catalogueClient struct {
@@ -92,6 +97,16 @@ func (c *catalogueClient) PutServiceRate(ctx context.Context, in *PutServiceRate
 	return out, nil
 }
 
+func (c *catalogueClient) ListFTTXBillables(ctx context.Context, in *ListFTTXBillablesRequest, opts ...grpc.CallOption) (*ListFTTXBillablesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListFTTXBillablesResponse)
+	err := c.cc.Invoke(ctx, Catalogue_ListFTTXBillables_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogueServer is the server API for Catalogue service.
 // All implementations must embed UnimplementedCatalogueServer
 // for forward compatibility.
@@ -109,6 +124,10 @@ type CatalogueServer interface {
 	ResolveServiceRate(context.Context, *ResolveServiceRateRequest) (*ResolveServiceRateResponse, error)
 	// PutServiceRate upserts one dimensioned rate (admin/dev path).
 	PutServiceRate(context.Context, *PutServiceRateRequest) (*PutServiceRateResponse, error)
+	// ListFTTXBillables returns active FTTx access lines with the monthly rental
+	// of the rate card effective for the period; billing turns these into
+	// recurring invoice lines.
+	ListFTTXBillables(context.Context, *ListFTTXBillablesRequest) (*ListFTTXBillablesResponse, error)
 	mustEmbedUnimplementedCatalogueServer()
 }
 
@@ -130,6 +149,9 @@ func (UnimplementedCatalogueServer) ResolveServiceRate(context.Context, *Resolve
 }
 func (UnimplementedCatalogueServer) PutServiceRate(context.Context, *PutServiceRateRequest) (*PutServiceRateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PutServiceRate not implemented")
+}
+func (UnimplementedCatalogueServer) ListFTTXBillables(context.Context, *ListFTTXBillablesRequest) (*ListFTTXBillablesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListFTTXBillables not implemented")
 }
 func (UnimplementedCatalogueServer) mustEmbedUnimplementedCatalogueServer() {}
 func (UnimplementedCatalogueServer) testEmbeddedByValue()                   {}
@@ -224,6 +246,24 @@ func _Catalogue_PutServiceRate_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Catalogue_ListFTTXBillables_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListFTTXBillablesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogueServer).ListFTTXBillables(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Catalogue_ListFTTXBillables_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogueServer).ListFTTXBillables(ctx, req.(*ListFTTXBillablesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Catalogue_ServiceDesc is the grpc.ServiceDesc for Catalogue service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -246,6 +286,10 @@ var Catalogue_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PutServiceRate",
 			Handler:    _Catalogue_PutServiceRate_Handler,
+		},
+		{
+			MethodName: "ListFTTXBillables",
+			Handler:    _Catalogue_ListFTTXBillables_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

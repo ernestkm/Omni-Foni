@@ -7,6 +7,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"google.golang.org/grpc"
+
+	cataloguepb "omnifoni/catalogue/gen/cataloguepb"
 )
 
 func fakeIdentity(t *testing.T) *httptest.Server {
@@ -165,5 +169,68 @@ func TestBillingHTTPInvoicesAndWholesale(t *testing.T) {
 	}
 	if rec := doHTTP(t, h, "GET", "/wholesale-settlements/00000000-0000-4000-8000-0000000000ff", "admin", nil); rec.Code != http.StatusNotFound {
 		t.Fatalf("missing settlement %d, want 404", rec.Code)
+	}
+}
+
+type fakeBillables struct {
+	rows []*cataloguepb.FTTXBillable
+	err  error
+}
+
+func (f fakeBillables) ListFTTXBillables(context.Context, *cataloguepb.ListFTTXBillablesRequest, ...grpc.CallOption) (*cataloguepb.ListFTTXBillablesResponse, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return &cataloguepb.ListFTTXBillablesResponse{Billables: f.rows}, nil
+}
+
+func TestBillingFTTXRentals(t *testing.T) {
+	ctx := context.Background()
+	const period = "1999-03"
+	cleanup := func() {
+		if _, err := pool.Exec(ctx, `DELETE FROM invoice_lines WHERE period = $1`, period); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `DELETE FROM cdr_period_totals WHERE period = $1`, period); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cleanup()
+	t.Cleanup(cleanup)
+
+	h := NewHTTPHandler(pool, fakeIdentity(t).URL, WithFTTXBillables(fakeBillables{
+		rows: []*cataloguepb.FTTXBillable{{
+			AccessId: "00000000-0000-4000-8000-0000000000a1", AccountId: "acc-rental",
+			FttxType: "ftth", MonthlyRentalMinor: 500, Period: period,
+		}},
+	}))
+	if rec := doHTTP(t, h, "POST", "/fttx-rentals/run?period="+period, "", nil); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous %d, want 401", rec.Code)
+	}
+	if rec := doHTTP(t, h, "POST", "/fttx-rentals/run?period="+period, "reseller", nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("reseller %d, want 403", rec.Code)
+	}
+	rec := doHTTP(t, h, "POST", "/fttx-rentals/run?period="+period, "admin", nil)
+	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte(`"created":1`)) {
+		t.Fatalf("run %d: %s", rec.Code, rec.Body)
+	}
+	// Replay is a no-op: the synthetic call id is the dedup key.
+	rec = doHTTP(t, h, "POST", "/fttx-rentals/run?period="+period, "admin", nil)
+	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte(`"created":0`)) {
+		t.Fatalf("replay %d: %s", rec.Code, rec.Body)
+	}
+	var amount int64
+	if err := pool.QueryRow(ctx,
+		`SELECT amount_minor FROM invoice_lines WHERE call_id = $1`,
+		"fttx-rental:00000000-0000-4000-8000-0000000000a1:"+period).Scan(&amount); err != nil || amount != 500 {
+		t.Fatalf("rental line = %d, %v", amount, err)
+	}
+	var sum int64
+	if err := pool.QueryRow(ctx,
+		`SELECT amount_sum FROM cdr_period_totals WHERE period = $1`, period).Scan(&sum); err != nil || sum != 500 {
+		t.Fatalf("ledger = %d, %v", sum, err)
+	}
+	if rec := doHTTP(t, h, "POST", "/fttx-rentals/run?period=nope", "admin", nil); rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad period %d, want 400", rec.Code)
 	}
 }

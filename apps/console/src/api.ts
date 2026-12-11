@@ -813,6 +813,8 @@ export const billing = {
     call<Billing["ListMNOWholesaleInvoicesResponse"]>(
       `${BILLING}/mno-invoices${qs({ period })}`,
     ),
+  runFTTXRentals: (period: string) =>
+    post<Billing["FTTXRentalRun"]>(`${BILLING}/fttx-rentals/run${qs({ period })}`, {}),
 };
 
 // --------------------------------------------------------------------- fttx

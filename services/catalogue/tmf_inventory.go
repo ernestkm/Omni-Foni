@@ -283,23 +283,32 @@ func decodeTMFResourcePatch(w http.ResponseWriter, r *http.Request) (tmfResource
 }
 
 type tmfServiceRecord struct {
-	ID           string
-	Name         string
-	Description  string
-	State        string
-	From         time.Time
-	To           *time.Time
-	TenantID     string
-	AccountID    *string
-	SpecID       string
-	SpecName     string
-	OfferingID   *string
-	OfferingName *string
+	ID             string
+	Name           string
+	Description    string
+	State          string
+	From           time.Time
+	To             *time.Time
+	TenantID       string
+	AccountID      *string
+	SpecID         string
+	SpecName       string
+	OfferingID     *string
+	OfferingName   *string
+	FTTXType       *string
+	FNOCode        *string
+	CoverageStatus *string
+	SLATier        *string
+	StreetAddress  *string
+	ErfOrStand     *string
+	BuildingOrUnit *string
 }
 
 const tmfServiceColumns = `s.service_id::text, s.name, s.description, s.state,
 	s.effective_from, s.effective_to, s.tenant_id::text, s.account_id,
-	ss.service_specification_id::text, ss.name, po.product_offering_id::text, po.name`
+	ss.service_specification_id::text, ss.name, po.product_offering_id::text, po.name,
+	s.fttx_type, s.fno_code, s.coverage_status, s.sla_tier,
+	s.street_address, s.erf_or_stand, s.building_or_unit`
 
 const tmfServiceFrom = ` FROM services s
 	JOIN service_specifications ss ON ss.service_specification_id = s.service_specification_id
@@ -309,7 +318,9 @@ func scanTMFService(row pgx.Row, extra ...any) (tmfServiceRecord, error) {
 	var record tmfServiceRecord
 	dest := []any{&record.ID, &record.Name, &record.Description, &record.State,
 		&record.From, &record.To, &record.TenantID, &record.AccountID,
-		&record.SpecID, &record.SpecName, &record.OfferingID, &record.OfferingName}
+		&record.SpecID, &record.SpecName, &record.OfferingID, &record.OfferingName,
+		&record.FTTXType, &record.FNOCode, &record.CoverageStatus, &record.SLATier,
+		&record.StreetAddress, &record.ErfOrStand, &record.BuildingOrUnit}
 	dest = append(dest, extra...)
 	err := row.Scan(dest...)
 	return record, err
@@ -336,6 +347,20 @@ func (record tmfServiceRecord) response(resources []tmfInventoryRef) tmfService 
 		EndDate:              record.To,
 		Type:                 "Service",
 	}
+	for _, c := range []struct {
+		name  string
+		value *string
+	}{
+		{"fttxType", record.FTTXType}, {"fnoCode", record.FNOCode},
+		{"coverageStatus", record.CoverageStatus}, {"slaTier", record.SLATier},
+		{"streetAddress", record.StreetAddress}, {"erfOrStand", record.ErfOrStand},
+		{"buildingOrUnit", record.BuildingOrUnit},
+	} {
+		if c.value != nil && *c.value != "" {
+			out.ServiceCharacteristic = append(out.ServiceCharacteristic,
+				tmfCharacteristic{Name: c.name, ValueType: "string", Value: *c.value})
+		}
+	}
 	if record.OfferingID != nil {
 		name := ""
 		if record.OfferingName != nil {
@@ -350,48 +375,74 @@ func (record tmfServiceRecord) response(resources []tmfInventoryRef) tmfService 
 }
 
 type tmfService struct {
-	ID                   string            `json:"id"`
-	Href                 string            `json:"href"`
-	Name                 string            `json:"name"`
-	Description          string            `json:"description"`
-	State                string            `json:"state"`
-	ServiceSpecification tmfInventoryRef   `json:"serviceSpecification"`
-	ProductOffering      *tmfInventoryRef  `json:"productOffering,omitempty"`
-	RelatedParty         []tmfRelatedParty `json:"relatedParty"`
-	SupportingResource   []tmfInventoryRef `json:"supportingResource"`
-	StartDate            time.Time         `json:"startDate"`
-	EndDate              *time.Time        `json:"endDate,omitempty"`
-	Type                 string            `json:"@type"`
+	ID                    string              `json:"id"`
+	Href                  string              `json:"href"`
+	Name                  string              `json:"name"`
+	Description           string              `json:"description"`
+	State                 string              `json:"state"`
+	ServiceSpecification  tmfInventoryRef     `json:"serviceSpecification"`
+	ProductOffering       *tmfInventoryRef    `json:"productOffering,omitempty"`
+	RelatedParty          []tmfRelatedParty   `json:"relatedParty"`
+	SupportingResource    []tmfInventoryRef   `json:"supportingResource"`
+	ServiceCharacteristic []tmfCharacteristic `json:"serviceCharacteristic,omitempty"`
+	StartDate             time.Time           `json:"startDate"`
+	EndDate               *time.Time          `json:"endDate,omitempty"`
+	Type                  string              `json:"@type"`
+}
+
+// tmfCharacteristic is the TMF common characteristic shape.
+type tmfCharacteristic struct {
+	Name      string `json:"name"`
+	ValueType string `json:"valueType"`
+	Value     any    `json:"value"`
 }
 
 type tmfResourceRecord struct {
-	ID          string
-	Name        string
-	Description string
-	State       string
-	From        time.Time
-	To          *time.Time
-	SpecID      string
-	SpecName    string
+	ID            string
+	Name          string
+	Description   string
+	State         string
+	From          time.Time
+	To            *time.Time
+	SpecID        string
+	SpecName      string
+	FTTXType      string
+	FNOCode       string
+	CircuitID     string
+	StreetAddress string
 }
 
 const tmfResourceColumns = `r.resource_id::text, r.name, r.description, r.state,
-	r.effective_from, r.effective_to, rs.resource_specification_id::text, rs.name`
+	r.effective_from, r.effective_to, rs.resource_specification_id::text, rs.name,
+	COALESCE(f.fttx_type, ''), COALESCE(f.fno_code, ''), COALESCE(f.circuit_id, ''),
+	COALESCE(f.street_address, '')`
 
+// A resource supporting an FTTx service carries that access line's
+// characteristics, which is how FTTx shows up in TMF639 without a second
+// resource table.
 const tmfResourceFrom = ` FROM resources r
-	JOIN resource_specifications rs ON rs.resource_specification_id = r.resource_specification_id`
+	JOIN resource_specifications rs ON rs.resource_specification_id = r.resource_specification_id
+	LEFT JOIN LATERAL (
+	    SELECT fl.fttx_type, fl.fno_code, fl.circuit_id, fl.street_address
+	    FROM service_resources sr
+	    JOIN services svc ON svc.service_id = sr.service_id
+	    JOIN fttx_access_lines fl ON fl.service_id = svc.service_id
+	    WHERE sr.resource_id = r.resource_id
+	    ORDER BY fl.created_at DESC LIMIT 1
+	) f ON true`
 
 func scanTMFResource(row pgx.Row, extra ...any) (tmfResourceRecord, error) {
 	var record tmfResourceRecord
 	dest := []any{&record.ID, &record.Name, &record.Description, &record.State,
-		&record.From, &record.To, &record.SpecID, &record.SpecName}
+		&record.From, &record.To, &record.SpecID, &record.SpecName,
+		&record.FTTXType, &record.FNOCode, &record.CircuitID, &record.StreetAddress}
 	dest = append(dest, extra...)
 	err := row.Scan(dest...)
 	return record, err
 }
 
 func (record tmfResourceRecord) response() tmfResource {
-	return tmfResource{
+	out := tmfResource{
 		ID: record.ID, Href: tmfResourceBase + "/" + record.ID,
 		Name: record.Name, Description: record.Description,
 		ResourceStatus:        tmfResourceStatus(record.State),
@@ -400,18 +451,29 @@ func (record tmfResourceRecord) response() tmfResource {
 		EndDate:               record.To,
 		Type:                  "Resource",
 	}
+	for name, value := range map[string]string{
+		"fttxType": record.FTTXType, "fnoCode": record.FNOCode,
+		"circuitId": record.CircuitID, "streetAddress": record.StreetAddress,
+	} {
+		if value != "" {
+			out.ResourceCharacteristic = append(out.ResourceCharacteristic,
+				tmfCharacteristic{Name: name, ValueType: "string", Value: value})
+		}
+	}
+	return out
 }
 
 type tmfResource struct {
-	ID                    string          `json:"id"`
-	Href                  string          `json:"href"`
-	Name                  string          `json:"name"`
-	Description           string          `json:"description"`
-	ResourceStatus        string          `json:"resourceStatus"`
-	ResourceSpecification tmfInventoryRef `json:"resourceSpecification"`
-	StartDate             time.Time       `json:"startDate"`
-	EndDate               *time.Time      `json:"endDate,omitempty"`
-	Type                  string          `json:"@type"`
+	ID                     string              `json:"id"`
+	Href                   string              `json:"href"`
+	Name                   string              `json:"name"`
+	Description            string              `json:"description"`
+	ResourceStatus         string              `json:"resourceStatus"`
+	ResourceSpecification  tmfInventoryRef     `json:"resourceSpecification"`
+	ResourceCharacteristic []tmfCharacteristic `json:"resourceCharacteristic,omitempty"`
+	StartDate              time.Time           `json:"startDate"`
+	EndDate                *time.Time          `json:"endDate,omitempty"`
+	Type                   string              `json:"@type"`
 }
 
 func (a *httpAPI) fetchTMFService(r *http.Request, id string, forUpdate bool) (tmfServiceRecord, error) {

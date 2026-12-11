@@ -23,6 +23,7 @@ type gatewayServer struct {
 	pb.UnimplementedMNOGatewayServer
 	pool     *pgxpool.Pool
 	registry *adapterRegistry
+	fno      *fnoRegistry
 	breakers *breakerSet
 }
 

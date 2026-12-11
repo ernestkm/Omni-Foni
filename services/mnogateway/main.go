@@ -116,7 +116,7 @@ func main() {
 		os.Exit(1)
 	}
 	server := grpc.NewServer(observability.ServerOptions()...)
-	pb.RegisterMNOGatewayServer(server, &gatewayServer{pool: pool, registry: registry, breakers: breakers})
+	pb.RegisterMNOGatewayServer(server, &gatewayServer{pool: pool, registry: registry, fno: fnoRegistry, breakers: breakers})
 	reflection.Register(server)
 	go func() {
 		<-ctx.Done()

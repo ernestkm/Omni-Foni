@@ -234,9 +234,12 @@ governs, and no ASTPP code, schema or asset has been read.
 - **FTTx family:** FTTH/FTTP/FTTB/FTTC/FTTN/FTTA access inventory with ONT/CPE,
   OLT/splitter, cabinet/node/antenna link, VLANs, PPPoE and premises; FTTx
   tariff cards with cached/uncapped quotas, FUP throttle and wholesale/retail
-  prices; FNO adapter operations through the durable gateway; FNO invoice and
-  settlement reconciliation; and CMDB topology linking access lines to parent
-  network elements for transitive impact.
+  prices; FNO adapter operations through the durable gateway, dispatched from
+  catalogue provisioning and service lifecycle changes; recurring rental
+  billing into the invoice ledger; FNO invoice and settlement reconciliation;
+  per-access alarm/ticket/SLA assurance; TMF638/TMF639 characteristics for
+  FTTx services and resources; and CMDB topology linking access lines to
+  parent network elements for transitive impact.
 - **Standards and operations:** TMF-aligned party, catalog, inventory, order,
   assurance, balance and bill APIs; ITIL-aligned assurance (alarms, SLA
   tickets, incidents, problems, CMDB, change audit); OpenAPI 3.1 contracts with

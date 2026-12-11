@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	kgo "github.com/twmb/franz-go/pkg/kgo"
@@ -65,24 +66,37 @@ func main() {
 		go RunRetentionTicker(ctx, pool, retentionOpts)
 	}
 
-	if httpAddr := os.Getenv("BILLING_HTTP_ADDR"); httpAddr != "" {
-		identityAddr := env("BILLING_IDENTITY_ADDR", "http://identity:50056")
-		go func() {
-			httpSrv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(
-				NewHTTPHandler(pool, identityAddr))}
-			slog.Info("billing http up", "addr", httpAddr, "identity", identityAddr)
-			if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-				slog.Error("billing http failed", "err", err)
-			}
-		}()
-	}
-
 	catConn, err := grpc.NewClient(catAddr, append([]grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	}, observability.ClientOptions()...)...)
 	if err != nil {
 		slog.Error("catalogue client", "err", err)
 		os.Exit(1)
+	}
+
+	// Recurring FTTx line rental; empty or 0 disables the ticker.
+	if raw := os.Getenv("BILLING_FTTX_RENTAL_INTERVAL"); raw != "" {
+		rentalInterval, err := time.ParseDuration(raw)
+		if err != nil || rentalInterval < 0 {
+			slog.Error("bad BILLING_FTTX_RENTAL_INTERVAL", "value", raw)
+			os.Exit(1)
+		}
+		if rentalInterval > 0 {
+			go RunFTTXRentalTicker(ctx, pool, cataloguepb.NewCatalogueClient(catConn), rentalInterval)
+		}
+	}
+
+	if httpAddr := os.Getenv("BILLING_HTTP_ADDR"); httpAddr != "" {
+		identityAddr := env("BILLING_IDENTITY_ADDR", "http://identity:50056")
+		go func() {
+			httpSrv := &http.Server{Addr: httpAddr, Handler: observability.Middleware(
+				NewHTTPHandler(pool, identityAddr,
+					WithFTTXBillables(cataloguepb.NewCatalogueClient(catConn))))}
+			slog.Info("billing http up", "addr", httpAddr, "identity", identityAddr)
+			if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+				slog.Error("billing http failed", "err", err)
+			}
+		}()
 	}
 	prod, err := kgo.NewClient(kgo.SeedBrokers(brokers...), kgo.AllowAutoTopicCreation())
 	if err != nil {

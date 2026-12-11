@@ -118,6 +118,7 @@ Seventeen pages:
 | SBC policy | Network (admin) | Barring rules and trunk call limits |
 | Inventory | Network (admin) | Product specifications/offerings, service specifications/services, resource specifications/resources, with create forms and lifecycle changes |
 | Mobile (MVNE) | Network (admin) | SIM/eSIM/MSISDN inventory, RICA state, wholesale pools, MNO adapter health, carrier operations, bundle/OOB caps, billing ledger and wholesale settlements |
+| FTTx | Network (admin) | FTTH/FTTP/FTTB/FTTC/FTTN/FTTA access lines, FNO operations and adapter health, tariff cards, assurance, FNO invoices and settlement reconciliation |
 | Operations | Assurance (admin) | Incidents, problems and CMDB |
 | Legal holds | Assurance (admin) | Active/released POPIA holds across every retention context, with apply and release |
 | Directory | main | Tenants, users and accounts, plus password change/reset (billing accounts, parties and access grants are API-only) |

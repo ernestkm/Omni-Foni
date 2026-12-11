@@ -21,6 +21,8 @@ type BillingClient interface {
 	WholesaleTotals(ctx context.Context, period string) (map[string]int64, error)
 	// MNOInvoices returns per-MNO host wholesale invoice totals.
 	MNOInvoices(ctx context.Context, period string) (map[string]int64, error)
+	// FNOInvoices returns per-FNO fixed-access wholesale invoice totals.
+	FNOInvoices(ctx context.Context, period string) (map[string]int64, error)
 }
 
 // PaymentsClient is the subset of the payments API reconciliation needs.
@@ -101,6 +103,18 @@ func (a *billingAdapter) MNOInvoices(ctx context.Context, period string) (map[st
 	out := make(map[string]int64, len(resp.GetInvoices()))
 	for _, inv := range resp.GetInvoices() {
 		out[inv.GetMnoCode()] = inv.GetAmountMinor()
+	}
+	return out, nil
+}
+
+func (a *billingAdapter) FNOInvoices(ctx context.Context, period string) (map[string]int64, error) {
+	resp, err := a.client.ListFNOWholesaleInvoices(ctx, &billingpb.ListFNOWholesaleInvoicesRequest{Period: period})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int64, len(resp.GetInvoices()))
+	for _, inv := range resp.GetInvoices() {
+		out[inv.GetFnoCode()] = inv.GetAmountMinor()
 	}
 	return out, nil
 }

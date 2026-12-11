@@ -965,6 +965,269 @@ func (x *ListAdaptersResponse) GetAdapters() []*AdapterInfo {
 	return nil
 }
 
+type FNOOperation struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	RequestId       string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	FnoCode         string                 `protobuf:"bytes,2,opt,name=fno_code,json=fnoCode,proto3" json:"fno_code,omitempty"`
+	Operation       string                 `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"`
+	IdempotencyKey  string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	SubjectId       string                 `protobuf:"bytes,5,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	State           string                 `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
+	AttemptCount    int32                  `protobuf:"varint,7,opt,name=attempt_count,json=attemptCount,proto3" json:"attempt_count,omitempty"`
+	ExternalRef     string                 `protobuf:"bytes,8,opt,name=external_ref,json=externalRef,proto3" json:"external_ref,omitempty"`
+	LastError       string                 `protobuf:"bytes,9,opt,name=last_error,json=lastError,proto3" json:"last_error,omitempty"`
+	NextAttemptAtMs int64                  `protobuf:"varint,10,opt,name=next_attempt_at_ms,json=nextAttemptAtMs,proto3" json:"next_attempt_at_ms,omitempty"`
+	CreatedAtMs     int64                  `protobuf:"varint,11,opt,name=created_at_ms,json=createdAtMs,proto3" json:"created_at_ms,omitempty"`
+	UpdatedAtMs     int64                  `protobuf:"varint,12,opt,name=updated_at_ms,json=updatedAtMs,proto3" json:"updated_at_ms,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *FNOOperation) Reset() {
+	*x = FNOOperation{}
+	mi := &file_mnogateway_v1_mnogateway_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FNOOperation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FNOOperation) ProtoMessage() {}
+
+func (x *FNOOperation) ProtoReflect() protoreflect.Message {
+	mi := &file_mnogateway_v1_mnogateway_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FNOOperation.ProtoReflect.Descriptor instead.
+func (*FNOOperation) Descriptor() ([]byte, []int) {
+	return file_mnogateway_v1_mnogateway_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *FNOOperation) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *FNOOperation) GetFnoCode() string {
+	if x != nil {
+		return x.FnoCode
+	}
+	return ""
+}
+
+func (x *FNOOperation) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *FNOOperation) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *FNOOperation) GetSubjectId() string {
+	if x != nil {
+		return x.SubjectId
+	}
+	return ""
+}
+
+func (x *FNOOperation) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *FNOOperation) GetAttemptCount() int32 {
+	if x != nil {
+		return x.AttemptCount
+	}
+	return 0
+}
+
+func (x *FNOOperation) GetExternalRef() string {
+	if x != nil {
+		return x.ExternalRef
+	}
+	return ""
+}
+
+func (x *FNOOperation) GetLastError() string {
+	if x != nil {
+		return x.LastError
+	}
+	return ""
+}
+
+func (x *FNOOperation) GetNextAttemptAtMs() int64 {
+	if x != nil {
+		return x.NextAttemptAtMs
+	}
+	return 0
+}
+
+func (x *FNOOperation) GetCreatedAtMs() int64 {
+	if x != nil {
+		return x.CreatedAtMs
+	}
+	return 0
+}
+
+func (x *FNOOperation) GetUpdatedAtMs() int64 {
+	if x != nil {
+		return x.UpdatedAtMs
+	}
+	return 0
+}
+
+type FNOOperationRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	FnoCode string                 `protobuf:"bytes,1,opt,name=fno_code,json=fnoCode,proto3" json:"fno_code,omitempty"`
+	// check_coverage|reserve_line|provision_service|modify_profile|
+	// suspend_service|resume_service|cease_service|query_diagnostics|
+	// ingest_usage_feed
+	Operation      string `protobuf:"bytes,2,opt,name=operation,proto3" json:"operation,omitempty"`
+	IdempotencyKey string `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	SubjectId      string `protobuf:"bytes,4,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	PayloadJson    string `protobuf:"bytes,5,opt,name=payload_json,json=payloadJson,proto3" json:"payload_json,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *FNOOperationRequest) Reset() {
+	*x = FNOOperationRequest{}
+	mi := &file_mnogateway_v1_mnogateway_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FNOOperationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FNOOperationRequest) ProtoMessage() {}
+
+func (x *FNOOperationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mnogateway_v1_mnogateway_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FNOOperationRequest.ProtoReflect.Descriptor instead.
+func (*FNOOperationRequest) Descriptor() ([]byte, []int) {
+	return file_mnogateway_v1_mnogateway_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *FNOOperationRequest) GetFnoCode() string {
+	if x != nil {
+		return x.FnoCode
+	}
+	return ""
+}
+
+func (x *FNOOperationRequest) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *FNOOperationRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *FNOOperationRequest) GetSubjectId() string {
+	if x != nil {
+		return x.SubjectId
+	}
+	return ""
+}
+
+func (x *FNOOperationRequest) GetPayloadJson() string {
+	if x != nil {
+		return x.PayloadJson
+	}
+	return ""
+}
+
+type FNOOperationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Operation     *FNOOperation          `protobuf:"bytes,1,opt,name=operation,proto3" json:"operation,omitempty"`
+	Replayed      bool                   `protobuf:"varint,2,opt,name=replayed,proto3" json:"replayed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FNOOperationResponse) Reset() {
+	*x = FNOOperationResponse{}
+	mi := &file_mnogateway_v1_mnogateway_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FNOOperationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FNOOperationResponse) ProtoMessage() {}
+
+func (x *FNOOperationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mnogateway_v1_mnogateway_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FNOOperationResponse.ProtoReflect.Descriptor instead.
+func (*FNOOperationResponse) Descriptor() ([]byte, []int) {
+	return file_mnogateway_v1_mnogateway_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *FNOOperationResponse) GetOperation() *FNOOperation {
+	if x != nil {
+		return x.Operation
+	}
+	return nil
+}
+
+func (x *FNOOperationResponse) GetReplayed() bool {
+	if x != nil {
+		return x.Replayed
+	}
+	return false
+}
+
 var File_mnogateway_v1_mnogateway_proto protoreflect.FileDescriptor
 
 const file_mnogateway_v1_mnogateway_proto_rawDesc = "" +
@@ -1049,7 +1312,34 @@ const file_mnogateway_v1_mnogateway_proto_rawDesc = "" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\x12#\n" +
 	"\rcircuit_state\x18\x04 \x01(\tR\fcircuitState\"N\n" +
 	"\x14ListAdaptersResponse\x126\n" +
-	"\badapters\x18\x01 \x03(\v2\x1a.mnogateway.v1.AdapterInfoR\badapters2\xa6\x04\n" +
+	"\badapters\x18\x01 \x03(\v2\x1a.mnogateway.v1.AdapterInfoR\badapters\"\xa0\x03\n" +
+	"\fFNOOperation\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x19\n" +
+	"\bfno_code\x18\x02 \x01(\tR\afnoCode\x12\x1c\n" +
+	"\toperation\x18\x03 \x01(\tR\toperation\x12'\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"subject_id\x18\x05 \x01(\tR\tsubjectId\x12\x14\n" +
+	"\x05state\x18\x06 \x01(\tR\x05state\x12#\n" +
+	"\rattempt_count\x18\a \x01(\x05R\fattemptCount\x12!\n" +
+	"\fexternal_ref\x18\b \x01(\tR\vexternalRef\x12\x1d\n" +
+	"\n" +
+	"last_error\x18\t \x01(\tR\tlastError\x12+\n" +
+	"\x12next_attempt_at_ms\x18\n" +
+	" \x01(\x03R\x0fnextAttemptAtMs\x12\"\n" +
+	"\rcreated_at_ms\x18\v \x01(\x03R\vcreatedAtMs\x12\"\n" +
+	"\rupdated_at_ms\x18\f \x01(\x03R\vupdatedAtMs\"\xb9\x01\n" +
+	"\x13FNOOperationRequest\x12\x19\n" +
+	"\bfno_code\x18\x01 \x01(\tR\afnoCode\x12\x1c\n" +
+	"\toperation\x18\x02 \x01(\tR\toperation\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\x12\x1d\n" +
+	"\n" +
+	"subject_id\x18\x04 \x01(\tR\tsubjectId\x12!\n" +
+	"\fpayload_json\x18\x05 \x01(\tR\vpayloadJson\"m\n" +
+	"\x14FNOOperationResponse\x129\n" +
+	"\toperation\x18\x01 \x01(\v2\x1b.mnogateway.v1.FNOOperationR\toperation\x12\x1a\n" +
+	"\breplayed\x18\x02 \x01(\bR\breplayed2\x85\x05\n" +
 	"\n" +
 	"MNOGateway\x12`\n" +
 	"\x0fSubmitOperation\x12%.mnogateway.v1.SubmitOperationRequest\x1a&.mnogateway.v1.SubmitOperationResponse\x12L\n" +
@@ -1058,7 +1348,8 @@ const file_mnogateway_v1_mnogateway_proto_rawDesc = "" +
 	"\x0eIngestCallback\x12$.mnogateway.v1.IngestCallbackRequest\x1a%.mnogateway.v1.IngestCallbackResponse\x12Q\n" +
 	"\n" +
 	"FetchUsage\x12 .mnogateway.v1.FetchUsageRequest\x1a!.mnogateway.v1.FetchUsageResponse\x12W\n" +
-	"\fListAdapters\x12\".mnogateway.v1.ListAdaptersRequest\x1a#.mnogateway.v1.ListAdaptersResponseB&Z$omnifoni/mnogateway/gen/mnogatewaypbb\x06proto3"
+	"\fListAdapters\x12\".mnogateway.v1.ListAdaptersRequest\x1a#.mnogateway.v1.ListAdaptersResponse\x12]\n" +
+	"\x12SubmitFNOOperation\x12\".mnogateway.v1.FNOOperationRequest\x1a#.mnogateway.v1.FNOOperationResponseB&Z$omnifoni/mnogateway/gen/mnogatewaypbb\x06proto3"
 
 var (
 	file_mnogateway_v1_mnogateway_proto_rawDescOnce sync.Once
@@ -1072,7 +1363,7 @@ func file_mnogateway_v1_mnogateway_proto_rawDescGZIP() []byte {
 	return file_mnogateway_v1_mnogateway_proto_rawDescData
 }
 
-var file_mnogateway_v1_mnogateway_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_mnogateway_v1_mnogateway_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_mnogateway_v1_mnogateway_proto_goTypes = []any{
 	(*Operation)(nil),               // 0: mnogateway.v1.Operation
 	(*SubmitOperationRequest)(nil),  // 1: mnogateway.v1.SubmitOperationRequest
@@ -1088,6 +1379,9 @@ var file_mnogateway_v1_mnogateway_proto_goTypes = []any{
 	(*ListAdaptersRequest)(nil),     // 11: mnogateway.v1.ListAdaptersRequest
 	(*AdapterInfo)(nil),             // 12: mnogateway.v1.AdapterInfo
 	(*ListAdaptersResponse)(nil),    // 13: mnogateway.v1.ListAdaptersResponse
+	(*FNOOperation)(nil),            // 14: mnogateway.v1.FNOOperation
+	(*FNOOperationRequest)(nil),     // 15: mnogateway.v1.FNOOperationRequest
+	(*FNOOperationResponse)(nil),    // 16: mnogateway.v1.FNOOperationResponse
 }
 var file_mnogateway_v1_mnogateway_proto_depIdxs = []int32{
 	0,  // 0: mnogateway.v1.SubmitOperationResponse.operation:type_name -> mnogateway.v1.Operation
@@ -1095,23 +1389,26 @@ var file_mnogateway_v1_mnogateway_proto_depIdxs = []int32{
 	0,  // 2: mnogateway.v1.IngestCallbackResponse.operation:type_name -> mnogateway.v1.Operation
 	9,  // 3: mnogateway.v1.FetchUsageResponse.records:type_name -> mnogateway.v1.UsageRecord
 	12, // 4: mnogateway.v1.ListAdaptersResponse.adapters:type_name -> mnogateway.v1.AdapterInfo
-	1,  // 5: mnogateway.v1.MNOGateway.SubmitOperation:input_type -> mnogateway.v1.SubmitOperationRequest
-	3,  // 6: mnogateway.v1.MNOGateway.GetOperation:input_type -> mnogateway.v1.GetOperationRequest
-	4,  // 7: mnogateway.v1.MNOGateway.ListOperations:input_type -> mnogateway.v1.ListOperationsRequest
-	6,  // 8: mnogateway.v1.MNOGateway.IngestCallback:input_type -> mnogateway.v1.IngestCallbackRequest
-	8,  // 9: mnogateway.v1.MNOGateway.FetchUsage:input_type -> mnogateway.v1.FetchUsageRequest
-	11, // 10: mnogateway.v1.MNOGateway.ListAdapters:input_type -> mnogateway.v1.ListAdaptersRequest
-	2,  // 11: mnogateway.v1.MNOGateway.SubmitOperation:output_type -> mnogateway.v1.SubmitOperationResponse
-	0,  // 12: mnogateway.v1.MNOGateway.GetOperation:output_type -> mnogateway.v1.Operation
-	5,  // 13: mnogateway.v1.MNOGateway.ListOperations:output_type -> mnogateway.v1.ListOperationsResponse
-	7,  // 14: mnogateway.v1.MNOGateway.IngestCallback:output_type -> mnogateway.v1.IngestCallbackResponse
-	10, // 15: mnogateway.v1.MNOGateway.FetchUsage:output_type -> mnogateway.v1.FetchUsageResponse
-	13, // 16: mnogateway.v1.MNOGateway.ListAdapters:output_type -> mnogateway.v1.ListAdaptersResponse
-	11, // [11:17] is the sub-list for method output_type
-	5,  // [5:11] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	14, // 5: mnogateway.v1.FNOOperationResponse.operation:type_name -> mnogateway.v1.FNOOperation
+	1,  // 6: mnogateway.v1.MNOGateway.SubmitOperation:input_type -> mnogateway.v1.SubmitOperationRequest
+	3,  // 7: mnogateway.v1.MNOGateway.GetOperation:input_type -> mnogateway.v1.GetOperationRequest
+	4,  // 8: mnogateway.v1.MNOGateway.ListOperations:input_type -> mnogateway.v1.ListOperationsRequest
+	6,  // 9: mnogateway.v1.MNOGateway.IngestCallback:input_type -> mnogateway.v1.IngestCallbackRequest
+	8,  // 10: mnogateway.v1.MNOGateway.FetchUsage:input_type -> mnogateway.v1.FetchUsageRequest
+	11, // 11: mnogateway.v1.MNOGateway.ListAdapters:input_type -> mnogateway.v1.ListAdaptersRequest
+	15, // 12: mnogateway.v1.MNOGateway.SubmitFNOOperation:input_type -> mnogateway.v1.FNOOperationRequest
+	2,  // 13: mnogateway.v1.MNOGateway.SubmitOperation:output_type -> mnogateway.v1.SubmitOperationResponse
+	0,  // 14: mnogateway.v1.MNOGateway.GetOperation:output_type -> mnogateway.v1.Operation
+	5,  // 15: mnogateway.v1.MNOGateway.ListOperations:output_type -> mnogateway.v1.ListOperationsResponse
+	7,  // 16: mnogateway.v1.MNOGateway.IngestCallback:output_type -> mnogateway.v1.IngestCallbackResponse
+	10, // 17: mnogateway.v1.MNOGateway.FetchUsage:output_type -> mnogateway.v1.FetchUsageResponse
+	13, // 18: mnogateway.v1.MNOGateway.ListAdapters:output_type -> mnogateway.v1.ListAdaptersResponse
+	16, // 19: mnogateway.v1.MNOGateway.SubmitFNOOperation:output_type -> mnogateway.v1.FNOOperationResponse
+	13, // [13:20] is the sub-list for method output_type
+	6,  // [6:13] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_mnogateway_v1_mnogateway_proto_init() }
@@ -1125,7 +1422,7 @@ func file_mnogateway_v1_mnogateway_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mnogateway_v1_mnogateway_proto_rawDesc), len(file_mnogateway_v1_mnogateway_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

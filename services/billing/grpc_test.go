@@ -69,3 +69,29 @@ func TestPeriodValidation(t *testing.T) {
 		t.Fatal("ListAccountsForPeriod accepted an invalid month")
 	}
 }
+
+func TestListFNOWholesaleInvoices(t *testing.T) {
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO fno_wholesale_invoices (fno_code, period, amount_minor, source)
+		 VALUES ('openserve', '1999-02', 42, 'test')
+		 ON CONFLICT (fno_code, period) DO UPDATE SET amount_minor = 42`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(),
+			`DELETE FROM fno_wholesale_invoices WHERE period = '1999-02'`)
+	})
+	s := &billingServer{pool: pool}
+	resp, err := s.ListFNOWholesaleInvoices(ctx, &pb.ListFNOWholesaleInvoicesRequest{Period: "1999-02"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.GetInvoices()) != 1 || resp.GetInvoices()[0].GetFnoCode() != "openserve" ||
+		resp.GetInvoices()[0].GetAmountMinor() != 42 {
+		t.Fatalf("invoices = %+v", resp.GetInvoices())
+	}
+	if _, err := s.ListFNOWholesaleInvoices(ctx, &pb.ListFNOWholesaleInvoicesRequest{Period: "nope"}); err == nil {
+		t.Fatal("bad period must fail")
+	}
+}

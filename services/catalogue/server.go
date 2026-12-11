@@ -195,3 +195,47 @@ func (s *Server) PutServiceRate(ctx context.Context, req *pb.PutServiceRateReque
 	}
 	return &pb.PutServiceRateResponse{}, nil
 }
+
+// ListFTTXBillables returns active FTTx access lines and the monthly rental of
+// the rate card effective at the start of the period. Lines without a linked
+// service account or an applicable rate card are still returned (zero
+// amount); billing skips them.
+func (s *Server) ListFTTXBillables(ctx context.Context, req *pb.ListFTTXBillablesRequest) (*pb.ListFTTXBillablesResponse, error) {
+	period := req.GetPeriod()
+	start, err := time.Parse("2006-01", period)
+	if err != nil || len(period) != 7 {
+		return nil, errors.New("period must be YYYY-MM")
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT f.access_id::text, COALESCE(svc.account_id, ''), f.fttx_type,
+		       COALESCE(rc.speed_profile, ''), COALESCE(rc.monthly_rental_minor, 0),
+		       COALESCE(rc.data_cap_bytes, 0), COALESCE(rc.fup_throttle_kbps, 0),
+		       COALESCE(rc.rate_id::text, ''), $1
+		FROM fttx_access_lines f
+		LEFT JOIN services svc ON svc.service_id = f.service_id
+		LEFT JOIN LATERAL (
+		    SELECT rate_id, speed_profile, monthly_rental_minor, data_cap_bytes, fup_throttle_kbps
+		    FROM fttx_rate_cards
+		    WHERE fttx_type = f.fttx_type
+		      AND effective_from < $3
+		      AND (effective_to IS NULL OR effective_to > $2)
+		    ORDER BY effective_from DESC
+		    LIMIT 1
+		) rc ON true
+		WHERE f.access_status = 'active'
+		ORDER BY f.access_id`, period, start.UTC(), start.AddDate(0, 1, 0).UTC())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	resp := &pb.ListFTTXBillablesResponse{}
+	for rows.Next() {
+		var b pb.FTTXBillable
+		if err := rows.Scan(&b.AccessId, &b.AccountId, &b.FttxType, &b.SpeedProfile,
+			&b.MonthlyRentalMinor, &b.DataCapBytes, &b.FupThrottleKbps, &b.RateId, &b.Period); err != nil {
+			return nil, err
+		}
+		resp.Billables = append(resp.Billables, &b)
+	}
+	return resp, rows.Err()
+}

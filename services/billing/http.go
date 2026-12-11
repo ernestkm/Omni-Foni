@@ -31,15 +31,27 @@ type identityMe struct {
 
 type httpAPI struct {
 	server       *billingServer
+	fttx         fttxBillableSource
 	identityBase string
 	client       *http.Client
 }
 
-func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
+// HTTPOption configures optional facade dependencies. Without them the
+// matching routes answer 503 instead of pretending to work.
+type HTTPOption func(*httpAPI)
+
+func WithFTTXBillables(src fttxBillableSource) HTTPOption {
+	return func(a *httpAPI) { a.fttx = src }
+}
+
+func NewHTTPHandler(pool *pgxpool.Pool, identityBase string, opts ...HTTPOption) http.Handler {
 	a := &httpAPI{
 		server:       &billingServer{pool: pool},
 		identityBase: strings.TrimRight(identityBase, "/"),
 		client:       &http.Client{Timeout: 5 * time.Second},
+	}
+	for _, opt := range opts {
+		opt(a)
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
@@ -55,6 +67,7 @@ func NewHTTPHandler(pool *pgxpool.Pool, identityBase string) http.Handler {
 	mux.HandleFunc("POST /fno-invoices", a.putFNOInvoice)
 	mux.HandleFunc("GET /fno-invoices", a.listFNOInvoices)
 	mux.HandleFunc("GET /fno-reconciliation", a.fnoReconciliation)
+	mux.HandleFunc("POST /fttx-rentals/run", a.runFTTXRentals)
 	return mux
 }
 

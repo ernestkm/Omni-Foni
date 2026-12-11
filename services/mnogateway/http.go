@@ -41,7 +41,7 @@ type httpAPI struct {
 
 func NewHTTPHandler(pool *pgxpool.Pool, registry *adapterRegistry, fno *fnoRegistry, breakers *breakerSet, identityBase string) http.Handler {
 	a := &httpAPI{
-		server:       &gatewayServer{pool: pool, registry: registry, breakers: breakers},
+		server:       &gatewayServer{pool: pool, registry: registry, fno: fno, breakers: breakers},
 		fno:          fno,
 		breakers:     breakers,
 		identityBase: strings.TrimRight(identityBase, "/"),
