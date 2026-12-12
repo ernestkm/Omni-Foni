@@ -67,7 +67,7 @@ If you change service code after the first install, `make up` will reuse the exi
 | Catalogue (gRPC) | `localhost:50053` |
 | Billing (gRPC) | `localhost:50054` |
 | Billing (HTTP, console) | `localhost:50075` |
-| Payments (webhook HTTP / gRPC) | `localhost:50055` / `localhost:50060` |
+| Payments (webhook HTTP / admin HTTP / gRPC) | `localhost:50055` / `localhost:50069` / `localhost:50060` |
 | Identity (HTTP) | `localhost:50056` |
 | Routing (gRPC) | `localhost:50057` |
 | SBC (gRPC / HTTP) | `localhost:50058` / `localhost:50067` |
@@ -92,7 +92,7 @@ Do not bind another service to host port 9000; it is ClickHouse's native protoco
 
 ## Operator console
 
-`apps/console` is a React/Vite single-page console served as static files. It talks only to the HTTP facades — identity (`:50056`), reports (`:50062`), catalogue (`:50065`), routing (`:50066`), SBC (`:50067`), compliance (`:50068`), charging (`:50073`), MNO gateway (`:50074`) and billing (`:50075`) — through the same-origin prefixes `/api/identity/*`, `/api/reports/*`, `/api/catalogue/*`, `/api/routing/*`, `/api/sbc/*`, `/api/compliance/*`, `/api/charging/*`, `/api/mnogateway/*` and `/api/billing/*`; it has no CORS configuration and no direct gRPC access.
+`apps/console` is a React/Vite single-page console served as static files. It talks only to the HTTP facades — identity (`:50056`), reports (`:50062`), catalogue (`:50065`), routing (`:50066`), SBC (`:50067`), compliance (`:50068`), charging (`:50073`), MNO gateway (`:50074`) and billing (`:50075`) — through the same-origin prefixes `/api/identity/*`, `/api/reports/*`, `/api/catalogue/*`, `/api/routing/*`, `/api/sbc/*`, `/api/compliance/*`, `/api/charging/*`, `/api/mnogateway/*`, `/api/billing/*` and `/api/payments-admin/*`; it has no CORS configuration and no direct gRPC access.
 
 ```sh
 make console-dev     # http://localhost:5173, proxies /api/* to the local facades

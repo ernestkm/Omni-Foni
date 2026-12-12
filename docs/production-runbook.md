@@ -26,8 +26,8 @@ internet
   host cannot reach their ports.
 - The console is a static bundle. It calls same-origin `/api/identity/*`,
   `/api/reports/*`, `/api/catalogue/*`, `/api/routing/*`, `/api/sbc/*`,
-  `/api/compliance/*`, `/api/charging/*`, `/api/mnogateway/*` and
-  `/api/billing/*`; the edge strips the prefix. Keep `deploy/Caddyfile`,
+  `/api/compliance/*`, `/api/charging/*`, `/api/mnogateway/*`,
+  `/api/billing/*` and `/api/payments-admin/*`; the edge strips the prefix. Keep `deploy/Caddyfile`,
   `apps/console/vite.config.ts` and `apps/console/src/api.ts` in sync.
 
 ## Prerequisites
@@ -89,7 +89,8 @@ docker compose --env-file deploy/.env.production \
 
 The vhost proxies `/api/identity`, `/api/reports`, `/api/catalogue`,
 `/api/routing`, `/api/sbc`, `/api/compliance`, `/api/charging`,
-`/api/mnogateway` and `/api/billing` to `127.0.0.1:5005x`/`5006x`/`5007x` and
+`/api/mnogateway`, `/api/billing` and `/api/payments-admin` to
+`127.0.0.1:5005x`/`5006x`/`5007x` and
 everything else to the console on `127.0.0.1:8080`. Keep
 `deploy/nginx/ofcf.hostedservices.cloud.conf`, `docker-compose.ofcf-edge.yml`,
 `apps/console/vite.config.ts` and `apps/console/src/api.ts` in sync.

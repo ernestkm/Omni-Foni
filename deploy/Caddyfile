@@ -102,6 +102,15 @@
 		reverse_proxy billing:50075
 	}
 
+	# Gateway configuration and self-test (admin-only at the service).
+	handle /api/payments-admin/* {
+		request_body {
+			max_size 1MB
+		}
+		uri strip_prefix /api/payments-admin
+		reverse_proxy payments:50069
+	}
+
 	# Gateway callbacks (public by design; each adapter verifies its own
 	# signature before recording money).
 	handle /api/payments/* {

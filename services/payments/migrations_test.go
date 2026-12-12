@@ -12,13 +12,13 @@ func TestMigrationsAreLedgered(t *testing.T) {
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	if got := ledgerRows(t, ctx); got != 4 {
-		t.Fatalf("schema_migrations rows = %d, want 4", got)
+	if got := ledgerRows(t, ctx); got != 5 {
+		t.Fatalf("schema_migrations rows = %d, want 5", got)
 	}
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatalf("second migrate: %v", err)
 	}
-	if got := ledgerRows(t, ctx); got != 4 {
+	if got := ledgerRows(t, ctx); got != 5 {
 		t.Fatalf("second boot re-applied migrations: rows = %d", got)
 	}
 }

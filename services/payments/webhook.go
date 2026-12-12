@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"omnifoni/dbmigrate"
@@ -102,6 +103,14 @@ var errIgnored = errors.New("event ignored")
 // with that gateway's scheme, then inserts the payment keyed by the gateway
 // event id; a replay returns 200 with no second row.
 func (s *WebhookServer) RecordPayment(w http.ResponseWriter, r *http.Request) {
+	gateway := r.PathValue("gateway")
+	if gateway == "" {
+		gateway = "stripe"
+	}
+	if !s.gatewayEnabled(r.Context(), gateway) {
+		http.Error(w, "gateway disabled", http.StatusServiceUnavailable)
+		return
+	}
 	body, err := readBody(r)
 	if err != nil {
 		http.Error(w, "bad body", http.StatusBadRequest)
@@ -157,6 +166,22 @@ func (s *WebhookServer) parse(r *http.Request, body []byte) (*WebhookRequest, er
 	default:
 		return nil, &webhookError{http.StatusNotFound, "unknown gateway"}
 	}
+}
+
+// gatewayEnabled honours the admin facade's on/off switch. A missing row or a
+// read failure leaves the gateway enabled: only an explicit disable blocks it.
+func (s *WebhookServer) gatewayEnabled(ctx context.Context, gateway string) bool {
+	var enabled bool
+	err := s.pool.QueryRow(ctx,
+		`SELECT enabled FROM payment_gateway_settings WHERE gateway = $1`, gateway).Scan(&enabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true
+	}
+	if err != nil {
+		slog.ErrorContext(ctx, "gateway setting read failed", "gateway", gateway, "err", err)
+		return true
+	}
+	return enabled
 }
 
 // maxBody bounds webhook payloads; anything larger is refused unread.

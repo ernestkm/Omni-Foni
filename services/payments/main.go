@@ -30,6 +30,8 @@ func main() {
 	dsn := env("PAYMENTS_DSN", "postgres://postgres:dev-only@postgres:5432/payments")
 	addr := env("PAYMENTS_ADDR", ":50055")
 	grpcAddr := env("PAYMENTS_GRPC_ADDR", ":50060")
+	adminAddr := env("PAYMENTS_ADMIN_ADDR", ":50069")
+	identityAddr := env("PAYMENTS_IDENTITY_ADDR", "http://identity:50056")
 	// Each gateway has its own verification material. An adapter whose secret
 	// is unset refuses events rather than accepting unverified money; the
 	// Stripe secret keeps its historical PAYMENTS_WEBHOOK_SECRET name.
@@ -99,12 +101,21 @@ func main() {
 	slog.Info("payments gRPC up", "addr", grpcAddr)
 
 	srv := &http.Server{Addr: addr, Handler: observability.Middleware(mux), ReadHeaderTimeout: 5 * time.Second}
-	slog.Info("payments up", "addr", addr)
+	adminSrv := &http.Server{Addr: adminAddr, ReadHeaderTimeout: 5 * time.Second,
+		Handler: observability.Middleware(NewGatewayAdminHandler(pool, gateways, identityAddr))}
+	slog.Info("payments up", "addr", addr, "admin", adminAddr)
+	go func() {
+		slog.Info("payments admin up", "addr", adminAddr, "identity", identityAddr)
+		if err := adminSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			slog.Error("payments admin failed", "err", err)
+		}
+	}()
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(shutdownCtx)
+		_ = adminSrv.Shutdown(shutdownCtx)
 	}()
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		slog.Error("serve failed", "err", err)

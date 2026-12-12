@@ -48,6 +48,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api\/mnogateway/, ""),
       },
+      "/api/payments-admin": {
+        target: process.env.PAYMENTS_ADMIN_ORIGIN ?? "http://localhost:50069",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/payments-admin/, ""),
+      },
       "/api/billing": {
         target: process.env.BILLING_ORIGIN ?? "http://localhost:50075",
         changeOrigin: true,

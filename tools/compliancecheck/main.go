@@ -164,6 +164,7 @@ var allowedStorageTargets = map[string]bool{
 	"postgres\x00billing\x00fno_wholesale_invoices":     true,
 	"postgres\x00payments\x00payments":                  true,
 	"postgres\x00payments\x00legal_holds":               true,
+	"postgres\x00payments\x00payment_gateway_settings":  true,
 	"postgres\x00fraud\x00fraud_controls":               true,
 	"postgres\x00fraud\x00prefix_blocks":                true,
 	"postgres\x00fraud\x00cli_blocks":                   true,

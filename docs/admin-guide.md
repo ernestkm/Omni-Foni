@@ -21,7 +21,7 @@ TMF-aligned APIs and POPIA retention, on a Docker Compose stack.
 | `charging` | `:50051` gRPC, `:50073` HTTP | Online charging (OCS): authorize, charge, release, balances, ledger | Postgres `charging` |
 | `catalogue` | `:50053` gRPC, `:50065` HTTP | Rates, SID inventory, orders, assurance, ITIL, CMDB | Postgres `catalogue` |
 | `billing` | `:50054` gRPC, `:50075` HTTP | CDR rating into invoices and the period ledger | Postgres `billing` |
-| `payments` | `:50055` webhook, `:50060` gRPC | Payment webhook ingestion and totals | Postgres `payments` |
+| `payments` | `:50055` webhook, `:50069` HTTP admin, `:50060` gRPC | Payment webhook ingestion, gateway admin/self-test and totals | Postgres `payments` |
 | `identity` | `:50056` | Users, tenancy, parties, billing accounts, commissions, TMF party APIs, closure | Postgres `identity` |
 | `routing` | `:50057` gRPC, `:50066` HTTP | Dial plan, LCR candidates, trunks | Postgres `routing` |
 | `sbc` | `:50058` gRPC, `:50067` HTTP | Session-border policy: IP/barring, fraud hook, trunk limits | Postgres `sbc` |
@@ -100,16 +100,18 @@ Infrastructure: PostgreSQL 17, Valkey 8, Kafka 3.9.1 (KRaft), ClickHouse
 `apps/console` talks only to the HTTP facades through `/api/identity`,
 `/api/reports`, `/api/catalogue`, `/api/routing`, `/api/sbc`,
 `/api/compliance`, `/api/charging`, `/api/mnogateway` and `/api/billing`.
-Seventeen pages:
+Nineteen pages:
 
 | Page | Group | What it does |
 |---|---|---|
 | Overview | main | Tenant/account snapshot and shortcuts |
+| Observability | Telemetry | Service health, adapter circuits, gateway outboxes, alarms, wholesale drift, change trail and gateway readiness as pop-out sections |
 | Live calls | Reports | In-flight calls from the switching registry |
 | CDRs | Reports | Call detail search (date window, destination, account) |
 | Rating summary | Reports | Aggregated calls, seconds and amount by day/account/trunk/destination/prefix |
 | Call quality | Reports | ASR, ACD, PDD average/p95 grouped five ways, with optional SLO status; admins also edit per-tenant SLO overrides |
 | Payments | Reports | Recorded gateway payments |
+| Payment gateways | Money (admin) | Adapter on/off switches, credential readiness and signed self-tests |
 | OCS charges | Reports | Per-session charge aggregates and balances |
 | Low balance | Reports | Accounts at or below a threshold |
 | Scheduled reports | Reports | Create/edit/delete schedules, run now, list/download artifacts |

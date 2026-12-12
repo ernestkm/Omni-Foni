@@ -199,6 +199,8 @@ services:
       PAYMENTS_DSN: postgres://postgres:dev-only@postgres:5432/payments
       PAYMENTS_ADDR: ":50055"
       PAYMENTS_GRPC_ADDR: ":50060"
+      PAYMENTS_ADMIN_ADDR: ":50069"
+      PAYMENTS_IDENTITY_ADDR: http://identity:50056
       PAYMENTS_WEBHOOK_SECRET: dev-only
       PAYMENTS_PAYFAST_PASSPHRASE: ${PAYMENTS_PAYFAST_PASSPHRASE:-}
       PAYMENTS_PAYFAST_MERCHANT_ID: ${PAYMENTS_PAYFAST_MERCHANT_ID:-}
@@ -211,6 +213,7 @@ services:
     ports:
       - "50055:50055"
       - "50060:50060"
+      - "50069:50069"
     depends_on:
       postgres:
         condition: service_healthy

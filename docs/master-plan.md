@@ -246,8 +246,12 @@ governs, and no ASTPP code, schema or asset has been read.
   generated console types; POPIA data classification, legal holds and runtime
   retention pruning; structured logs, traces and Kafka context propagation.
 - **Operator console:** React/Vite pages for telemetry and money reports,
-  rates, routes, SBC policy, inventory, mobile, FTTx, operations, legal holds
-  and directory.
+  an observability page (service health, adapter circuits, gateway outboxes,
+  alarms, wholesale drift, change trail, payment readiness and the telemetry
+  pipeline as pop-out sections), payment-gateway administration and signed
+  self-tests, rates, routes, SBC policy, inventory, mobile, FTTx, operations,
+  legal holds and directory. The rail is grouped by domain (Telemetry, Money,
+  Network, Lines of business, Assurance, Tenancy) from one data-driven list.
 
 ### 10.2 FTTx design notes
 

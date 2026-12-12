@@ -1,6 +1,6 @@
 # HTTP API contracts
 
-The console talks to nine HTTP facades. Each one has an OpenAPI 3.1 document in
+The console talks to ten HTTP facades. Each one has an OpenAPI 3.1 document in
 `api/openapi/` that is the single source of truth for its wire shapes:
 
 | Spec | Service | Facade |
@@ -14,6 +14,7 @@ The console talks to nine HTTP facades. Each one has an OpenAPI 3.1 document in
 | `api/openapi/charging.json` | `services/charging` | `:50073` |
 | `api/openapi/mnogateway.json` | `services/mnogateway` | `:50074` |
 | `api/openapi/billing.json` | `services/billing` | `:50075` |
+| `api/openapi/payments.json` | `services/payments` | `:50055` webhook, `:50069` admin |
 
 The specs are JSON, not YAML, so `tools/apicheck` stays stdlib-only (no YAML
 parser dependency). Each document declares `x-omnifoni-service` naming the
@@ -66,7 +67,7 @@ guess.
 
 ## Console types
 
-`apps/console/src/generated/{identity,reports,catalogue,routing,sbc,compliance,charging,billing,mnogateway}.ts` are
+`apps/console/src/generated/{identity,reports,catalogue,routing,sbc,compliance,charging,billing,mnogateway,payments}.ts` are
 generated from the specs with
 [`openapi-typescript`](https://github.com/openapi-ts/openapi-typescript) and
 are committed. Never hand-edit them.

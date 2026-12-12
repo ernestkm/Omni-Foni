@@ -18,6 +18,7 @@ import type { components as ComplianceSchemas } from "./generated/compliance";
 import type { components as ChargingSchemas } from "./generated/charging";
 import type { components as MnogatewaySchemas } from "./generated/mnogateway";
 import type { components as BillingSchemas } from "./generated/billing";
+import type { components as PaymentsSchemas } from "./generated/payments";
 
 type Identity = IdentitySchemas["schemas"];
 type Reports = ReportsSchemas["schemas"];
@@ -28,6 +29,7 @@ type Compliance = ComplianceSchemas["schemas"];
 type Charging = ChargingSchemas["schemas"];
 type Mnogateway = MnogatewaySchemas["schemas"];
 type Billing = BillingSchemas["schemas"];
+type Payments = PaymentsSchemas["schemas"];
 
 const IDENTITY = "/api/identity";
 const REPORTS = "/api/reports";
@@ -38,6 +40,7 @@ const COMPLIANCE = "/api/compliance";
 const CHARGING = "/api/charging";
 const MNOGATEWAY = "/api/mnogateway";
 const BILLING = "/api/billing";
+const PAYMENTS_ADMIN = "/api/payments-admin";
 
 let bearer: string | null = null;
 
@@ -877,5 +880,42 @@ export const fttx = {
   fnoReconciliation: (period: string) =>
     call<Billing["FNOReconciliationList"]>(
       `${BILLING}/fno-reconciliation${qs({ period })}`,
+    ),
+};
+
+// ---------------------------------------------------------------- assurance
+// Cross-service operational views use these catalogue reads.
+
+export type Alarm = Catalogue["Alarm"];
+export type AlarmGroup = Catalogue["AlarmGroup"];
+export type ChangeEvent = Catalogue["ChangeEvent"];
+
+export const assurance = {
+  alarms: (params: Query = {}) =>
+    call<Alarm[]>(`${CATALOGUE}/alarms${qs(params)}`),
+  alarmGroups: (params: Query = {}) =>
+    call<AlarmGroup[]>(`${CATALOGUE}/alarm-groups${qs(params)}`),
+  changes: (params: Query = {}) =>
+    call<Catalogue["ChangeList"]>(`${CATALOGUE}/changes${qs(params)}`),
+};
+
+// -------------------------------------------------------- payment gateways
+// Admin configuration and self-test of the gateway adapters. Credentials stay
+// in the environment; the facade reports presence only.
+
+export type PaymentGateway = Payments["PaymentGateway"];
+export type PaymentGatewayTest = Payments["PaymentGatewayTest"];
+
+export const paymentGateways = {
+  list: () => call<PaymentGateway[]>(`${PAYMENTS_ADMIN}/payment-gateways`),
+  update: (gateway: string, enabled: boolean) =>
+    call<PaymentGateway>(
+      `${PAYMENTS_ADMIN}/payment-gateways/${encodeURIComponent(gateway)}`,
+      { method: "PUT", body: JSON.stringify({ enabled }) },
+    ),
+  test: (gateway: string) =>
+    post<PaymentGatewayTest>(
+      `${PAYMENTS_ADMIN}/payment-gateways/${encodeURIComponent(gateway)}/test`,
+      {},
     ),
 };

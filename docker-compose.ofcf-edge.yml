@@ -66,6 +66,7 @@ services:
   payments:
     ports: !override
       - "127.0.0.1:50155:50055"
+      - "127.0.0.1:50069:50069"
     networks: [data, sip]
 
   routing:

@@ -1630,3 +1630,133 @@ select.input {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ------------------------------------------------------------------------
+   Observability pop-outs and dense admin views
+   ------------------------------------------------------------------------ */
+
+.rail-group + .rail-group {
+  margin-top: 4px;
+}
+
+.popout-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.popout {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel-2);
+}
+
+.popout + .popout {
+  margin-top: 10px;
+}
+
+.popout-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.popout-head::-webkit-details-marker {
+  display: none;
+}
+
+.popout-title {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.popout-meta {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-family: var(--mono);
+}
+
+.popout-chevron {
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.popout[open] > .popout-head .popout-chevron {
+  transform: rotate(45deg);
+}
+
+.popout-body {
+  padding: 0 14px 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.subhead {
+  margin: 14px 0 6px;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.health-cell {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  font-size: 12px;
+}
+
+.health-cell.is-up {
+  border-color: var(--signal-dim);
+}
+
+.health-cell.is-down {
+  border-color: var(--alarm);
+  color: var(--alarm);
+}
+
+.health-state {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  padding-top: 10px;
+  font-size: 13px;
+}
+
+.kv dt {
+  padding-top: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kv dd {
+  margin: 0;
+  color: var(--text-dim);
+}

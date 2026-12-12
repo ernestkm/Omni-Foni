@@ -611,6 +611,17 @@
             "amount_minor",
             "created_at"
           ]
+        },
+        {
+          "system": "postgres",
+          "database": "payments",
+          "table": "payment_gateway_settings",
+          "columns": [
+            "gateway",
+            "enabled",
+            "updated_by",
+            "updated_at"
+          ]
         }
       ],
       "retention": {
@@ -622,7 +633,9 @@
           "services/payments/migrations/0003_retention_index.sql",
           "services/payments/main.go",
           "services/payments/retention.go",
-          "services/payments/retention_test.go"
+          "services/payments/retention_test.go",
+          "services/payments/migrations/0005_gateway_settings.sql",
+          "services/payments/gateway_admin.go"
         ],
         "counsel_required": true,
         "assumption": "Seven years is a conservative financial-record default; counsel must confirm the applicable period."

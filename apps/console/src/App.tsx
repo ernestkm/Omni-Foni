@@ -19,6 +19,8 @@ import { Operations } from "./pages/Operations";
 import { Inventory } from "./pages/Inventory";
 import { Mobile } from "./pages/Mobile";
 import { Fttx } from "./pages/Fttx";
+import { Observability } from "./pages/Observability";
+import { PaymentGateways } from "./pages/PaymentGateways";
 import { LegalHolds } from "./pages/LegalHolds";
 import { ResetPassword } from "./pages/ResetPassword";
 
@@ -36,8 +38,10 @@ const ROUTES: Route[] = [
   { id: "live", label: "Live calls", icon: "phone", needsReport: true, render: () => <LiveCalls /> },
   { id: "cdrs", label: "CDRs", icon: "rows", needsReport: true, render: () => <Cdrs /> },
   { id: "summary", label: "Rating summary", icon: "chart", needsReport: true, render: () => <Summary /> },
+  { id: "observability", label: "Observability", icon: "pulse", needsReport: false, adminOnly: true, render: () => <Observability /> },
   { id: "call-quality", label: "Call quality", icon: "pulse", needsReport: true, render: () => <CallQuality /> },
   { id: "payments", label: "Payments", icon: "card", needsReport: true, render: () => <Payments /> },
+  { id: "payment-gateways", label: "Payment gateways", icon: "card", needsReport: false, adminOnly: true, render: () => <PaymentGateways /> },
   { id: "charges", label: "OCS charges", icon: "bolt", needsReport: true, render: () => <Charges /> },
   { id: "low-balance", label: "Low balance", icon: "alert", needsReport: true, render: () => <LowBalance /> },
   { id: "schedules", label: "Scheduled reports", icon: "clock", needsReport: true, render: () => <Schedules /> },
@@ -50,6 +54,23 @@ const ROUTES: Route[] = [
   { id: "operations", label: "Operations", icon: "wrench", needsReport: false, adminOnly: true, render: () => <Operations /> },
   { id: "holds", label: "Legal holds", icon: "shield", needsReport: false, adminOnly: true, render: () => <LegalHolds /> },
   { id: "directory", label: "Directory", icon: "users", needsReport: false, render: () => <Directory /> },
+];
+
+// Sidebar grouping. Every route is listed in exactly one group so a new page
+// cannot silently disappear from the rail (the Mobile page once did).
+const NAV_GROUPS: Array<{ label: string; ids: string[] }> = [
+  {
+    label: "Telemetry",
+    ids: ["overview", "live", "cdrs", "summary", "call-quality", "observability"],
+  },
+  {
+    label: "Money",
+    ids: ["payments", "payment-gateways", "charges", "low-balance", "schedules"],
+  },
+  { label: "Network", ids: ["rates", "routes", "sbc", "inventory"] },
+  { label: "Lines of business", ids: ["mobile", "fttx"] },
+  { label: "Assurance", ids: ["operations", "holds"] },
+  { label: "Tenancy", ids: ["directory"] },
 ];
 
 function readHash(): string {
@@ -158,44 +179,13 @@ export function App() {
         </div>
 
         <nav className="rail-nav" aria-label="Console sections">
-          <p className="rail-label">Telemetry</p>
-          {visible
-            .filter((r) => ["overview", "live", "cdrs", "summary", "call-quality"].includes(r.id))
-            .map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`rail-link ${item.id === active.id ? "is-on" : ""}`}
-                aria-current={item.id === active.id ? "page" : undefined}
-                onClick={() => navigate(item.id)}
-              >
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-              </button>
-            ))}
-
-          <p className="rail-label">Money</p>
-          {visible
-            .filter((r) => ["payments", "charges", "low-balance", "schedules"].includes(r.id))
-            .map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`rail-link ${item.id === active.id ? "is-on" : ""}`}
-                aria-current={item.id === active.id ? "page" : undefined}
-                onClick={() => navigate(item.id)}
-              >
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-              </button>
-            ))}
-
-          {visible.some((r) => ["rates", "routes", "sbc", "inventory", "mobile", "fttx"].includes(r.id)) ? (
-            <>
-              <p className="rail-label">Network</p>
-              {visible
-                .filter((r) => ["rates", "routes", "sbc", "inventory", "mobile", "fttx"].includes(r.id))
-                .map((item) => (
+          {NAV_GROUPS.map((group) => {
+            const items = visible.filter((r) => group.ids.includes(r.id));
+            if (items.length === 0) return null;
+            return (
+              <div key={group.label} className="rail-group">
+                <p className="rail-label">{group.label}</p>
+                {items.map((item) => (
                   <button
                     key={item.id}
                     type="button"
@@ -207,44 +197,9 @@ export function App() {
                     <span>{item.label}</span>
                   </button>
                 ))}
-            </>
-          ) : null}
-
-          {visible.some((r) => ["operations", "holds"].includes(r.id)) ? (
-            <>
-              <p className="rail-label">Assurance</p>
-              {visible
-                .filter((r) => ["operations", "holds"].includes(r.id))
-                .map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`rail-link ${item.id === active.id ? "is-on" : ""}`}
-                    aria-current={item.id === active.id ? "page" : undefined}
-                    onClick={() => navigate(item.id)}
-                  >
-                    <Icon name={item.icon} />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-            </>
-          ) : null}
-
-          <p className="rail-label">Tenancy</p>
-          {visible
-            .filter((r) => r.id === "directory")
-            .map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`rail-link ${item.id === active.id ? "is-on" : ""}`}
-                aria-current={item.id === active.id ? "page" : undefined}
-                onClick={() => navigate(item.id)}
-              >
-                <Icon name={item.icon} />
-                <span>{item.label}</span>
-              </button>
-            ))}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="rail-foot">

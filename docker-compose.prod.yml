@@ -122,7 +122,7 @@ services:
   payments:
     <<: *hardening
     ports: !override []
-    networks: [data]
+    networks: [edge, data]
     environment:
       PAYMENTS_DSN: postgres://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/payments
       PAYMENTS_WEBHOOK_SECRET: ${PAYMENTS_WEBHOOK_SECRET:?set PAYMENTS_WEBHOOK_SECRET in deploy/.env.production}
